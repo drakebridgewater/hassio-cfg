@@ -1,6 +1,10 @@
 # --- Secrets (never commit) ---
 secrets.yaml
+secrets.yaml.bak*
 !secrets.yaml.example
+
+# --- Backups ---
+*.bak-*
 
 # --- Runtime state (not config-as-code) ---
 .storage/

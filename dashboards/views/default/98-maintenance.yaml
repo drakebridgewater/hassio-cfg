@@ -1,6 +1,8 @@
-# Maintenance: the house's own health (AdGuard, sensors that stopped reporting,
-# water leak sensors, Frigate).
-# A start; it grows into the system maintenance page.
+# Maintenance: the house's own health (batteries, AdGuard, sensors that stopped
+# reporting, water leak sensors, Frigate). Drake only, from the House bar's More button.
+# Each section shows only while it needs attention (its count sensor in
+# packages/maintenance.yaml is above 0). "Show everything" in the header opens
+# 98-maintenance-all.yaml, which uses the same section files without the conditions.
 title: Maintenance
 path: maintenance
 icon: mdi:wrench-outline
@@ -11,7 +13,51 @@ max_columns: 3
 header: !include ../../header/alert-ticker.yaml
 sections:
   - type: grid
-    cards: !include_dir_list ../../sections/pages/maintenance
+    column_span: 3
+    cards:
+      - !include ../../sections/pages/maintenance/00-summary.yaml
+  - type: grid
+    visibility:
+      - condition: numeric_state
+        entity: sensor.maintenance_batteries
+        above: 0
+    cards:
+      - !include ../../sections/pages/maintenance/05-batteries.yaml
+  - type: grid
+    visibility:
+      - condition: state
+        entity: switch.adguard_home_protection
+        state_not: "on"
+    cards:
+      - !include ../../sections/pages/maintenance/10-adguard.yaml
+  - type: grid
+    visibility:
+      - condition: numeric_state
+        entity: sensor.maintenance_critical_offline
+        above: 0
+    cards:
+      - !include ../../sections/pages/maintenance/20-critical-sensors.yaml
+  - type: grid
+    visibility:
+      - condition: numeric_state
+        entity: sensor.maintenance_security_offline
+        above: 0
+    cards:
+      - !include ../../sections/pages/maintenance/30-unavailable-security-sensors.yaml
+  - type: grid
+    visibility:
+      - condition: numeric_state
+        entity: sensor.maintenance_water_leaks_wet
+        above: 0
+    cards:
+      - !include ../../sections/pages/maintenance/40-water-leaks.yaml
+  - type: grid
+    visibility:
+      - condition: numeric_state
+        entity: sensor.maintenance_frigate_problems
+        above: 0
+    cards:
+      - !include ../../sections/pages/maintenance/50-frigate-health.yaml
   - type: grid
     cards:
       - !include ../../frame/footer.yaml

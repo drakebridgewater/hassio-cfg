@@ -10,6 +10,15 @@ variables:
   - temp: sensor.crawl_space_temperature_sensor_temperature
   - humid: sensor.crawl_space_temperature_sensor_humidity
   - badges:
+      - name: Door
+        target: main_icon
+        icon: mdi:door-open
+        color: red
+        animation: pulse
+        condition:
+          - condition: state
+            entity_id: binary_sensor.crawl_space_door
+            state: 'on'
       - name: Leak
         target: main_icon
         icon: mdi:water-alert

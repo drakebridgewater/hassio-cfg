@@ -1,0 +1,161 @@
+<!doctype html>
+<!--
+  Kids TV player for the kitchen tablet (packages/kids_tv.yaml). The tablet's kiosk app
+  opens this page with esphome.ks_kitchen_tablet_open_url; script.kids_tv_play builds the
+  address. It must be opened over plain http (http://10.0.0.10:8123/local/kids-tv/...),
+  because the streams come from Jellyfin on http://10.0.0.10:8096 and an https page
+  would block them as mixed content.
+
+  Query parameters:
+    ids    Jellyfin item ids to play in order, comma separated (episodes or one movie)
+    names  their titles, "|" separated (shown for a few seconds as each one starts)
+    key    Jellyfin API key (secrets.yaml jellyfin_api_key)
+    until  stop at this Unix time in seconds (optional)
+    hook   Home Assistant webhook id to call when done, so HA closes this page (optional)
+    jf     Jellyfin address (default http://10.0.0.10:8096)
+
+  Each item plays as the same 720p H.264/AAC HLS transcode the Chromecasts get.
+  hls.min.js is hls.js 1.5.20, kept here so the page works without a CDN.
+  control.json is how HA pauses and resumes it (pyscript/kids_tv.py); the page polls it.
+-->
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kids TV</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; color: #fff;
+               font-family: system-ui, sans-serif; overflow: hidden; }
+  video { width: 100vw; height: 100vh; object-fit: contain; background: #000; display: block; }
+  #title { position: fixed; top: 16px; left: 20px; right: 120px; font-size: 22px;
+           text-shadow: 0 1px 4px #000; transition: opacity 1s; pointer-events: none; }
+  .overlay { position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+             flex-direction: column; gap: 20px; background: rgba(0,0,0,.65); font-size: 30px; text-align: center; }
+  button { font: inherit; font-size: 22px; padding: 14px 30px; border-radius: 999px; border: 0;
+           background: #fff; color: #000; }
+  #close { position: fixed; top: 12px; right: 12px; font-size: 16px; padding: 10px 18px;
+           background: rgba(255,255,255,.85); display: none; }
+</style>
+</head>
+<body>
+<video id="v" playsinline></video>
+<div id="title"></div>
+<button id="close">Close</button>
+<div id="tap" class="overlay"><div id="tapmsg">Ready</div><button id="start">Tap to play</button></div>
+<div id="done" class="overlay"><div id="donemsg">All done!</div></div>
+<script src="hls.min.js"></script>
+<script>
+(function () {
+  const q = new URLSearchParams(location.search);
+  const ids = (q.get('ids') || '').split(',').filter(Boolean);
+  const names = (q.get('names') || '').split('|');
+  const key = q.get('key') || '';
+  const until = parseFloat(q.get('until') || '0');
+  const hook = q.get('hook') || '';
+  const jf = (q.get('jf') || 'http://10.0.0.10:8096').replace(/\/$/, '');
+  const v = document.getElementById('v');
+  const title = document.getElementById('title');
+  const closeBtn = document.getElementById('close');
+  let idx = -1, hls = null, finished = false, closeTimer = null, titleTimer = null;
+
+  function streamUrl(id) {
+    const p = new URLSearchParams({
+      ApiKey: key, api_key: key, MediaSourceId: id, DeviceId: 'ha-kids-tv-tablet',
+      PlaySessionId: Date.now() + '' + Math.floor(Math.random() * 9000 + 1000),
+      Width: 1280, Height: 720, VideoBitrate: 18000000, MaxStreamingBitrate: 18000000,
+      EncoderPreset: 'veryfast', VideoCodec: 'h264', 'h264-profile': 'high', 'h264-level': 41,
+      'h264-videobitdepth': 8, AudioCodec: 'aac', AudioBitrate: 256000, AudioSampleRate: 48000,
+      TranscodingMaxAudioChannels: 2, SegmentContainer: 'ts', MinSegments: 2,
+      BreakOnNonKeyFrames: 'False', CopyTimestamps: 'true', EnableSubtitlesInManifest: 'false'
+    });
+    return `${jf}/Videos/${id}/master.m3u8?${p}`;
+  }
+
+  function show(id, msg) {
+    const el = document.getElementById(id);
+    if (msg !== undefined) el.firstElementChild.textContent = msg;
+    el.style.display = 'flex';
+  }
+  function hide(id) { document.getElementById(id).style.display = 'none'; }
+
+  function finish(reason) {
+    if (finished) return;
+    finished = true;
+    try { v.pause(); } catch (e) {}
+    if (hls) { hls.destroy(); hls = null; }
+    v.removeAttribute('src'); v.load();
+    hide('tap'); closeBtn.style.display = 'none'; title.style.opacity = 0;
+    show('done', reason === 'time' ? "Time's up!" : reason === 'error' ? "Couldn't play that" : 'All done!');
+    if (hook) {
+      fetch(`/api/webhook/${hook}`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                                      body: JSON.stringify({ reason }) }).catch(() => {});
+    }
+  }
+
+  function tryPlay() {
+    const p = v.play();
+    if (p && p.catch) p.catch(() => { show('tap', names[idx] || 'Ready'); });
+  }
+
+  function next() {
+    if (finished) return;
+    idx += 1;
+    if (idx >= ids.length) return finish('done');
+    const url = streamUrl(ids[idx]);
+    title.textContent = names[idx] || '';
+    title.style.opacity = 1;
+    clearTimeout(titleTimer);
+    titleTimer = setTimeout(() => { title.style.opacity = 0; }, 6000);
+    if (hls) { hls.destroy(); hls = null; }
+    if (window.Hls && Hls.isSupported()) {
+      hls = new Hls({ maxBufferLength: 30 });
+      hls.on(Hls.Events.ERROR, (_, d) => { if (d.fatal) setTimeout(next, 2000); });
+      hls.loadSource(url);
+      hls.attachMedia(v);
+      hls.on(Hls.Events.MANIFEST_PARSED, tryPlay);
+    } else if (v.canPlayType('application/vnd.apple.mpegurl')) {
+      v.src = url;
+      tryPlay();
+    } else {
+      finish('error');
+    }
+  }
+
+  v.addEventListener('ended', next);
+  v.addEventListener('playing', () => hide('tap'));
+  document.getElementById('start').addEventListener('click', () => { hide('tap'); tryPlay(); });
+  // A tap on the video shows Close and the player controls for a few seconds.
+  v.addEventListener('click', () => {
+    closeBtn.style.display = 'block'; v.controls = true;
+    clearTimeout(closeTimer);
+    closeTimer = setTimeout(() => { closeBtn.style.display = 'none'; v.controls = false; }, 5000);
+  });
+  closeBtn.addEventListener('click', () => finish('closed'));
+  // HA's Play/Pause for the tablet (script.kids_tv_tablet_play_pause) writes a command
+  // to control.json (pyscript/kids_tv.py); act on each new seq, not on what was there
+  // when the page opened.
+  function control(cmd) {
+    if (finished) return;
+    if (cmd === 'pause' || (cmd === 'playpause' && !v.paused)) v.pause();
+    else if (cmd === 'play' || cmd === 'playpause') { hide('tap'); tryPlay(); }
+  }
+  let lastSeq = null;
+  async function pollControl() {
+    try {
+      const r = await fetch('control.json?t=' + Date.now(), { cache: 'no-store' });
+      if (r.ok) {
+        const c = await r.json();
+        if (lastSeq !== null && c.seq !== lastSeq) control(c.cmd);
+        lastSeq = c.seq;
+      } else if (lastSeq === null) lastSeq = 0;
+    } catch (e) { if (lastSeq === null) lastSeq = 0; }
+  }
+  pollControl();
+  setInterval(pollControl, 1500);
+  if (until > 0) setInterval(() => { if (Date.now() / 1000 >= until) finish('time'); }, 5000);
+
+  if (!ids.length || !key) finish('error'); else next();
+})();
+</script>
+</body>
+</html>

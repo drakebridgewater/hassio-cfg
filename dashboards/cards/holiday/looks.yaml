@@ -1,0 +1,59 @@
+# One tap puts every holiday light in the same look (script.holiday_lights_look): Christmas
+# runs the presets saved on each WLED, the rest set effect, palette and colour. Anything
+# can still be changed per light below. Used by the #holiday pop-up.
+type: grid
+columns: 2
+square: false
+cards:
+  - type: custom:button-card
+    template: action_tile
+    name: Christmas
+    label: Red, green and white twinkles
+    icon: mdi:pine-tree
+    styles:
+      card:
+        - '--tone': var(--green-color)
+    tap_action:
+      action: perform-action
+      perform_action: script.holiday_lights_look
+      data:
+        look: christmas
+  - type: custom:button-card
+    template: action_tile
+    name: Warm white
+    label: Steady, like old bulbs
+    icon: mdi:lightbulb-on-outline
+    styles:
+      card:
+        - '--tone': var(--amber-color)
+    tap_action:
+      action: perform-action
+      perform_action: script.holiday_lights_look
+      data:
+        look: warm_white
+  - type: custom:button-card
+    template: action_tile
+    name: Candy cane
+    label: Red and white stripes
+    icon: mdi:candycane
+    styles:
+      card:
+        - '--tone': var(--red-color)
+    tap_action:
+      action: perform-action
+      perform_action: script.holiday_lights_look
+      data:
+        look: candy_cane
+  - type: custom:button-card
+    template: action_tile
+    name: Multicolor
+    label: Classic C9 bulb colours
+    icon: mdi:string-lights
+    styles:
+      card:
+        - '--tone': var(--blue-color)
+    tap_action:
+      action: perform-action
+      perform_action: script.holiday_lights_look
+      data:
+        look: multicolor

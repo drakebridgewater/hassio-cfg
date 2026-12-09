@@ -1,0 +1,42 @@
+# The garage camera with recordings, for the Garage page (the #garage pop-up uses a plain
+# picture-entity, lighter in a pop-up). Moved from the old single-column garage section.
+type: custom:advanced-camera-card
+cameras:
+  - camera_entity: camera.garage
+menu:
+  style: outside
+  button_size: 47
+  buttons:
+    iris:
+      enabled: false
+    cameras:
+      enabled: true
+    substreams:
+      enabled: false
+    live:
+      enabled: true
+    download:
+      enabled: false
+    display_mode:
+      enabled: false
+    media_player:
+      enabled: false
+    fullscreen:
+      enabled: false
+    recordings:
+      enabled: true
+      icon: mdi:record-rec
+      priority: 29
+status_bar:
+  style: outside
+  position: bottom
+media_viewer:
+  display: {}
+media_gallery:
+  controls:
+    thumbnails:
+      size: 140
+      show_details: true
+timeline:
+  controls:
+    thumbnails: {}

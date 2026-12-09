@@ -231,6 +231,30 @@
         action: navigate
         navigation_path: '#window'
 
+# Fridges and freezers (packages/refrigeration.yaml): only while one has a problem.
+# Orange (failed); it pulses once food is at risk (`urgent`).
+- type: conditional
+  conditions:
+    - condition: numeric_state
+      entity: sensor.refrigeration_problems
+      above: 0
+  card:
+      type: custom:button-card
+      template: status_tile
+      entity: sensor.refrigeration_problems
+      name: Fridges
+      icon: mdi:fridge-alert-outline
+      label: >-
+        [[[ const items = entity?.attributes?.items ?? [];
+            const phone = items.length === 1 ? 'Fridge problem' : `${items.length} problems`;
+            return `<span class="phone">${phone}</span><span class="more">${items.join(', ')}</span>` ]]]
+      variables:
+        tone: failed
+        pulse: '[[[ return entity?.attributes?.urgent === true ]]]'
+      tap_action:
+        action: navigate
+        navigation_path: '#fridges'
+
 - type: custom:button-card
   template: status_tile
   entity: climate.thermostat
@@ -262,7 +286,8 @@
   hold_action:
     action: more-info
 
-# Next birthday from calendar.birthdays: the first name on phones; from 768px the full
+# Next birthday from calendar.birthdays: the first name and days to go on phones
+# ("Keke · 12d", or "today"/"tomorrow"); from 768px the full
 # name, how many days away and the date. Glows from 7 days out, warm on the day itself.
 # Tap for the birthdays pop-up (popup/birthdays.yaml).
 - type: custom:button-card
@@ -286,7 +311,8 @@
         if (!n) return 'None soon';
         const when = n.days <= 0 ? 'today' : n.days === 1 ? 'tomorrow' : `in ${n.days} days`;
         const date = n.day.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
-        return `<span class="phone">${n.first}${n.days <= 1 ? ' ' + when : ''}</span>`
+        const soon = n.days <= 1 ? ' ' + when : ` · ${n.days}d`;
+        return `<span class="phone">${n.first}${soon}</span>`
           + `<span class="more">${n.who} · ${when}${n.days > 1 ? ', ' + date : ''}</span>` ]]]
   tap_action:
     action: navigate

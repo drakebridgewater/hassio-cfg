@@ -1,0 +1,25 @@
+# Echo tab, Quick play: pauses Spotify while it's on an Echo (script.music_stop_picked
+# with the Echo dropdown). While Spotify is on Music Assistant or the Apple TV it does
+# nothing, so this tab never stops those.
+type: custom:button-card
+template: action_tile
+entity: script.music_stop_picked
+name: Stop
+icon: mdi:stop
+label: >-
+  [[[ return states['binary_sensor.spotify_on_an_echo']?.state === 'on'
+        ? 'Pauses Spotify on the Echo' : 'Nothing playing on an Echo' ]]]
+triggers_update:
+  - binary_sensor.spotify_on_an_echo
+tap_action:
+  action: perform-action
+  perform_action: script.music_stop_picked
+  data:
+    room_entity: input_select.music_echo_room
+styles:
+  card:
+    - min-height: 56px
+    - height: 100%
+grid_options:
+  columns: 12
+  rows: 1

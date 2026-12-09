@@ -4,11 +4,13 @@
 # work or school from packages/work_school.yaml, the drive home while at work from
 # packages/drive_home.yaml, Shawna's leave-by time on work mornings, the street when away, moving or not, phone battery).
 # Ethan and Abby have no phones, so their rows read their school and
-# daycare sensors. Each row ends its detail with the share of the year at work, school
-# or daycare (packages/time_share.yaml). Guests last. Tap a person for their details and map.
+# daycare sensors. Each row ends with the share of the week, month and year at work,
+# school or daycare, and at home for Drake and Shawna (packages/time_share.yaml). Guests last. Tap a person for their details and map.
 # The old version (static map images, Mushroom cards) is in dashboard_unused/.
 type: custom:bubble-card
 card_type: pop-up
+# Bubble Card 3.4.3 on HA 2026.11 draws its dark backdrop over the pop-up on phones.
+hide_backdrop: true
 hash: '#people_overview'
 button_type: name
 entity: binary_sensor.home_occupied
@@ -45,7 +47,12 @@ cards:
       - sensor.drake_s_pixel_11_pro_detected_activity
       - sensor.drake_work_today
       - sensor.drake_drive_home
+      - sensor.drake_share_of_week_at_work
+      - sensor.drake_share_of_month_at_work
       - sensor.drake_share_of_year_at_work
+      - sensor.drake_share_of_week_at_home
+      - sensor.drake_share_of_month_at_home
+      - sensor.drake_share_of_year_at_home
     variables:
       distance: sensor.home_drake_distance
       direction: sensor.home_drake_direction_of_travel
@@ -55,7 +62,8 @@ cards:
       activity: sensor.drake_s_pixel_11_pro_detected_activity
       schedule: sensor.drake_work_today
       drive: sensor.drake_drive_home
-      year: sensor.drake_share_of_year_at_work
+      who: drake
+      places: [work, home]
 
   - type: custom:button-card
     template: person_tile
@@ -69,7 +77,12 @@ cards:
       - sensor.shawnas_iphone_activity_2
       - sensor.shawna_work_today
       - sensor.shawna_drive_home
+      - sensor.shawna_share_of_week_at_work
+      - sensor.shawna_share_of_month_at_work
       - sensor.shawna_share_of_year_at_work
+      - sensor.shawna_share_of_week_at_home
+      - sensor.shawna_share_of_month_at_home
+      - sensor.shawna_share_of_year_at_home
       - binary_sensor.shawna_leave_for_work
     variables:
       distance: sensor.home_shawna_distance
@@ -80,7 +93,8 @@ cards:
       activity: sensor.shawnas_iphone_activity_2
       schedule: sensor.shawna_work_today
       drive: sensor.shawna_drive_home
-      year: sensor.shawna_share_of_year_at_work
+      who: shawna
+      places: [work, home]
       morning: binary_sensor.shawna_leave_for_work
 
   # Ethan: at school from binary_sensor.ethan_at_school (a grown-up's morning stop
@@ -92,9 +106,13 @@ cards:
       - binary_sensor.ethan_at_school
       - sensor.ethan_school_today
       - sensor.time_at_school_today_ethan
+      - sensor.ethan_share_of_week_at_school
+      - sensor.ethan_share_of_month_at_school
       - sensor.ethan_share_of_year_at_school
       - binary_sensor.home_occupied
     variables:
+      who: ethan
+      places: [school]
       home: >-
         [[[ return hass.states['binary_sensor.ethan_at_school']?.state !== 'on'
               && hass.states['binary_sensor.home_occupied']?.state === 'on' ]]]
@@ -111,12 +129,11 @@ cards:
             if (w?.attributes?.expected && w.attributes.summary && !over) parts.push(w.attributes.summary);
             const h = Number(hass.states['sensor.time_at_school_today_ethan']?.state);
             if (hass.states['binary_sensor.ethan_at_school']?.state === 'on' && h > 0) parts.push(`${h.toFixed(1)} h there today`);
-            const y = hass.states['sensor.ethan_share_of_year_at_school']?.state;
-            if (y && !['unknown', 'unavailable'].includes(y)) parts.push(`${y}% of the year at school`);
             return parts.join(' · '); ]]]
+    # Tap opens his pages (room, chores, automations, schedules: person_tabs).
     tap_action:
-      action: more-info
-      entity: binary_sensor.ethan_at_school
+      action: navigate
+      navigation_path: /lovelace-main/ethan
 
   # Abby: at daycare from binary_sensor.abby_at_daycare (a grown-up's 3-minute stop
   # there before noon), otherwise wherever the grown-ups are.
@@ -125,9 +142,13 @@ cards:
     entity: person.abby
     triggers_update:
       - binary_sensor.abby_at_daycare
+      - sensor.abby_share_of_week_at_daycare
+      - sensor.abby_share_of_month_at_daycare
       - sensor.abby_share_of_year_at_daycare
       - binary_sensor.home_occupied
     variables:
+      who: abby
+      places: [daycare]
       home: >-
         [[[ return hass.states['binary_sensor.abby_at_daycare']?.state !== 'on'
               && hass.states['binary_sensor.home_occupied']?.state === 'on' ]]]
@@ -137,9 +158,7 @@ cards:
               return `At daycare since ${d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
             }
             return variables.home ? 'Home' : 'Out with the grown-ups'; ]]]
-      detail: >-
-        [[[ const y = hass.states['sensor.abby_share_of_year_at_daycare']?.state;
-            return y && !['unknown', 'unavailable'].includes(y) ? `${y}% of the year at daycare` : ''; ]]]
+      detail: ''
     tap_action:
       action: more-info
       entity: binary_sensor.abby_at_daycare

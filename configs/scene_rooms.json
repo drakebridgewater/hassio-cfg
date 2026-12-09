@@ -2,12 +2,14 @@
   "rooms": {
     "family_room": {
       "favorites": [
-        "8a363ceb-f4c2-4c7f-9cd3-a71a6181b471"
+        "8a363ceb-f4c2-4c7f-9cd3-a71a6181b471",
+        "667e4f15-4abf-4c56-8ef4-74fe1df422b8",
+        "6170702c-f2fc-46fc-99ef-ac98b6c1293e",
+        "320cbf0d-36fc-4356-a8f5-82028760a53f",
+        "8d0f34db-78fd-475d-9bed-a502b787964d"
       ],
-      "active_id": "8a363ceb-f4c2-4c7f-9cd3-a71a6181b471",
-      "paused_blockers": [
-        "input_boolean.lighting_automation_blocker_family_room"
-      ]
+      "active_id": null,
+      "paused_blockers": []
     },
     "master_bedroom": {
       "favorites": [],

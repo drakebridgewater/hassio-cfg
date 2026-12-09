@@ -1,0 +1,43 @@
+# The garage as a room: how warm it is, whether anyone is in there, and the walk-through
+# door to the house. Tap any for its history. Used by the #garage pop-up and the Garage page.
+type: grid
+columns: 3
+square: false
+cards:
+  - type: custom:button-card
+    template: status_tile
+    entity: sensor.garage_temperature_sensor_temperature
+    name: Temperature
+    icon: mdi:thermometer
+    label: >-
+      [[[ const v = Number(entity?.state);
+          return Number.isFinite(v) ? `${Math.round(v)}°` : 'No signal' ]]]
+    variables:
+      tone: >-
+        [[[ const v = Number(entity?.state);
+            return !Number.isFinite(v) ? 'failed' : v < 40 ? 'cool' : v > 90 ? 'heat' : 'neutral' ]]]
+    tap_action:
+      action: more-info
+  - type: custom:button-card
+    template: status_tile
+    entity: binary_sensor.garage_occupied_group
+    name: Presence
+    icon: '[[[ return entity?.state === "on" ? "mdi:account" : "mdi:account-outline" ]]]'
+    label: '[[[ return entity?.state === "on" ? "Occupied" : "Empty" ]]]'
+    variables:
+      tone: '[[[ return entity?.state === "on" ? "info" : "neutral" ]]]'
+    tap_action:
+      action: more-info
+  - type: custom:button-card
+    template: status_tile
+    entity: binary_sensor.garage_portal
+    name: Entry door
+    icon: '[[[ return entity?.state === "on" ? "mdi:door-open" : "mdi:door-closed" ]]]'
+    label: >-
+      [[[ return entity?.state === 'on'
+          ? '<span class="phone">Door open</span><span class="more">Open</span>'
+          : '<span class="phone">Door shut</span><span class="more">Closed</span>' ]]]
+    variables:
+      tone: '[[[ return entity?.state === "on" ? "attention" : "neutral" ]]]'
+    tap_action:
+      action: more-info

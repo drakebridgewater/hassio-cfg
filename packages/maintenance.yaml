@@ -1,0 +1,212 @@
+# =============================================================================
+# Maintenance page (dashboards/views/default/98-maintenance.yaml)
+# =============================================================================
+# The page only shows what needs you: each section has a count sensor here, and
+# its section is visible while that count is above 0. "Show everything" is a
+# second view (98-maintenance-all.yaml) that shows every section, so the switch
+# lives in the UI and needs no helper.
+#
+#   sensor.maintenance_issues                 sections that need attention (+ a summary list)
+#   sensor.maintenance_batteries              devices needing a battery, a charge, or a check
+#   sensor.maintenance_critical_offline       critical sensors not reporting
+#   sensor.maintenance_security_offline       door/window/motion/leak/smoke sensors, locks, cameras unavailable
+#   sensor.maintenance_water_leaks_wet        water leak sensors reporting wet
+#   sensor.maintenance_frigate_problems       Frigate or a camera stream down (packages/frigate_health.yaml)
+#
+# Batteries come from Battery Notes' Battery+ sensors, which carry the battery
+# type, quantity and its own low flag:
+#   now      Battery Notes says low (each device's own threshold)
+#   soon     at or below soon_level, so you can buy them before they go low
+#   charge   rechargeable and low; phones and tablets (mobile_app) are left out
+#   offline  Battery+ unavailable (sensor.batteries_not_reporting,
+#            packages/battery_watch.yaml): often a dead battery
+# The "buy" attribute adds up now + soon by battery type: the shopping list.
+#
+# Re-checked every minute, not on start (devices are briefly unavailable while
+# Home Assistant starts). Nothing here sends alerts; battery_watch.yaml, the
+# "Battery Low Notification" automation and frigate_health.yaml do that.
+# =============================================================================
+
+maintenance:
+  template:
+    - triggers:
+        - trigger: time_pattern
+          minutes: /1
+        - trigger: event
+          event_type: event_template_reloaded
+        - trigger: state
+          entity_id: switch.adguard_home_protection
+      variables:
+        soon_level: 25
+
+        batteries: >-
+          {% set ids = integration_entities('battery_notes')
+               | select('search', '^sensor\\..*_battery_plus(_\\d+)?$') | list %}
+          {% set phones = integration_entities('mobile_app') %}
+          {% set ns = namespace(rows=[]) %}
+          {% for id in ids if states[id] is not none %}
+            {% set dev = device_id(id) %}
+            {% set name = state_attr(id, 'device_name')
+                 or (state_attr(id, 'friendly_name') or id) | replace(' Battery+', '') | trim %}
+            {% if states(id) == 'unavailable' %}
+              {# Unavailable Battery+ sensors lose their attributes; the Battery type sensor keeps "2× AAA". #}
+              {% set type_ids = (device_entities(dev) if dev else [])
+                   | select('search', '^sensor\\..*_battery_type(_\\d+)?$') | list %}
+              {% set type_id = type_ids | first if type_ids
+                   else id | regex_replace('_battery_plus(_\\d+)?$', '_battery_type\\1') %}
+              {% set ns.rows = ns.rows + [{'name': name, 'entity_id': id, 'status': 'offline',
+                   'level': none, 'type': states(type_id) if states(type_id) not in ['unknown', 'unavailable'] else '',
+                   'quantity': 0, 'since': states[id].last_changed.isoformat()}] %}
+            {% elif states(id) != 'unknown' %}
+              {% set level = states(id) | float(-1) %}
+              {% set type = state_attr(id, 'battery_type') or '' %}
+              {% set qty = state_attr(id, 'battery_quantity') | int(1) %}
+              {% set low = state_attr(id, 'battery_low') == true %}
+              {% if type | lower == 'rechargeable' %}
+                {% set phone = dev is not none
+                     and device_entities(dev) | select('in', phones) | list | count > 0 %}
+                {% if low and not phone %}
+                  {% set ns.rows = ns.rows + [{'name': name, 'entity_id': id, 'status': 'charge',
+                       'level': level, 'type': type, 'quantity': 0}] %}
+                {% endif %}
+              {% elif low or (0 <= level <= soon_level) %}
+                {% set ns.rows = ns.rows + [{'name': name, 'entity_id': id,
+                     'status': 'now' if low else 'soon', 'level': level, 'type': type,
+                     'quantity': qty,
+                     'label': state_attr(id, 'battery_type_and_quantity') or type}] %}
+              {% endif %}
+            {% endif %}
+          {% endfor %}
+          {{ ns.rows }}
+
+        battery_buy: >-
+          {% set need = batteries | selectattr('status', 'in', ['now', 'soon']) | list %}
+          {% set ns = namespace(out=[]) %}
+          {% for t in need | map(attribute='type') | unique | sort %}
+            {% set rows = need | selectattr('type', 'eq', t) | sort(attribute='level') | list %}
+            {% set ns.out = ns.out + [{'type': t,
+                 'count': rows | sum(attribute='quantity'),
+                 'now': rows | selectattr('status', 'eq', 'now') | sum(attribute='quantity'),
+                 'devices': rows | map(attribute='name') | list}] %}
+          {% endfor %}
+          {{ ns.out }}
+
+        battery_lowest: >-
+          {% set ns = namespace(best=none) %}
+          {% for id in integration_entities('battery_notes')
+               | select('search', '^sensor\\..*_battery_plus(_\\d+)?$')
+               if is_number(states(id))
+               and (state_attr(id, 'battery_type') or '') | lower != 'rechargeable' %}
+            {% if ns.best is none or states(id) | float < ns.best.level %}
+              {% set ns.best = {'name': state_attr(id, 'device_name') or id,
+                   'level': states(id) | float} %}
+            {% endif %}
+          {% endfor %}
+          {{ ns.best }}
+
+        critical:
+          - sensor.living_room_temperature_sensor_temperature
+          - cover.garage_door
+          - sensor.flo_basement_bathroom_water_sensor_temperature
+          - sensor.flo_under_kitchen_sink_temperature
+          - sensor.acurite_tower_attic_sensor_temperature
+          - sensor.crawl_space_temperature_sensor_temperature
+          - sensor.flo_laundry_temperature
+          # Fridges and freezers (packages/refrigeration.yaml)
+          - sensor.freezer_temperature
+          - sensor.mini_fridge_temperature
+          - sensor.kegerator_temperature
+          - sensor.wine_fridge_temperature
+          - sensor.freezer_switch_power
+          - sensor.garage_mini_fridge_power
+          - sensor.wine_fridge_switch_power
+        critical_offline: >-
+          {{ critical | select('is_state', ['unavailable', 'unknown', 'error', 'offline']) | list }}
+
+        # Same matches as the "Security sensors not reporting" card's auto-entities filter.
+        security_offline: >-
+          {{ (states.binary_sensor | selectattr('state', 'eq', 'unavailable')
+                | map(attribute='entity_id') | select('search', 'door|window|motion|leak|smoke') | list)
+             + (states.lock | selectattr('state', 'eq', 'unavailable') | map(attribute='entity_id') | list)
+             + (states.camera | selectattr('state', 'eq', 'unavailable') | map(attribute='entity_id') | list) }}
+
+        leaks_wet: >-
+          {{ states.binary_sensor | selectattr('entity_id', 'search', 'water_leak')
+             | selectattr('state', 'eq', 'on') | map(attribute='entity_id') | list }}
+
+        frigate_problems: >-
+          {{ ['binary_sensor.frigate_service_problem',
+              'binary_sensor.frigate_backyard_stream_problem',
+              'binary_sensor.frigate_driveway_stream_problem',
+              'binary_sensor.frigate_garage_stream_problem',
+              'binary_sensor.frigate_entryway_stream_problem',
+              'binary_sensor.frigate_frontdoor_stream_problem'] | select('is_state', 'on') | list }}
+
+        adguard_off: "{{ not is_state('switch.adguard_home_protection', 'on') }}"
+
+        issues: >-
+          {% set b = battery_buy | sum(attribute='count') %}
+          {% set out = [] %}
+          {% if b > 0 %}{% set out = out + [b ~ ' ' ~ ('battery' if b == 1 else 'batteries') ~ ' to buy'] %}{% endif %}
+          {% set c = batteries | selectattr('status', 'eq', 'charge') | list | count %}
+          {% if c > 0 %}{% set out = out + [c ~ ' ' ~ ('device' if c == 1 else 'devices') ~ ' to charge'] %}{% endif %}
+          {% set o = batteries | selectattr('status', 'eq', 'offline') | list | count %}
+          {% if o > 0 %}{% set out = out + [o ~ ' battery ' ~ ('device' if o == 1 else 'devices') ~ ' not reporting'] %}{% endif %}
+          {% if critical_offline | count > 0 %}{% set out = out + [critical_offline | count ~ ' critical ' ~ ('sensor' if critical_offline | count == 1 else 'sensors') ~ ' not reporting'] %}{% endif %}
+          {% if security_offline | count > 0 %}{% set out = out + [security_offline | count ~ ' security ' ~ ('device' if security_offline | count == 1 else 'devices') ~ ' not reporting'] %}{% endif %}
+          {% if leaks_wet | count > 0 %}{% set out = out + [leaks_wet | count ~ ' water leak ' ~ ('sensor' if leaks_wet | count == 1 else 'sensors') ~ ' wet'] %}{% endif %}
+          {% if frigate_problems | count > 0 %}{% set out = out + ['Frigate: ' ~ frigate_problems | count ~ ' ' ~ ('problem' if frigate_problems | count == 1 else 'problems')] %}{% endif %}
+          {% if adguard_off %}{% set out = out + ['Internet protection is off'] %}{% endif %}
+          {{ out }}
+
+      sensor:
+        - name: Maintenance issues
+          unique_id: maintenance_issues
+          icon: mdi:wrench-clock-outline
+          state: "{{ issues | count }}"
+          attributes:
+            items: "{{ issues }}"
+
+        - name: Maintenance batteries
+          unique_id: maintenance_batteries
+          icon: mdi:battery-alert-variant-outline
+          state: "{{ batteries | count }}"
+          attributes:
+            to_buy: "{{ battery_buy | sum(attribute='count') }}"
+            buy: "{{ battery_buy }}"
+            # Replace now, charge, not reporting, then replace soon.
+            devices: >-
+              {{ (batteries | selectattr('status', 'eq', 'now') | sort(attribute='level') | list)
+                 + (batteries | selectattr('status', 'eq', 'charge') | sort(attribute='level') | list)
+                 + (batteries | selectattr('status', 'eq', 'offline') | sort(attribute='name') | list)
+                 + (batteries | selectattr('status', 'eq', 'soon') | sort(attribute='level') | list) }}
+            lowest: "{{ battery_lowest }}"
+            soon_level: "{{ soon_level }}"
+
+        - name: Maintenance critical offline
+          unique_id: maintenance_critical_offline
+          icon: mdi:alert-circle-outline
+          state: "{{ critical_offline | count }}"
+          attributes:
+            entities: "{{ critical_offline }}"
+
+        - name: Maintenance security offline
+          unique_id: maintenance_security_offline
+          icon: mdi:shield-alert-outline
+          state: "{{ security_offline | count }}"
+          attributes:
+            entities: "{{ security_offline }}"
+
+        - name: Maintenance water leaks wet
+          unique_id: maintenance_water_leaks_wet
+          icon: mdi:water-alert-outline
+          state: "{{ leaks_wet | count }}"
+          attributes:
+            entities: "{{ leaks_wet }}"
+
+        - name: Maintenance Frigate problems
+          unique_id: maintenance_frigate_problems
+          icon: mdi:cctv-off
+          state: "{{ frigate_problems | count }}"
+          attributes:
+            entities: "{{ frigate_problems }}"

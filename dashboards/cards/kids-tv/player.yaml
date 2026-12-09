@@ -1,0 +1,79 @@
+# Kids TV player (views/default/86-tv-kids.yaml): play/pause and volume for the screen
+# picked under "Watch on". The Nest displays are cast players, so a Bubble Card media
+# player does it (same card as the TV remotes, decluttering-templates/tv_remote.yaml);
+# its power button turns the display off, which also ends the episode run.
+# The kitchen tablet plays in a web page (www/kids-tv/player.html), not a media player:
+# Play/Pause leaves a command the page polls (script.kids_tv_tablet_play_pause) and the
+# slider is the tablet's media volume.
+type: vertical-stack
+grid_options:
+  columns: full
+cards:
+  - type: heading
+    heading: Playing
+    heading_style: subtitle
+    icon: mdi:play-circle-outline
+  - type: conditional
+    conditions:
+      - condition: state
+        entity: input_select.kids_tv_screen
+        state: Kitchen display
+    card:
+      type: custom:bubble-card
+      card_type: media-player
+      entity: media_player.kitchen_display
+      name: Kitchen display
+      icon: mdi:monitor
+      show_attribute: true
+      attribute: media_title
+      hide:
+        power_button: false
+        play_pause_button: false
+        volume_button: false
+        previous_button: true
+        next_button: true
+  - type: conditional
+    conditions:
+      - condition: state
+        entity: input_select.kids_tv_screen
+        state: Ethan's display
+    card:
+      type: custom:bubble-card
+      card_type: media-player
+      entity: media_player.nesthubc8f0
+      name: Ethan's display
+      icon: mdi:monitor-small
+      show_attribute: true
+      attribute: media_title
+      hide:
+        power_button: false
+        play_pause_button: false
+        volume_button: false
+        previous_button: true
+        next_button: true
+  - type: conditional
+    conditions:
+      - condition: state
+        entity: input_select.kids_tv_screen
+        state: Kitchen tablet
+    card:
+      type: grid
+      columns: 2
+      square: false
+      cards:
+        - type: custom:button-card
+          template: kids_tv_choice
+          name: Play / Pause
+          icon: mdi:play-pause
+          tap_action:
+            action: perform-action
+            perform_action: script.kids_tv_tablet_play_pause
+        - type: tile
+          entity: number.dinng_room_kitchen_tablet_media_volume
+          name: Volume
+          icon: mdi:volume-high
+          hide_state: false
+          features_position: inline
+          features:
+            - type: numeric-input
+              style: slider

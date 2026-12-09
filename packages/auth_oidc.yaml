@@ -18,5 +18,5 @@ sso:
       display_name: name
       groups: groups
     roles:
-      admin: homelab-admin
-      user: home-automations
+      admin: admins
+      user: family

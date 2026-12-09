@@ -1,0 +1,37 @@
+# Kids TV movies and shorts (views/default/86-tv-kids.yaml): those in
+# sensor.kids_tv_movies (packages/kids_tv.yaml) that fit in the chosen time, longest
+# first, at most 60. Tapping one plays it on the chosen screen.
+type: vertical-stack
+grid_options:
+  columns: full
+cards:
+  - type: heading
+    heading: Movies and shorts that fit
+    heading_style: title
+    icon: mdi:movie-open-star
+    badges:
+      - type: entity
+        entity: input_select.kids_tv_duration
+        show_icon: true
+  - type: custom:auto-entities
+    show_empty: true
+    card:
+      type: custom:layout-card
+      layout_type: custom:grid-layout
+      layout:
+        grid-template-columns: repeat(auto-fill, minmax(96px, 1fr))
+        grid-gap: 10px
+        margin: 0
+        padding: 0
+    card_param: cards
+    filter:
+      template: >-
+        {%- set limit = states('input_select.kids_tv_duration').split(' ')[0] | int(30) -%}
+        {%- set fits = (state_attr('sensor.kids_tv_movies', 'movies') or [])
+                       | selectattr('minutes', 'le', limit)
+                       | sort(attribute='minutes', reverse=true) | list -%}
+        {%- for m in fits[:60] -%}
+          {{ {'type': 'custom:button-card', 'template': 'kids_tv_poster',
+              'variables': {'item_id': m.id, 'kind': 'movie', 'title': m.name,
+                            'minutes': m.minutes}} }},
+        {%- endfor -%}

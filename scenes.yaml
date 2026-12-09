@@ -2283,29 +2283,4 @@
       friendly_name: Master Bedroom Closet Wall Switch
       supported_features: 40
       state: 'off'
-    fan.master_bedroom_fan:
-      preset_modes:
-      - normal
-      - natural
-      - sleep
-      - auto
-      - custom
-      oscillating: false
-      percentage: 100
-      percentage_step: 25
-      preset_mode: auto
-      temperature: 68
-      model: DR-HAF001S
-      sn: 1572127056357535746-63c9b0541509e1b4:001:0000000000g
-      friendly_name: Master Bedroom Fan
-      supported_features: 59
-      state: 'on'
-    switch.master_bedroom_fan_horizontally_oscillating:
-      icon: mdi:rotate-360
-      friendly_name: Master Bedroom Fan Horizontally Oscillating
-      state: 'off'
-    switch.master_bedroom_fan_panel_sound:
-      icon: mdi:volume-high
-      friendly_name: Master Bedroom Fan Panel Sound
-      state: 'on'
   metadata: {}

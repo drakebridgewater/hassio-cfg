@@ -1,5 +1,5 @@
 default_config:
-my: 
+my:
 
 homeassistant:
   name: Home
@@ -15,19 +15,55 @@ homeassistant:
   external_url: https://ha.drakebridgewater.com
   internal_url: http://10.0.0.10:8123
   packages: !include_dir_merge_named packages/
-  media_dirs:
-    local: media
+
 
 lovelace:
   resource_mode: yaml
   resources: !include dashboards/lovelace_resources.yaml
   dashboards:
-    lovelace-main: 
+    lovelace-main:
       mode: yaml
       filename: dashboards/lovelace-main.yaml
       title: My Home
       show_in_sidebar: true
       require_admin: false
+    # Ethan's own dashboard; its morning card is dashboards/cards/ethan-morning.yaml.
+    dashboard-ethan:
+      mode: yaml
+      filename: dashboards/lovelace-ethan.yaml
+      title: Ethan
+      icon: mdi:account-child
+      show_in_sidebar: true
+      require_admin: false
+
+# Admin-only: every mmWave and motion sensor by room, with zone editing.
+# The panel is www/presence-admin/panel.js, in Home Assistant's own look; presence-admin.js
+# loads it fresh on each page load, so editing panel.js needs no ?v= bump or restart.
+# New sensors: see "Adding a sensor" in panel.js.
+panel_custom:
+  - name: presence-admin-panel
+    url_path: presence
+    sidebar_title: Presence
+    sidebar_icon: mdi:motion-sensor
+    module_url: /local/presence-admin/presence-admin.js?v=3
+    require_admin: true
+    config:
+      activity_prefix: binary_sensor.activity_in_the_
+      not_rooms: [system, personal, personal_ethan, personal_shawna, indoor_holiday]
+      zigbee_url: https://zigbee.bridgewater.digital/
+  # The household's chores app: kids see and claim their chores, rewards and badges;
+  # parents approve and give points; managers also set up ChoreOps without its options
+  # flow. Open to every user: choreops_admin below decides per user what they see
+  # (ChoreOps roles, kiosk mode for shared tablets). The panel is www/choreops-admin/panel.js.
+  - name: choreops-admin-panel
+    url_path: choreops
+    sidebar_title: Chores
+    sidebar_icon: mdi:clipboard-check-outline
+    module_url: /local/choreops-admin/choreops-admin.js?v=2
+    require_admin: false
+
+# Websocket bridge behind the Chores panel (custom_components/choreops_admin).
+choreops_admin:
 
 frontend:
   themes: !include_dir_merge_named themes
@@ -96,7 +132,6 @@ mqtt:
     - name: "Front Door Recognition"
       state_topic: "double-take/cameras/garage"
       value_template: "{{ value_json.name }}"
-    
     - name: "Last Recognition Match"
       state_topic: "double-take/matches/+/state"
       value_template: "{{ value_json.name }}"
@@ -156,10 +191,10 @@ history:
 #################################  Recorder  ###################################
 recorder:
   db_url: sqlite:///home-assistant_v2.db?cache=shared&journal_mode=wal&timeout=30000
-  purge_keep_days: 30
+  purge_keep_days: 10  # raw history only; long-term stats kept forever, Influx/Grafana for long range
   commit_interval: 30  # Increased from 5 to reduce database writes
   auto_purge: true
-  
+
   # Use SQLite WAL mode for better performance
   db_max_retries: 10
   db_retry_wait: 3
@@ -184,6 +219,8 @@ recorder:
       - sensor.screek_human_sensor_*_target*
       # --- Jellyfin now-playing: 596 MB of attributes, the single worst offender ---
       - sensor.jellyha_now_playing_*
+      # --- Kids TV catalog (packages/kids_tv.yaml): the movie list is ~20 KB ---
+      - sensor.kids_tv_*
       # --- Frigate diagnostics (fps / cpu / gpu load): ~1.4M rows/30d ---
       - sensor.frigate_*
       - sensor.*_detect_cpu_usage
@@ -203,6 +240,12 @@ recorder:
       - sensor.*uptime
       - sensor.time*
       - input_text.*
+      # --- Time at work, school, daycare and home (packages/time_share.yaml) ---
+      # Who was where and for how long stays out of the database. The meters keep
+      # their totals across restarts through restore state, so nothing is lost.
+      - sensor.*_at_*_flag
+      - sensor.*_hours_at_*
+      - sensor.*_share_of_*_at_*
     entities:
       # Oversized attributes - already refused by the recorder with a warning
       - sensor.drake_s_pixel_11_pro_active_notification_count
@@ -210,9 +253,6 @@ recorder:
       - sensor.date
       - sensor.last_boot
       - sun.sun
-
-
-#################################  Logbook  ###################################
 logbook:
   exclude:
     domains:

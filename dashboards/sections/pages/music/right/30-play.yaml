@@ -1,15 +1,16 @@
-# Quick play: plays the picked playlist in the picked room (script.music_play_picked).
+# Quick play: plays the picked playlist in the picked Music Assistant room
+# (script.music_play_picked, input_select.music_room).
 type: custom:button-card
 template: action_tile
 entity: script.music_play_picked
 name: Play
 icon: mdi:play
-# Echo rooms go through Spotify, the rest through Music Assistant (packages/music.yaml).
+# Music Assistant rooms only; the Echos have their own Play on the Echo tab
+# (sections/pages/music/echo/12-play.yaml).
 label: >-
   [[[ const room = states['input_select.music_room'].state;
-      const echo = room.endsWith('Echo');
       const where = room.charAt(0).toLowerCase() + room.slice(1);
-      return `${states['input_select.music_playlist'].state} ${echo ? 'on' : 'in'} ${where} · via ${echo ? 'Spotify' : 'Music Assistant'}` ]]]
+      return `${states['input_select.music_playlist'].state} in ${where} · via Music Assistant` ]]]
 triggers_update:
   - input_select.music_playlist
   - input_select.music_room

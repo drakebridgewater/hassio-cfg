@@ -1,17 +1,25 @@
 # =============================================================================
-# Share of the year at work, school and daycare
+# Share of the week, month and year at work, school, daycare and home
 # =============================================================================
-# Drake and Shawna at work, Ethan at school, Abby at daycare. The recorder only
-# keeps 30 days (configuration.yaml), so history_stats can't span a year. Each
-# place gets a 1/0 "there now" sensor, an integration sensor that adds up the
-# hours, and a yearly utility meter that restarts on 1 January.
+# Drake and Shawna at work and at home, Ethan at school, Abby at daycare. The
+# recorder only keeps 30 days (configuration.yaml), so history_stats can't span
+# a year. Each place gets a 1/0 "there now" sensor, an integration sensor that
+# adds up the hours (every 5 minutes while there, so the numbers move during
+# the day), and weekly, monthly and yearly utility meters that restart on
+# Monday, the 1st and 1 January.
 #
-#   sensor.<name>_share_of_year_at_<place>   year to date hours there / hours
-#                                            elapsed, in %
+#   sensor.<who>_hours_at_<place>_this_<period>   hours there this period
+#   sensor.<who>_share_of_<period>_at_<place>     those hours / hours elapsed
+#                                                 in the period, in %
 #
-# The percentage counts from 1 January, or from the date in the template when
-# that is later, so this first year is a share of the days tracked (since
-# 22 October 2026), not of the whole year. From 2027 it is the whole year.
+# The percentages come from share() in custom_templates/time_share.jinja. They
+# count from the start of the period, or from when tracking started
+# (22 October 2026) when that is later, so 2026 is a share of the days tracked.
+#
+# None of this is written to the recorder (recorder: exclude in
+# configuration.yaml). The integration sensors and meters keep their values
+# across restarts through restore state, not the database.
+# Who's home pop-up (popup/people_overview.yaml) shows them on each person's row.
 
 time_share:
   template:
@@ -28,46 +36,84 @@ time_share:
         - name: Abby at daycare flag
           unique_id: abby_at_daycare_flag
           state: "{{ 1 if is_state('binary_sensor.abby_at_daycare', 'on') else 0 }}"
+        - name: Drake at home flag
+          unique_id: drake_at_home_flag
+          state: "{{ 1 if is_state('person.drake', 'home') else 0 }}"
+        - name: Shawna at home flag
+          unique_id: shawna_at_home_flag
+          state: "{{ 1 if is_state('person.shawna', 'home') else 0 }}"
+        - name: Drake share of week at work
+          unique_id: drake_share_of_week_at_work
+          unit_of_measurement: "%"
+          state: "{% from 'time_share.jinja' import share %}{{ share('drake', 'work', 'week') }}"
+        - name: Drake share of month at work
+          unique_id: drake_share_of_month_at_work
+          unit_of_measurement: "%"
+          state: "{% from 'time_share.jinja' import share %}{{ share('drake', 'work', 'month') }}"
         - name: Drake share of year at work
           unique_id: drake_share_of_year_at_work
           unit_of_measurement: "%"
-          state: >
-            {% set tracked_since = today_at().replace(year=2026, month=10, day=22) %}
-            {% set year_start = today_at().replace(month=1, day=1) %}
-            {% set since = [tracked_since, year_start] | max %}
-            {% set elapsed = (now() - since).total_seconds() / 3600 %}
-            {% set hours = states('sensor.drake_hours_at_work_this_year') | float(0) %}
-            {{ ((hours / elapsed) * 100) | round(1) if elapsed >= 1 else 0 }}
+          state: "{% from 'time_share.jinja' import share %}{{ share('drake', 'work', 'year') }}"
+        - name: Shawna share of week at work
+          unique_id: shawna_share_of_week_at_work
+          unit_of_measurement: "%"
+          state: "{% from 'time_share.jinja' import share %}{{ share('shawna', 'work', 'week') }}"
+        - name: Shawna share of month at work
+          unique_id: shawna_share_of_month_at_work
+          unit_of_measurement: "%"
+          state: "{% from 'time_share.jinja' import share %}{{ share('shawna', 'work', 'month') }}"
         - name: Shawna share of year at work
           unique_id: shawna_share_of_year_at_work
           unit_of_measurement: "%"
-          state: >
-            {% set tracked_since = today_at().replace(year=2026, month=10, day=22) %}
-            {% set year_start = today_at().replace(month=1, day=1) %}
-            {% set since = [tracked_since, year_start] | max %}
-            {% set elapsed = (now() - since).total_seconds() / 3600 %}
-            {% set hours = states('sensor.shawna_hours_at_work_this_year') | float(0) %}
-            {{ ((hours / elapsed) * 100) | round(1) if elapsed >= 1 else 0 }}
+          state: "{% from 'time_share.jinja' import share %}{{ share('shawna', 'work', 'year') }}"
+        - name: Ethan share of week at school
+          unique_id: ethan_share_of_week_at_school
+          unit_of_measurement: "%"
+          state: "{% from 'time_share.jinja' import share %}{{ share('ethan', 'school', 'week') }}"
+        - name: Ethan share of month at school
+          unique_id: ethan_share_of_month_at_school
+          unit_of_measurement: "%"
+          state: "{% from 'time_share.jinja' import share %}{{ share('ethan', 'school', 'month') }}"
         - name: Ethan share of year at school
           unique_id: ethan_share_of_year_at_school
           unit_of_measurement: "%"
-          state: >
-            {% set tracked_since = today_at().replace(year=2026, month=10, day=22) %}
-            {% set year_start = today_at().replace(month=1, day=1) %}
-            {% set since = [tracked_since, year_start] | max %}
-            {% set elapsed = (now() - since).total_seconds() / 3600 %}
-            {% set hours = states('sensor.ethan_hours_at_school_this_year') | float(0) %}
-            {{ ((hours / elapsed) * 100) | round(1) if elapsed >= 1 else 0 }}
+          state: "{% from 'time_share.jinja' import share %}{{ share('ethan', 'school', 'year') }}"
+        - name: Abby share of week at daycare
+          unique_id: abby_share_of_week_at_daycare
+          unit_of_measurement: "%"
+          state: "{% from 'time_share.jinja' import share %}{{ share('abby', 'daycare', 'week') }}"
+        - name: Abby share of month at daycare
+          unique_id: abby_share_of_month_at_daycare
+          unit_of_measurement: "%"
+          state: "{% from 'time_share.jinja' import share %}{{ share('abby', 'daycare', 'month') }}"
         - name: Abby share of year at daycare
           unique_id: abby_share_of_year_at_daycare
           unit_of_measurement: "%"
-          state: >
-            {% set tracked_since = today_at().replace(year=2026, month=10, day=22) %}
-            {% set year_start = today_at().replace(month=1, day=1) %}
-            {% set since = [tracked_since, year_start] | max %}
-            {% set elapsed = (now() - since).total_seconds() / 3600 %}
-            {% set hours = states('sensor.abby_hours_at_daycare_this_year') | float(0) %}
-            {{ ((hours / elapsed) * 100) | round(1) if elapsed >= 1 else 0 }}
+          state: "{% from 'time_share.jinja' import share %}{{ share('abby', 'daycare', 'year') }}"
+        - name: Drake share of week at home
+          unique_id: drake_share_of_week_at_home
+          unit_of_measurement: "%"
+          state: "{% from 'time_share.jinja' import share %}{{ share('drake', 'home', 'week') }}"
+        - name: Drake share of month at home
+          unique_id: drake_share_of_month_at_home
+          unit_of_measurement: "%"
+          state: "{% from 'time_share.jinja' import share %}{{ share('drake', 'home', 'month') }}"
+        - name: Drake share of year at home
+          unique_id: drake_share_of_year_at_home
+          unit_of_measurement: "%"
+          state: "{% from 'time_share.jinja' import share %}{{ share('drake', 'home', 'year') }}"
+        - name: Shawna share of week at home
+          unique_id: shawna_share_of_week_at_home
+          unit_of_measurement: "%"
+          state: "{% from 'time_share.jinja' import share %}{{ share('shawna', 'home', 'week') }}"
+        - name: Shawna share of month at home
+          unique_id: shawna_share_of_month_at_home
+          unit_of_measurement: "%"
+          state: "{% from 'time_share.jinja' import share %}{{ share('shawna', 'home', 'month') }}"
+        - name: Shawna share of year at home
+          unique_id: shawna_share_of_year_at_home
+          unit_of_measurement: "%"
+          state: "{% from 'time_share.jinja' import share %}{{ share('shawna', 'home', 'year') }}"
 
   sensor:
     - platform: integration
@@ -77,6 +123,8 @@ time_share:
       unit_time: h
       method: left
       round: 3
+      max_sub_interval:
+        minutes: 5
     - platform: integration
       source: sensor.shawna_at_work_flag
       name: Shawna hours at work total
@@ -84,6 +132,8 @@ time_share:
       unit_time: h
       method: left
       round: 3
+      max_sub_interval:
+        minutes: 5
     - platform: integration
       source: sensor.ethan_at_school_flag
       name: Ethan hours at school total
@@ -91,6 +141,8 @@ time_share:
       unit_time: h
       method: left
       round: 3
+      max_sub_interval:
+        minutes: 5
     - platform: integration
       source: sensor.abby_at_daycare_flag
       name: Abby hours at daycare total
@@ -98,21 +150,97 @@ time_share:
       unit_time: h
       method: left
       round: 3
+      max_sub_interval:
+        minutes: 5
+    - platform: integration
+      source: sensor.drake_at_home_flag
+      name: Drake hours at home total
+      unique_id: drake_hours_at_home_total
+      unit_time: h
+      method: left
+      round: 3
+      max_sub_interval:
+        minutes: 5
+    - platform: integration
+      source: sensor.shawna_at_home_flag
+      name: Shawna hours at home total
+      unique_id: shawna_hours_at_home_total
+      unit_time: h
+      method: left
+      round: 3
+      max_sub_interval:
+        minutes: 5
 
   utility_meter:
+    drake_hours_at_work_this_week:
+      name: Drake hours at work this week
+      source: sensor.drake_hours_at_work_total
+      cycle: weekly
+    drake_hours_at_work_this_month:
+      name: Drake hours at work this month
+      source: sensor.drake_hours_at_work_total
+      cycle: monthly
     drake_hours_at_work_this_year:
       name: Drake hours at work this year
       source: sensor.drake_hours_at_work_total
       cycle: yearly
+    shawna_hours_at_work_this_week:
+      name: Shawna hours at work this week
+      source: sensor.shawna_hours_at_work_total
+      cycle: weekly
+    shawna_hours_at_work_this_month:
+      name: Shawna hours at work this month
+      source: sensor.shawna_hours_at_work_total
+      cycle: monthly
     shawna_hours_at_work_this_year:
       name: Shawna hours at work this year
       source: sensor.shawna_hours_at_work_total
       cycle: yearly
+    ethan_hours_at_school_this_week:
+      name: Ethan hours at school this week
+      source: sensor.ethan_hours_at_school_total
+      cycle: weekly
+    ethan_hours_at_school_this_month:
+      name: Ethan hours at school this month
+      source: sensor.ethan_hours_at_school_total
+      cycle: monthly
     ethan_hours_at_school_this_year:
       name: Ethan hours at school this year
       source: sensor.ethan_hours_at_school_total
       cycle: yearly
+    abby_hours_at_daycare_this_week:
+      name: Abby hours at daycare this week
+      source: sensor.abby_hours_at_daycare_total
+      cycle: weekly
+    abby_hours_at_daycare_this_month:
+      name: Abby hours at daycare this month
+      source: sensor.abby_hours_at_daycare_total
+      cycle: monthly
     abby_hours_at_daycare_this_year:
       name: Abby hours at daycare this year
       source: sensor.abby_hours_at_daycare_total
+      cycle: yearly
+    drake_hours_at_home_this_week:
+      name: Drake hours at home this week
+      source: sensor.drake_hours_at_home_total
+      cycle: weekly
+    drake_hours_at_home_this_month:
+      name: Drake hours at home this month
+      source: sensor.drake_hours_at_home_total
+      cycle: monthly
+    drake_hours_at_home_this_year:
+      name: Drake hours at home this year
+      source: sensor.drake_hours_at_home_total
+      cycle: yearly
+    shawna_hours_at_home_this_week:
+      name: Shawna hours at home this week
+      source: sensor.shawna_hours_at_home_total
+      cycle: weekly
+    shawna_hours_at_home_this_month:
+      name: Shawna hours at home this month
+      source: sensor.shawna_hours_at_home_total
+      cycle: monthly
+    shawna_hours_at_home_this_year:
+      name: Shawna hours at home this year
+      source: sensor.shawna_hours_at_home_total
       cycle: yearly

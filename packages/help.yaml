@@ -45,17 +45,77 @@ help:
             entity_id: input_select.broadcast_canned
 
   script:
+    # "Ethan, let's log our chores": broadcast it, then put the chores page
+    # (the /choreops panel, which opens Ethan's chores) on the kitchen tablet. Only the page shown changes,
+    # not the tablet's default page, so the screensaver brings the usual page back.
+    # After 10 minutes, or as soon as the screensaver comes on, the tablet goes
+    # back to its default page (which is Ethan's morning page from 6:40 to 7:30).
+    # Tapping again restarts the 10 minutes.
+    help_ethan_chores:
+      alias: Help - Ethan, let's log our chores
+      icon: mdi:clipboard-check-outline
+      mode: restart
+      sequence:
+        - variables:
+            message: Ethan, let's log our chores!
+        # The broadcast automation fires on a state change, so clear first or a
+        # repeat would be silent.
+        - action: input_text.set_value
+          target:
+            entity_id: input_text.broadcast_message
+          data:
+            value: ""
+        - action: input_text.set_value
+          target:
+            entity_id: input_text.broadcast_message
+          data:
+            value: "{{ message }}"
+        - action: switch.turn_off
+          target:
+            entity_id: switch.dinng_room_kitchen_tablet_screensaver_active
+        - action: light.turn_on
+          target:
+            entity_id: light.dinng_room_kitchen_tablet_screen
+        - action: select.select_option
+          target:
+            entity_id: select.dinng_room_kitchen_tablet_dashboard_view
+          data:
+            option: choreops
+        - wait_for_trigger:
+            - trigger: state
+              entity_id: switch.dinng_room_kitchen_tablet_screensaver_active
+              to: "on"
+          timeout:
+            minutes: 10
+        - action: select.select_option
+          target:
+            entity_id: select.dinng_room_kitchen_tablet_dashboard_view
+          data:
+            option: "{{ states('select.dinng_room_kitchen_tablet_default_dashboard') }}"
+
     # "A website or app won't load": AdGuard sometimes blocks a site by mistake.
-    # Pausing again while paused restarts the 10 minutes.
+    # Pausing again while paused restarts the timer. The Emergency Button
+    # automation passes minutes: 30; everything else gets the default 10.
     help_pause_ad_blocking:
       alias: Help - Pause ad blocking for 10 minutes
       icon: mdi:shield-off-outline
       mode: restart
+      fields:
+        minutes:
+          name: Minutes
+          description: How long to pause ad blocking.
+          default: 10
+          selector:
+            number:
+              min: 1
+              max: 240
+              unit_of_measurement: min
       sequence:
         - action: switch.turn_off
           target:
             entity_id: switch.adguard_home_protection
-        - delay: "00:10:00"
+        - delay:
+            minutes: "{{ minutes | default(10) | int(10) }}"
         - action: switch.turn_on
           target:
             entity_id: switch.adguard_home_protection

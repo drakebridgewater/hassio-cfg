@@ -1,8 +1,10 @@
 # The TV page's room tabs: one subview per TV (83-85-tv-*.yaml), so each device
 # remembers its own room and the address says which TV you're controlling. A dot
 # marks a TV that's playing. /tv itself opens the right tab (cards/tv-auto-room.yaml).
+# Kids (86-tv-kids.yaml) is not a TV: it plays kids' shows and movies from Jellyfin
+# on the kitchen display, the kitchen tablet or Ethan's display.
 type: grid
-columns: 3
+columns: 4
 square: false
 grid_options:
   columns: full
@@ -37,3 +39,12 @@ cards:
     tap_action:
       action: navigate
       navigation_path: /lovelace-main/tv-garage
+  - type: custom:button-card
+    template: page_tab
+    name: Kids
+    icon: mdi:teddy-bear
+    variables:
+      path: tv-kids
+    tap_action:
+      action: navigate
+      navigation_path: /lovelace-main/tv-kids

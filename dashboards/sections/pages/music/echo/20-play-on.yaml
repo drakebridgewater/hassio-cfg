@@ -25,9 +25,10 @@ cards:
           source: Family Room Echo
       - type: custom:button-card
         template: [action_tile, echo_source]
-        name: Garage
-        icon: mdi:garage-variant
+        name: Master bedroom
+        icon: mdi:bed
         variables:
+          # Spotify's name for it (the Alexa app's); it's in the master bedroom.
           source: Garage echo
       - type: custom:button-card
         template: [action_tile, echo_source]

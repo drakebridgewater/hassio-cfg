@@ -1,0 +1,12 @@
+# Fridges and freezers pop-up (#fridges): opened by the Fridges status tile and the
+# alert ticker while sensor.refrigeration_problems is above 0. Same card as the Garage page.
+type: custom:bubble-card
+card_type: pop-up
+# Bubble Card 3.4.3 on HA 2026.11 draws its dark backdrop over the pop-up on phones.
+hide_backdrop: true
+hash: '#fridges'
+button_type: name
+name: Fridges and freezers
+icon: mdi:fridge-outline
+cards:
+  - !include ../cards/refrigeration.yaml

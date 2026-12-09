@@ -139,10 +139,14 @@ sections:
   Right: garage, driveway and front door controls with the door separators, then smoke and
   carbon monoxide. The events feed is on Camera Events; anything about the house's own
   health (sensors not reporting, water leak sensors, Frigate) is on Maintenance.
-- Maintenance (`98-maintenance.yaml`, `/lovelace-main/maintenance`, not in the navbar yet):
-  AdGuard and the critical-sensors list (moved from Help), then security sensors not
-  reporting, water leak sensors and Frigate health (moved from Security); the start of the
-  system maintenance page.
+- Maintenance (`98-maintenance.yaml`, `/lovelace-main/maintenance`; Drake only, in the House
+  bar's More popup with Misc and Help, `navigation/more-popup.yaml`, badged with what needs
+  attention): batteries to buy (Battery Notes), AdGuard, critical sensors, security sensors
+  not reporting, water leak sensors and Frigate. Each section shows only while its count in
+  `packages/maintenance.yaml` is above 0. "Show everything" opens `98-maintenance-all.yaml`
+  (`/maintenance-all`), the same section files unconditionally plus every battery; it's a
+  view, not a helper, so the switch stays in the UI. Lists are bubble-card rows built by
+  auto-entities templates; headers are bubble separators with count chips.
 - Lights pop-up (`popup/light.yaml`, `#lights`, opened by the Lights tile): the lights that
   are on, grouped by floor (Upstairs = HA floor `main`, Downstairs = `basement`, Outside, then
   Other for anything without a floor), a heading per room (HA area), two to a row, each through
@@ -154,8 +158,23 @@ sections:
   file's `light_skip()` leaves out groups, status LEDs, LED rings and screens, both here and in
   `sensor.lights_on_count` (the tile's count; `lights_off` attribute for the button). After
   editing the .jinja, reload custom templates, then template entities.
-- Garage pop-up (`popup/garage.yaml`, `#garage`, opened by the Garage tile, the tablet hero's
-  garage pill and the garage page's chips): the garage as a room. The big door's state and since
+- Holiday pop-up (`popup_home/holiday.yaml`, `#holiday`, opened by the Holiday Lights room card
+  on Home), opened to adjust the lights: one countdown line (next holiday, next birthday; tap
+  for `#birthdays`), the outdoor lighting mode (`cards/lighting-mode/outdoor.yaml`, first as on
+  the room pages) and the Holiday season switch (`input_boolean.holiday_mode`), then the lights: all of them
+  (`light.holiday_lights`, a group helper of the four below; skipped by `light_skip()`),
+  one-tap looks (`script.holiday_lights_look`: Christmas runs the presets saved on each WLED,
+  Warm white, Candy cane and Multicolor set effect, palette and colour), then Outside (the
+  Twinkly roof as a native tile, the QuinLED Dig-Octa "Yard Lights" on `tile_wled`) and Inside (the living room
+  WLED strip on `tile_wled`,
+  the Bluetooth mirror twinkle lights in the master bathroom). One card per light
+  in `cards/holiday/`, also used by the Outdoors, Living Room and Master Bedroom pages. The
+  holiday, birthday and pop culture lists are in the Coming up pop-up (`popup/birthdays.yaml`,
+  `#birthdays`).
+- Garage pop-up (`popup/garage.yaml`, `#garage`, opened by the Garage tile and the tablet hero's
+  garage pill): the garage as a room, built from the shared cards in `cards/garage/` (door
+  status, door controls, room tiles, lights). The door buttons use the `garage_door_button`
+  button-card template. The big door's state and since
   when, and when the ratgdo's safety sensors are blocked (`binary_sensor.ratgdov2_925f17_obstruction`)
   what to check; Open, Stop, Close and a position slider right under it, with no confirmation
   (opening the pop-up is the deliberate step), so the door is two taps from Home; while the door
@@ -165,13 +184,26 @@ sections:
   lights and opener light; and Abby's outside switch. The tiles show "Blocked" with
   `mdi:garage-alert-variant`, and `close_up.yaml` pulses strong orange while the door is open
   and blocked.
+- Garage page (`30-garage.yaml`): the lighting mode full width, then four two-column sections
+  from the same `cards/garage/` files: Garage door (status, Open/Stop/Close, position,
+  reminder switch), In the garage (temperature, someone there, entry door, lights, Abby),
+  Camera (`advanced-camera-card` with recordings) and Fridges and freezers. A tablet shows them
+  two by two; a phone stacks them. The old house-wide chips and single-column stack are in
+  `dashboard_unused/garage-*.yaml`.
+- Fridges and freezers (`cards/refrigeration.yaml`, `packages/refrigeration.yaml`): the freezer,
+  mini fridge, kegerator (garage) and wine fridge (laundry room), each with its temperature,
+  power draw and, only while it's on, a problem chip worded by the package's `summary` attribute
+  (too warm or cold, outlet offline, running nonstop); then 24 hours of temperatures. On the
+  Garage page and in the `#fridges` pop-up (`popup/fridges.yaml`), which the orange Fridges
+  status tile and the alert ticker open while `sensor.refrigeration_problems` is above 0.
 - Who's home pop-up (`popup/people_overview.yaml`, `#people_overview`, opened by the Who's away
   tile): a live map of the grown-ups, then one `person_tile` row each: picture with a green ring
   while home, where they are and since when (or miles from home and heading home or away), and
   a detail line with today's work or school, the drive home while at work ("18 min home via
   SE 32nd Ave Milwaukie", amber with the minutes over usual when it's at least 8 min and 30%
   slower), the street when away, moving or not, and phone battery (amber under 20%). Ethan and
-  Abby read their school and daycare sensors. Guest mode last.
+  Abby read their school and daycare sensors; tapping Ethan's row opens his room page
+  (`/lovelace-main/ethan`, see Person pages). Guest mode last.
   The drive comes from `packages/drive_home.yaml`: `sensor.drake_drive_home` and
   `sensor.shawna_drive_home` wrap the Waze Travel Time sensors (Siemens -> Home, Aspire Dental)
   with `at_work` (from the work zone's persons list, since both zones are named Work), `usual`
@@ -206,6 +238,15 @@ sections:
     The Room list has the Music Assistant rooms and the Echos; `script.music_play_playlist`
     sends Echo rooms through Spotify Connect (select the Echo as Spotify's source, then play)
     and the rest through Music Assistant. Play's label says which route.
+- TV: four tabs across the top (`cards/tv-tabs.yaml`), each its own subview. Living room,
+  Family room and Garage (`83-85-tv-*.yaml`) are Apple TV remotes; `/tv` (`82-tv.yaml`) opens
+  whichever is playing (`cards/tv-auto-room.yaml`).
+  - Kids (`86-tv-kids.yaml`, `/tv-kids`, cards in `cards/kids-tv/`, `packages/kids_tv.yaml`):
+    pick a screen (Kitchen display, Kitchen tablet, Ethan's display) and a time, then tap a
+    show poster for random episodes until the time is up, or a movie or short that fits.
+    Surprise me picks a movie that fits. The poster grids are `auto-entities` templates that
+    emit `kids_tv_poster` button-cards into a `layout-card` grid, from the catalog sensors
+    `sensor.kids_tv_shows` / `sensor.kids_tv_movies` (Jellyfin, read as Ethan's user).
 - Calendar (`55-calendar.yaml`): no header or badges; the skylight card spans the section
   (`grid_options: columns: full`) and `compact_height` fits it to the screen.
   Templates in its nested cards run in the hero's context (`entity` is `sensor.time`), so they
@@ -220,7 +261,8 @@ sections:
 ## Navigation
 
 The navbar (`navigation/`) is a fixed bar at the bottom on phones and a floating bar at the bottom
-from 768px. Room pages are opened from the room cards (Home, Tablet) or the navbar's Rooms menu.
+from 768px. Room pages are opened from the room cards (Home, Tablet) or the Rooms menu on the
+House, Planning and Rooms bars (`rooms-popup.yaml`).
 
 The navbar is `decluttering-templates/navbar.yaml`; each view includes the bar for its page group,
 which only supplies `routes`. On Home the bar lists the groups; on every other page it shows Home
@@ -228,13 +270,15 @@ first, then the pages in that group.
 
 | Group file | Pages |
 |---|---|
-| `home.yaml` | Security, Rooms (menu of room pages), Planning, House |
+| `home.yaml` | Security, Planning (`calendar`), Chores (`/choreops`), House (`climate`) |
 | `security.yaml` | Overview, Events, Outdoor (`cameras`), Doorbell, Armed |
-| `rooms.yaml` | Ethan, Garage, Greenhouse, Bathrooms, Rooms menu |
+| `rooms.yaml` | Garage, Greenhouse, Bathrooms, Rooms menu (Ethan is in the menu, not on the bar) |
+| `ethan.yaml` | The Ethan dashboard (`lovelace-ethan.yaml`): Home, Morning, then Room, Automations, Schedules, Chores (his tab row's pages) |
 | `planning.yaml` | Calendar, Scheduling (automation controls; was also Automations), Gardening (`planting`) |
 | `house.yaml` | Cleaning, Climate, Music, Misc, Help |
 
-Room page links shared by two bars live in `navigation/rooms-popup.yaml`.
+Room page links shared by several bars (House, Planning, Rooms) live in `navigation/rooms-popup.yaml`;
+Ethan's Bedroom is reached from there.
 
 While a media player is playing (or paused for under 10 minutes), the navbar shows a media bar
 above it with the title, play/pause and next; several at once become a swipeable carousel. The
@@ -253,9 +297,12 @@ does not matter; templates layer by nesting a `custom:decluttering-card` that po
 | `bubble_light_temp` | Tunable-white lights | `slider: brightness` (default) or `white_temp` |
 | `bubble_light_color` | Color lights | `slider: brightness` (default), `hue` or `white_temp` |
 | `bubble_wled` | WLED strips | Own card, not on `bubble_control`. Takes `device` (the light's object id, e.g. `wled_candles`). Brightness slider, effect as attribute, then an effect / palette / preset row and a color / speed / intensity row |
+| `tile_wled` | WLED lights whose settings get changed often (holiday lights) | Native tiles, every control labelled: the light (brightness, effect, colour favourites), then palette and preset dropdowns and speed / intensity sliders named by what each end does, no raw 0-255 numbers. Takes `device`, `name`, `icon` |
 | `aq_metric` | Air quality readings | Icon amber at `good`, red at `bad` |
 | `room_card` | Home room cards | See Rooms |
 | `bubble_chips` | Chip rows | Bubble sub-buttons; replaces `mushroom-chips-card` |
+| `person_tabs` | A person's tab row (Room, Chores, Automations, Schedules) | Takes `person` and optional `chores_path`. See Person pages |
+| `person_schedules` | A person's Scheduler entries and calendar | Takes `person` (the Scheduler tag) and `calendar`. See Person pages |
 
 ### Chips
 
@@ -330,7 +377,8 @@ color, only `color_temp` → temp, `brightness` → light, `onoff` → switch.
   the weather tile shows the condition and temperature, and from 768px today's high and low and
   the chance of rain (`sensor.daily_weather_forecast`; tap for the forecast); the next birthday
   tile reads `calendar.birthdays` (first name on phones, full name, days away and date from
-  768px; glows from 7 days out; tap for the calendar). The power tile spans two columns
+  768px; glows from 7 days out; tap for the Coming up pop-up, `popup/birthdays.yaml`: birthdays,
+  holidays and pop culture holidays). The power tile spans two columns
   (`view_layout: grid-column: span 2`): sending or buying in words, a bar for how much of the
   house solar covers, and the solar and house figures; tap for Energy. Under the grid: a
   package row (`binary_sensor.package_delivered`, a Frigate package seen for 2 minutes; tap for
@@ -394,7 +442,7 @@ badges; copy anything it would add into `00-chips.yaml`.
 Each room is a subview (`views/default/21-living-room.yaml` … `27-outdoors.yaml`, plus `20-ethan.yaml`)
 (sections view). A full-width first section holds `00-chips.yaml` and the room's main-light Bubble button
 (the old pop-up header); each other file in `sections/rooms/<room>/` (one per GUI section) is
-its own section. Ethan's page is hand-built. Paths: `living-room`, `kitchen`, `dining`,
+its own section. Ethan's page is hand-built and has sibling tabs (see Person pages). Paths: `living-room`, `kitchen`, `dining`,
 `master-bedroom`, `family-room`, `office`, `outdoors`, `ethan`, `entry`. Holiday is still a pop-up (`#holiday`).
 Entry (`28-entry.yaml`, room card under Other) is the doors into the house, one section each: the
 front door with the Stairs lighting mode (the door turns on the stairs light), the lock and the
@@ -465,7 +513,32 @@ A room's air-quality card is pulled in by a one-line file in its room directory,
 e.g. `sections/rooms/master-bedroom/90-air-quality.yaml`:
 `!include ../../climate/air-quality/30-master-bedroom.yaml`.
 
-Ethan's GUI page is not re-ported: `views/default/20-ethan.yaml` is hand-built.
+Ethan's GUI page is not re-ported: `views/default/20-ethan.yaml` is hand-built. Its School mornings
+card, `cards/ethan-school-morning.yaml` (the switch, the three times and the playlist of
+`packages/ethan_school_morning.yaml`: music on the Echos, then Bluey on the kitchen display), lives on
+his Automations tab (`20a-ethan-automations.yaml`) and is also a section of the Scheduling page
+(`60-scheduling.yaml`, one section per card since 2026-11-15), as is `cards/ethan-chore-reminder.yaml`.
+
+### Person pages
+
+A person's pages are four tabs, one row across the top of each (decluttering `person_tabs`, built on
+the `page_tab` button-card template as on Climate, Music and TV); the tab for the current address is
+underlined. For Ethan (`person: ethan`):
+
+| Tab | Address | View |
+|---|---|---|
+| Room | `/lovelace-main/ethan` | `20-ethan.yaml`: only what is physically in his room (chips, lighting mode, scenes, the Bedroom lights, fan and white noise) |
+| Chores | `/choreops/kid/<person>/chores` (`chores_path` overrides it) | The ChoreOps panel (`www/choreops-admin/`); kids see and claim their own chores, parents approve and manage |
+| Automations | `/lovelace-main/ethan-automations` | `20a-ethan-automations.yaml`: the morning and bedtime `routine-editor-card`s, School mornings and the chore reminder |
+| Schedules | `/lovelace-main/ethan-schedules` | `20b-ethan-schedules.yaml`: decluttering `person_schedules` (Scheduler entries tagged `ethan` beside `calendar.ethans_calendar`) |
+
+`page_tab` underlines a tab when the address ends in `/<variables.path>`, so the Chores tab's path is
+`<person>-chores` (never the room page's `/ethan`). The automations and schedules views are subviews
+whose back arrow goes to the room page; the `a`/`b` suffixes keep them right after `20-ethan.yaml`
+in `!include_dir_list`. The Ethan dashboard's bar (`navigation/ethan.yaml`) links the same four pages,
+and Ethan's row in the people pop-up (`popup/people_overview.yaml`) opens his room page. For another
+person: add `NN-<person>.yaml`, `NNa-<person>-automations.yaml` and `NNb-<person>-schedules.yaml`
+with the same two templates.
 
 ## Climate
 

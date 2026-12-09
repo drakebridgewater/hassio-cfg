@@ -1,5 +1,6 @@
-# Echo tab, right: each Echo's volume (Alexa Media Player). The garage Echo isn't in
-# Alexa Media Player, so set its volume from Spotify while it plays there.
+# Echo tab, right: each Echo's volume (Alexa Media Player). The master bedroom Echo
+# ("Garage echo" in Spotify and the Alexa app) isn't in Alexa Media Player, so set its
+# volume from Spotify while it plays there.
 type: vertical-stack
 grid_options:
   columns: full

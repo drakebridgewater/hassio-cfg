@@ -1,0 +1,36 @@
+{#- =====================================================================
+    Share of the week, month or year someone spent somewhere.
+
+    WHO READS THIS FILE
+      sensor.<who>_share_of_<period>_at_<place>   packages/time_share.yaml
+
+    share(who, place, period) reads the utility meter
+    sensor.<who>_hours_at_<place>_this_<period> and divides it by the hours
+    since the period started (Monday 00:00, the 1st, 1 January), or since
+    tracking started when that is later. Rounded to 0.1 %, and 0 in the first
+    hour of a period so a few minutes don't read as 100 %.
+
+    Tracking started when the integration sensors were first loaded. The week,
+    month and home meters were added on 3 November 2026 and calibrated from the
+    recorder's history back to the same moment, so every meter counts from it.
+
+    After editing: reload custom templates (homeassistant.reload_custom_templates),
+    then template entities.
+    ===================================================================== -#}
+
+{%- macro tracked_since() -%}
+2026-10-22T18:32:16+00:00
+{%- endmacro -%}
+
+{%- macro share(who, place, period) -%}
+{%- set meter = 'sensor.' ~ who ~ '_hours_at_' ~ place ~ '_this_' ~ period -%}
+{%- set starts = {
+      'week': today_at() - timedelta(days=now().weekday()),
+      'month': today_at().replace(day=1),
+      'year': today_at().replace(month=1, day=1),
+    } -%}
+{%- set since = [starts[period], as_datetime(tracked_since())] | max -%}
+{%- set elapsed = (now() - since).total_seconds() / 3600 -%}
+{%- set hours = states(meter) | float(0) -%}
+{{- ([hours / elapsed * 100, 100] | min) | round(1) if elapsed >= 1 else 0 -}}
+{%- endmacro -%}

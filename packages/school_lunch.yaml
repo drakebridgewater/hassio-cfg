@@ -1,0 +1,124 @@
+# =============================================================================
+# School lunch today - Ethan's lunch at Ardenwald Elementary
+# =============================================================================
+# The menu comes from Nutrislice (https://nclack.nutrislice.com/menu/ardenwald/lunch).
+# That page reads a public JSON API, so nothing is scraped:
+#   https://nclack.api.nutrislice.com/menu/api/weeks/school/ardenwald/menu-type/lunch/YYYY/MM/DD/
+# returns the week (Sunday-Saturday) holding that date. Each day's menu_items is a
+# flat list: a section title (is_section_title, text "Main Entrees", "Alternate
+# Entrees", "Sides for All Meals", "Milk & Condiments") followed by its foods
+# (food.name, food.food_category entree/side/fruit/vegetable/beverage/condiment).
+#
+# sensor.ethan_lunch_today keeps only the entrees:
+#   state       the main dish, "Spaghetti with Italian Meat Sauce"; the alternates
+#               when a day has no mains; none when there is no lunch (weekend, break)
+#   mains       the main dish, as a list of dishes: {name, sides, images}
+#   alternates  alternate dishes (pizza, sandwich, salad...), same shape
+#   date        the menu's date
+#   url         the Nutrislice page
+#
+# Nutrislice lists single foods, not dishes, and marks no grouping, so dishes are
+# built from the order, the way the site shows them:
+#   Main Entrees       is one meal: everything in it is one dish.
+#   Alternate Entrees  each entree starts a dish; the sides after it belong to it
+#                      (breadsticks and marinara, salad and roll).
+#   name     entrees joined with "and"; sauce-like items (the `sauce` regex) come
+#            after "with": "Spaghetti with Italian Meat Sauce".
+#   sides    the other sides, shown under the name: "with Roasted Broccoli".
+#   images   Nutrislice photo URLs, entrees first (1024px wide, about 25 KB; the
+#            only size they serve). Items without a photo are left out.
+# Condiments (ketchup, oil) are dropped. Items Nutrislice files as entrees that
+# aren't a meal on their own are left out too: the `skip` regex (matched against
+# the name, ignoring case). Add to either regex with |.
+# If Nutrislice can't be reached the sensor keeps what it had, unless that was
+# an earlier day's menu, which is cleared.
+# Used by dashboards/cards/ethan-morning.yaml.
+# =============================================================================
+
+school_lunch:
+  rest_command:
+    nutrislice_ardenwald_lunch:
+      url: >-
+        https://nclack.api.nutrislice.com/menu/api/weeks/school/ardenwald/menu-type/lunch/{{ now().strftime('%Y/%m/%d') }}/
+      method: GET
+      timeout: 30
+
+  template:
+    - triggers:
+        - trigger: homeassistant
+          event: start
+        - trigger: event
+          event_type: event_template_reloaded
+        - trigger: time_pattern
+          hours: /3
+          minutes: 5
+        - trigger: time
+          at: "04:30:00"
+      actions:
+        - action: rest_command.nutrislice_ardenwald_lunch
+          response_variable: menu
+          continue_on_error: true
+        - variables:
+            today: "{{ now().date() | string }}"
+            ok: "{{ menu is defined and menu.status == 200 and menu.content is mapping }}"
+            skip: "string cheese"
+            sauce: "sauce|marinara|gravy|dressing|\\bdip\\b|syrup|salsa|queso|ranch"
+            lunch: >-
+              {%- set ns = namespace(section='', g=0, items=[]) -%}
+              {%- if ok -%}
+                {%- set day = menu.content.days | default([]) | selectattr('date', 'eq', today) | first | default({}) -%}
+                {%- for item in day.menu_items | default([]) -%}
+                  {%- if item.is_section_title -%}
+                    {%- set ns.section = 'main' if 'main' in (item.text or '') | lower
+                          else 'alt' if 'alternate' in (item.text or '') | lower else '' -%}
+                  {%- elif ns.section and item.food -%}
+                    {%- set name = item.food.name or '' -%}
+                    {%- set cat = item.food.food_category -%}
+                    {%- if cat == 'entree' and ns.section == 'alt' -%}{%- set ns.g = ns.g + 1 -%}{%- endif -%}
+                    {%- set role = 'skip' if name is search(skip, ignorecase=True)
+                          else 'sauce' if cat in ['entree', 'side'] and name is search(sauce, ignorecase=True)
+                          else 'entree' if cat == 'entree' else 'side' if cat == 'side' else 'skip' -%}
+                    {%- if role != 'skip' -%}
+                      {%- set ns.items = ns.items + [{'sec': ns.section, 'g': 0 if ns.section == 'main' else ns.g,
+                            'role': role, 'name': name, 'image': item.food.image_url}] -%}
+                    {%- endif -%}
+                  {%- endif -%}
+                {%- endfor -%}
+              {%- endif -%}
+              {%- set out = namespace(main=[], alt=[]) -%}
+              {%- for sec in ['main', 'alt'] -%}
+                {%- set sec_items = ns.items | selectattr('sec', 'eq', sec) | list -%}
+                {%- for g in sec_items | map(attribute='g') | unique -%}
+                  {%- set group = sec_items | selectattr('g', 'eq', g) | list -%}
+                  {%- set entrees = group | selectattr('role', 'eq', 'entree') | map(attribute='name') | list -%}
+                  {%- set sauces = group | selectattr('role', 'eq', 'sauce') | map(attribute='name') | list -%}
+                  {%- set sides = group | selectattr('role', 'eq', 'side') | map(attribute='name') | list -%}
+                  {%- if entrees or sauces -%}
+                    {%- set name = (entrees | join(' and ') ~ ' with ' ~ sauces | join(' and ')) if entrees and sauces
+                          else (entrees or sauces) | join(' and ') -%}
+                    {%- set ordered = (group | selectattr('role', 'eq', 'entree') | list)
+                          + (group | selectattr('role', 'eq', 'sauce') | list) + (group | selectattr('role', 'eq', 'side') | list) -%}
+                    {%- set dish = {'name': name, 'sides': sides, 'images': ordered | map(attribute='image') | select | list} -%}
+                    {%- if sec == 'main' -%}{%- set out.main = out.main + [dish] -%}{%- else -%}{%- set out.alt = out.alt + [dish] -%}{%- endif -%}
+                  {%- endif -%}
+                {%- endfor -%}
+              {%- endfor -%}
+              {{ {'mains': out.main, 'alternates': out.alt} }}
+      sensor:
+        - name: Ethan lunch today
+          unique_id: ethan_lunch_today
+          icon: mdi:food-fork-drink
+          # A failed fetch keeps the last menu, but only if it's today's.
+          state: >-
+            {%- if not ok and this.attributes.get('date') == today -%}{{ this.state }}
+            {%- else -%}{{ ((lunch.mains or lunch.alternates) | map(attribute='name') | list or ['none']) | join('; ') | truncate(250) }}
+            {%- endif -%}
+          attributes:
+            mains: >-
+              {{ this.attributes.get('mains', []) if not ok and this.attributes.get('date') == today
+                 else lunch.mains }}
+            alternates: >-
+              {{ this.attributes.get('alternates', []) if not ok and this.attributes.get('date') == today
+                 else lunch.alternates }}
+            date: "{{ today }}"
+            url: https://nclack.nutrislice.com/menu/ardenwald/lunch

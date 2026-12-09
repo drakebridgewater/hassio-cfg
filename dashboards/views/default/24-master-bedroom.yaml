@@ -57,6 +57,7 @@ sections:
         variables:
           - entity: light.master_bathroom_wall_switch
           - name: Bathroom
+      - !include ../../cards/holiday/mirror.yaml
       - type: custom:bubble-card
         card_type: separator
         name: Closet

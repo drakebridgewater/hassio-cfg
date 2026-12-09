@@ -1,0 +1,48 @@
+# Batteries (sensor.maintenance_batteries, packages/maintenance.yaml, from Battery Notes).
+# The header's chips are the shopping list, one per battery type ("2× CR2450"); below it,
+# one row per device that needs a battery, a charge or a check: level, battery, and why.
+# Tap a row for the device's battery history.
+# Built by auto-entities from a template so the chips and rows follow the sensor.
+type: custom:auto-entities
+card:
+  type: vertical-stack
+card_param: cards
+show_empty: false
+filter:
+  template: |-
+    {% set e = 'sensor.maintenance_batteries' %}
+    {% set devices = state_attr(e, 'devices') or [] %}
+    {% set buy = state_attr(e, 'buy') or [] %}
+    {% set labels = {'now': 'Replace now', 'soon': 'Replace soon', 'charge': 'Charge',
+         'offline': 'Not reporting'} %}
+    {% set colors = {'now': 'var(--error-color)', 'soon': 'var(--warning-color)',
+         'charge': 'var(--info-color)', 'offline': 'var(--error-color)'} %}
+    {% set ns = namespace(chips=[], cards=[]) %}
+    {% for b in buy %}
+      {% set ns.chips = ns.chips + [{'name': b.count ~ '× ' ~ b.type, 'icon': 'mdi:cart-outline',
+           'show_name': true, 'tap_action': {'action': 'none'}}] %}
+    {% endfor %}
+    {% set ns.cards = [{'type': 'custom:bubble-card', 'card_type': 'separator', 'name': 'Batteries',
+         'icon': 'mdi:battery-alert-variant-outline', 'entity': e,
+         'sub_button': {'main': ns.chips, 'bottom': []}}] %}
+    {% for d in devices %}
+      {% set offline = d.status == 'offline' %}
+      {% set ns.cards = ns.cards + [{'type': 'custom:bubble-card', 'card_type': 'button',
+           'button_type': 'state', 'entity': d.entity_id, 'name': d.name,
+           'show_state': true, 'show_attribute': not offline,
+           'attribute': 'battery_type_and_quantity', 'show_last_changed': offline,
+           'sub_button': {'main': [{'name': labels[d.status] ~ (' · ' ~ d.type if offline and d.type else ''),
+             'show_name': true, 'show_icon': false, 'tap_action': {'action': 'none'}}], 'bottom': []},
+           'styles': '.bubble-icon { color: ' ~ colors[d.status] ~ ' !important; }'}] %}
+    {% endfor %}
+    {% if not devices %}
+      {% set lowest = state_attr(e, 'lowest') %}
+      {% set ns.cards = ns.cards + [{'type': 'custom:bubble-card', 'card_type': 'button',
+           'button_type': 'name', 'entity': e, 'name': 'No batteries need replacing',
+           'icon': 'mdi:battery-check-outline',
+           'sub_button': {'main': [{'name': 'Lowest: ' ~ lowest.name ~ ' ' ~ (lowest.level | round(0) | int) ~ '%',
+             'show_name': true, 'show_icon': false, 'tap_action': {'action': 'none'}}] if lowest else [],
+             'bottom': []},
+           'button_action': {'tap_action': {'action': 'none'}}}] %}
+    {% endif %}
+    {{ ns.cards }}

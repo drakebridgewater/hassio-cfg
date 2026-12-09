@@ -1,5 +1,7 @@
 type: custom:bubble-card
 card_type: pop-up
+# Bubble Card 3.4.3 on HA 2026.11 draws its dark backdrop over the pop-up on phones.
+hide_backdrop: true
 hash: '#door'
 button_type: name
 name: Door Sensors
@@ -50,9 +52,16 @@ cards:
         card_margin: 0
     # List the group's members, so the group itself and stray door sensors
     # (fridge doors, duplicate lock sensors) stay out. Edit the group to change the list.
+    # The crawl space door is listed on its own: it's kept out of the group so it
+    # doesn't count toward the Doors tile or the alarm's all-closed check.
     filter:
       include:
         - group: binary_sensor.any_door_open_group
+          options:
+            type: custom:bubble-card
+            card_type: button
+            button_type: state
+        - entity_id: binary_sensor.crawl_space_door
           options:
             type: custom:bubble-card
             card_type: button

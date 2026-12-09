@@ -1,0 +1,77 @@
+# What the big garage door is doing, since when, and what to check when the opener's
+# safety sensors are blocked (binary_sensor.ratgdov2_925f17_obstruction). Tap for its controls.
+# Used by the #garage pop-up and the Garage page.
+type: custom:button-card
+entity: cover.garage_door
+show_icon: true
+show_name: true
+show_state: false
+show_label: true
+triggers_update:
+  - binary_sensor.ratgdov2_925f17_obstruction
+  - sensor.time
+tap_action:
+  action: more-info
+variables:
+  blocked: '[[[ return hass.states["binary_sensor.ratgdov2_925f17_obstruction"]?.state === "on" ]]]'
+  tone: >-
+    [[[ const s = entity?.state;
+        if (variables.blocked) return s === 'closed' ? 'attention' : 'failed';
+        return s === 'closed' ? 'ok' : ['open', 'opening', 'closing'].includes(s) ? 'attention' : 'failed' ]]]
+icon: >-
+  [[[ return variables.blocked ? 'mdi:garage-alert-variant'
+      : entity?.state === 'closed' ? 'mdi:garage-variant' : 'mdi:garage-open-variant' ]]]
+name: >-
+  [[[ const s = { closed: 'Closed', open: 'Open', opening: 'Opening', closing: 'Closing' }[entity?.state];
+      if (!s) return 'No signal from the opener';
+      if (variables.blocked) return s === 'Closed' ? 'Closed, sensor blocked' : `${s} and blocked`;
+      return s; ]]]
+label: >-
+  [[[ const since = (id) => {
+        const t = new Date(hass.states[id]?.last_changed);
+        const m = Math.round((Date.now() - t) / 60000);
+        const ago = m < 1 ? 'just now' : m < 60 ? `${m} min ago` : `${Math.floor(m / 60)} h ${m % 60} min ago`;
+        return `${t.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}, ${ago}`;
+      };
+      const s = entity?.state;
+      if (!s || ['unknown', 'unavailable'].includes(s))
+        return '<span class="why">The ratgdo isn\'t answering. Check its power and Wi-Fi.</span>';
+      let out = `<span class="when">Since ${since('cover.garage_door')}</span>`;
+      if (variables.blocked) {
+        out += `<span class="why">The safety sensors at the bottom of the door have seen something in the way since ${since('binary_sensor.ratgdov2_925f17_obstruction')}. `
+          + (s === 'closed' ? 'The door won\'t close again until they\'re clear. ' : 'The door won\'t close until it\'s clear. ')
+          + 'Move whatever is in the doorway, wipe the sensor lenses, and check both sensor lights are steady, not blinking.</span>';
+      }
+      return out; ]]]
+styles:
+  card:
+    - '--tone': >-
+        [[[ return { ok: 'var(--green-color)', attention: 'var(--amber-color)',
+                     failed: 'var(--orange-color)' }[variables.tone] ?? 'var(--secondary-text-color)' ]]]
+    - background: color-mix(in srgb, var(--tone) 16%, transparent)
+    - border: none
+    - border-radius: 16px
+    - padding: 18px 20px
+  grid:
+    - grid-template-areas: '"i n" "i l"'
+    - grid-template-columns: 56px minmax(0, 1fr)
+    - column-gap: 16px
+    - justify-items: start
+  img_cell:
+    - align-self: start
+  icon:
+    - width: 44px
+    - color: var(--tone)
+  name:
+    - font-size: 22px
+    - font-weight: 500
+    - justify-self: start
+    - text-align: left
+    - white-space: normal
+  label:
+    - justify-self: start
+    - text-align: left
+    - white-space: normal
+extra_styles: |
+  #label .when { display: block; font-size: 14px; color: var(--secondary-text-color); }
+  #label .why { display: block; margin-top: 8px; font-size: 14px; line-height: 1.4; color: var(--primary-text-color); }

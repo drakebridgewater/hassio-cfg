@@ -1,19 +1,34 @@
-# Critical sensors that have stopped reporting (moved from Help).
-type: custom:unavailable-entity-card
-title: Critical sensors
-expanded: false
-entities:
-  - sensor.living_room_temperature_sensor_temperature
-  - entity: cover.garage_door
-    name: Garage Door
-    icon: mdi:garage
-  - entity: sensor.flo_basement_bathroom_water_sensor_temperature
-  - entity: sensor.flo_under_kitchen_sink_temperature
-  - entity: sensor.acurite_tower_attic_sensor_temperature
-  - entity: sensor.crawl_space_temperature_sensor_temperature
-  - entity: sensor.flo_laundry_temperature
-unavailable_states:
-  - state: unavailable
-  - state: unknown
-  - state: error
-  - state: offline
+# Critical sensors (moved from Help); the list is `critical` in packages/maintenance.yaml.
+# All of them, those not reporting first, with when they last changed.
+# On Maintenance only while one isn't reporting (sensor.maintenance_critical_offline).
+type: custom:auto-entities
+card:
+  type: vertical-stack
+card_param: cards
+show_empty: false
+filter:
+  template: |-
+    {% set ids = ['sensor.living_room_temperature_sensor_temperature', 'cover.garage_door',
+         'sensor.flo_basement_bathroom_water_sensor_temperature', 'sensor.flo_under_kitchen_sink_temperature',
+         'sensor.acurite_tower_attic_sensor_temperature', 'sensor.crawl_space_temperature_sensor_temperature',
+         'sensor.flo_laundry_temperature',
+         'sensor.freezer_temperature', 'sensor.mini_fridge_temperature', 'sensor.kegerator_temperature',
+         'sensor.wine_fridge_temperature', 'sensor.freezer_switch_power', 'sensor.garage_mini_fridge_power',
+         'sensor.wine_fridge_switch_power'] %}
+    {% set names = {'cover.garage_door': 'Garage door'} %}
+    {% set bad = ['unavailable', 'unknown', 'error', 'offline'] %}
+    {% set offline = ids | select('is_state', bad) | list %}
+    {% set ns = namespace(cards=[{'type': 'custom:bubble-card', 'card_type': 'separator',
+         'name': 'Critical sensors', 'icon': 'mdi:alert-circle-outline',
+         'entity': 'sensor.maintenance_critical_offline',
+         'sub_button': {'main': [{'name': offline | count ~ ' not reporting', 'show_name': true,
+           'icon': 'mdi:alert-circle-outline', 'tap_action': {'action': 'none'}}] if offline else [],
+           'bottom': []}}]) %}
+    {% for id in offline + (ids | reject('in', offline) | list) %}
+      {% set ns.cards = ns.cards + [{'type': 'custom:bubble-card', 'card_type': 'button',
+           'button_type': 'state', 'entity': id,
+           'name': names.get(id) or (state_attr(id, 'friendly_name') or id) | replace(' Temperature', ''),
+           'show_state': true, 'show_last_changed': true,
+           'styles': '.bubble-icon { color: var(--error-color) !important; }' if id in offline else ''}] %}
+    {% endfor %}
+    {{ ns.cards }}

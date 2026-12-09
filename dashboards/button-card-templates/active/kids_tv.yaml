@@ -1,0 +1,114 @@
+# Kids TV tab (views/default/86-tv-kids.yaml, packages/kids_tv.yaml).
+#
+# kids_tv_choice: one option of an input_select as a chip, lit when selected. Cards set
+#   the entity (the input_select), name, icon and variables.option (the option exactly);
+#   variables.player (a media player) adds a dot while that screen is playing.
+# kids_tv_poster: a show or movie poster from Jellyfin; tapping it plays it on the
+#   chosen screen (script.kids_tv_play). Cards set variables item_id, kind (show or
+#   movie), title and, for movies, minutes. Posters load from Jellyfin's public
+#   address, which serves images without a login.
+kids_tv_choice:
+  show_name: true
+  show_icon: true
+  show_state: false
+  show_label: false
+  variables:
+    option: ''
+    player: ''
+    'on': '[[[ return entity?.state === variables.option ]]]'
+  tap_action:
+    action: perform-action
+    perform_action: input_select.select_option
+    data:
+      entity_id: '[[[ return entity.entity_id ]]]'
+      option: '[[[ return variables.option ]]]'
+  custom_fields:
+    dot: >-
+      [[[ return variables.player && states[variables.player]?.state === 'playing'
+            ? '<span style="display:block;width:6px;height:6px;border-radius:50%;background:var(--teal-color)"></span>'
+            : '' ]]]
+  styles:
+    card:
+      - background: >-
+          [[[ return variables.on ? 'color-mix(in srgb, var(--teal-color) 28%, transparent)'
+            : 'color-mix(in srgb, var(--primary-text-color) 7%, transparent)' ]]]
+      - box-shadow: none
+      - border: none
+      - border-radius: 12px
+      - padding: 8px 4px
+      - height: 64px
+    grid:
+      - grid-template-areas: '"i" "n"'
+      - row-gap: 4px
+    img_cell:
+      - height: 24px
+    icon:
+      - width: 22px
+      - color: >-
+          [[[ return variables.on ? 'var(--teal-color)' : 'var(--secondary-text-color)' ]]]
+    name:
+      - font-size: 12px
+      - white-space: nowrap
+      - overflow: hidden
+      - text-overflow: ellipsis
+      - max-width: 100%
+      - color: var(--primary-text-color)
+    custom_fields:
+      dot:
+        - position: absolute
+        - top: 8px
+        - right: 10px
+
+kids_tv_poster:
+  show_name: true
+  show_icon: false
+  show_state: false
+  show_label: true
+  variables:
+    item_id: ''
+    kind: show
+    title: ''
+    minutes: 0
+  name: '[[[ return variables.title ]]]'
+  label: >-
+    [[[ if (variables.kind !== 'movie') return '';
+        const m = Number(variables.minutes);
+        return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`; ]]]
+  custom_fields:
+    poster: >-
+      [[[ return `<img src="https://jellyfin.drakebridgewater.com/Items/${variables.item_id}/Images/Primary?fillHeight=330&quality=85"
+                  loading="lazy" alt=""
+                  style="width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:10px;display:block;background:color-mix(in srgb, var(--primary-text-color) 8%, transparent)">` ]]]
+  tap_action:
+    action: perform-action
+    perform_action: script.kids_tv_play
+    data:
+      kind: '[[[ return variables.kind ]]]'
+      item_id: '[[[ return variables.item_id ]]]'
+      name: '[[[ return variables.title ]]]'
+  styles:
+    card:
+      - background: none
+      - box-shadow: none
+      - border: none
+      - padding: 0
+    grid:
+      - grid-template-areas: '"poster" "n" "l"'
+      - grid-template-rows: auto auto auto
+      - row-gap: 2px
+    custom_fields:
+      poster:
+        - width: 100%
+    name:
+      - font-size: 12px
+      - line-height: 1.25
+      - white-space: normal
+      - display: -webkit-box
+      - -webkit-line-clamp: '2'
+      - -webkit-box-orient: vertical
+      - overflow: hidden
+      - text-align: center
+      - padding: 0 2px
+    label:
+      - font-size: 11px
+      - color: var(--secondary-text-color)

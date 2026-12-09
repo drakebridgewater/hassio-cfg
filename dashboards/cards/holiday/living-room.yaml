@@ -1,0 +1,7 @@
+# WLED strip around the living room (10.0.1.107). Used by the #holiday pop-up and the
+# Living Room page.
+type: custom:decluttering-card
+template: tile_wled
+variables:
+  - device: living_room_wled
+  - name: Living room strip

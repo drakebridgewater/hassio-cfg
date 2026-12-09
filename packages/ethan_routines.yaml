@@ -37,7 +37,7 @@ ethan_routines:
       alias: Ethan's Bedtime Schedule
       description: >-
         Plays the bedtime steps from configs/routines.json when the alarm is
-        disarmed and the basement bathroom light is off.
+        disarmed.
       triggers:
         - trigger: time
           at: input_datetime.ethan_s_bedtime
@@ -45,9 +45,6 @@ ethan_routines:
         - condition: state
           entity_id: alarm_control_panel.default
           state: disarmed
-        - condition: state
-          entity_id: light.basement_bathroom_wall_switch
-          state: "off"
       actions:
         - action: script.routine_run
           data:

@@ -1,0 +1,355 @@
+# =============================================================================
+# Fridges and freezers: problem sensors and Ticker alerts
+# =============================================================================
+# Appliances (SONOFF probe thermometers, power-monitoring plugs):
+#   Freezer      garage        sensor.freezer_temperature       sensor.freezer_switch_power
+#   Mini fridge  garage        sensor.mini_fridge_temperature   sensor.garage_mini_fridge_power (Kasa)
+#   Kegerator    garage        sensor.kegerator_temperature     (no plug)
+#   Wine fridge  laundry room  sensor.wine_fridge_temperature   sensor.wine_fridge_switch_power
+# The kitchen GE fridge reports no temperatures to HA, so it isn't covered here.
+#
+# Problems, each a binary_sensor (device_class problem) with a `summary` attribute
+# that the alert and the dashboard read:
+#   *_temperature_alert  outside its range for 30 minutes (wine fridge: 60). `urgent`
+#                        once food or drink is at risk; the limits are the variables below.
+#                        Normal ranges from the first 10 days (Nov 2026): freezer -4 to 13°F
+#                        (defrost peaks), mini fridge 37-42°F, kegerator 29-42°F, wine 48-57°F.
+#   *_outlet_offline     the plug has been unavailable for 15 minutes: the outlet lost
+#                        power (GFCI, breaker, unplugged) or the plug dropped off the network.
+#   *_running_nonstop    drawing over 30 W for 4 hours: the door is ajar, the seal or coils
+#                        need a look, or it's failing. A healthy freezer runs about an hour.
+#
+# sensor.refrigeration_problems counts what's on and lists the summaries
+# (dashboards/popup/fridges.yaml, the status tile and the Maintenance page use it).
+#
+# 2026-11-13: alerting moved to Grafana (folder Home, group "Refrigeration"; dashboard "Refrigerator
+# alerts"; source /mnt/user/appdata/grafana/dashboards-src/build_fridge_alerts.py). The automation below
+# was turned OFF with automation.turn_off (restored across restarts); turn it back on to revert. The
+# problem sensors stay: the dashboards and the Grafana comparison panel still read them.
+#
+# Alerts go through Ticker, category "Refrigeration" once that category exists in
+# Ticker, "General" until then. One notification per problem, tagged so the
+# reminder (every 3 hours while it lasts) and the all-clear replace it.
+# =============================================================================
+
+refrigeration:
+  template:
+    # --- Temperature out of range ---------------------------------------------
+    # Trigger-based so each appliance's limits are written once, in `variables`.
+    - triggers:
+        - trigger: state
+          entity_id: sensor.freezer_temperature
+        - trigger: homeassistant
+          event: start
+        - trigger: event
+          event_type: event_template_reloaded
+      variables:
+        appliance: Freezer
+        t: "{{ states('sensor.freezer_temperature') | float(none) }}"
+        low: null
+        high: 15
+        urgent_at: 25
+      binary_sensor:
+        - name: Freezer temperature alert
+          unique_id: refrigeration_freezer_temperature_alert
+          device_class: problem
+          icon: mdi:fridge-alert-outline
+          availability: "{{ t is number }}"
+          state: &temp_state >-
+            {{ (high is number and t > high) or (low is number and t < low) }}
+          delay_on: { minutes: 30 }
+          delay_off: { minutes: 10 }
+          attributes: &temp_attributes
+            appliance: "{{ appliance }}"
+            temperature: "{{ t }}"
+            low: "{{ low }}"
+            high: "{{ high }}"
+            urgent: "{{ t is number and urgent_at is number and t >= urgent_at }}"
+            summary: >-
+              {% if t is not number %}{{ appliance }} temperature unknown
+              {% elif high is number and t > high %}{{ appliance }} too warm: {{ t | round(0) | int }}°F (keep below {{ high }}°F)
+              {% elif low is number and t < low %}{{ appliance }} too cold: {{ t | round(0) | int }}°F (keep above {{ low }}°F)
+              {% else %}{{ appliance }} back to {{ t | round(0) | int }}°F{% endif %}
+
+    - triggers:
+        - trigger: state
+          entity_id: sensor.mini_fridge_temperature
+        - trigger: homeassistant
+          event: start
+        - trigger: event
+          event_type: event_template_reloaded
+      variables:
+        appliance: Mini fridge
+        t: "{{ states('sensor.mini_fridge_temperature') | float(none) }}"
+        low: 33
+        high: 45
+        urgent_at: 50
+      binary_sensor:
+        - name: Mini fridge temperature alert
+          unique_id: refrigeration_mini_fridge_temperature_alert
+          device_class: problem
+          icon: mdi:fridge-alert-outline
+          availability: "{{ t is number }}"
+          state: *temp_state
+          delay_on: { minutes: 30 }
+          delay_off: { minutes: 10 }
+          attributes: *temp_attributes
+
+    - triggers:
+        - trigger: state
+          entity_id: sensor.kegerator_temperature
+        - trigger: homeassistant
+          event: start
+        - trigger: event
+          event_type: event_template_reloaded
+      variables:
+        appliance: Kegerator
+        t: "{{ states('sensor.kegerator_temperature') | float(none) }}"
+        low: 27
+        high: 45
+        urgent_at: 55
+      binary_sensor:
+        - name: Kegerator temperature alert
+          unique_id: refrigeration_kegerator_temperature_alert
+          device_class: problem
+          icon: mdi:fridge-alert-outline
+          availability: "{{ t is number }}"
+          state: *temp_state
+          delay_on: { minutes: 30 }
+          delay_off: { minutes: 10 }
+          attributes: *temp_attributes
+
+    - triggers:
+        - trigger: state
+          entity_id: sensor.wine_fridge_temperature
+        - trigger: homeassistant
+          event: start
+        - trigger: event
+          event_type: event_template_reloaded
+      variables:
+        appliance: Wine fridge
+        t: "{{ states('sensor.wine_fridge_temperature') | float(none) }}"
+        low: 40
+        high: 65
+        urgent_at: 75
+      binary_sensor:
+        - name: Wine fridge temperature alert
+          unique_id: refrigeration_wine_fridge_temperature_alert
+          device_class: problem
+          icon: mdi:fridge-alert-outline
+          availability: "{{ t is number }}"
+          state: *temp_state
+          delay_on: { minutes: 60 }
+          delay_off: { minutes: 10 }
+          attributes: *temp_attributes
+
+    # --- Power: outlet offline, compressor running nonstop -------------------
+    - binary_sensor:
+        - name: Freezer outlet offline
+          unique_id: refrigeration_freezer_outlet_offline
+          device_class: problem
+          icon: mdi:power-plug-off-outline
+          state: "{{ not has_value('sensor.freezer_switch_power') }}"
+          delay_on: { minutes: 15 }
+          attributes:
+            appliance: Freezer
+            summary: Freezer power monitor offline
+        - name: Mini fridge outlet offline
+          unique_id: refrigeration_mini_fridge_outlet_offline
+          device_class: problem
+          icon: mdi:power-plug-off-outline
+          state: "{{ not has_value('sensor.garage_mini_fridge_power') }}"
+          delay_on: { minutes: 15 }
+          attributes:
+            appliance: Mini fridge
+            summary: Mini fridge power monitor offline
+        - name: Wine fridge outlet offline
+          unique_id: refrigeration_wine_fridge_outlet_offline
+          device_class: problem
+          icon: mdi:power-plug-off-outline
+          state: "{{ not has_value('sensor.wine_fridge_switch_power') }}"
+          delay_on: { minutes: 15 }
+          attributes:
+            appliance: Wine fridge
+            summary: Wine fridge power monitor offline
+
+        - name: Freezer running nonstop
+          unique_id: refrigeration_freezer_running_nonstop
+          device_class: problem
+          icon: mdi:engine-outline
+          state: "{{ states('sensor.freezer_switch_power') | float(0) > 30 }}"
+          delay_on: { hours: 4 }
+          delay_off: { minutes: 5 }
+          attributes:
+            appliance: Freezer
+            summary: Freezer running for over 4 hours
+        - name: Mini fridge running nonstop
+          unique_id: refrigeration_mini_fridge_running_nonstop
+          device_class: problem
+          icon: mdi:engine-outline
+          state: "{{ states('sensor.garage_mini_fridge_power') | float(0) > 30 }}"
+          delay_on: { hours: 4 }
+          delay_off: { minutes: 5 }
+          attributes:
+            appliance: Mini fridge
+            summary: Mini fridge running for over 4 hours
+        - name: Wine fridge running nonstop
+          unique_id: refrigeration_wine_fridge_running_nonstop
+          device_class: problem
+          icon: mdi:engine-outline
+          state: "{{ states('sensor.wine_fridge_switch_power') | float(0) > 30 }}"
+          delay_on: { hours: 4 }
+          delay_off: { minutes: 5 }
+          attributes:
+            appliance: Wine fridge
+            summary: Wine fridge running for over 4 hours
+
+    # --- Summary ---------------------------------------------------------------
+    - triggers:
+        - trigger: state
+          entity_id: &problem_entities
+            - binary_sensor.freezer_temperature_alert
+            - binary_sensor.mini_fridge_temperature_alert
+            - binary_sensor.kegerator_temperature_alert
+            - binary_sensor.wine_fridge_temperature_alert
+            - binary_sensor.freezer_outlet_offline
+            - binary_sensor.mini_fridge_outlet_offline
+            - binary_sensor.wine_fridge_outlet_offline
+            - binary_sensor.freezer_running_nonstop
+            - binary_sensor.mini_fridge_running_nonstop
+            - binary_sensor.wine_fridge_running_nonstop
+        - trigger: homeassistant
+          event: start
+        - trigger: event
+          event_type: event_template_reloaded
+      variables:
+        all_ids: *problem_entities
+        on_ids: "{{ all_ids | select('is_state', 'on') | list }}"
+      sensor:
+        - name: Refrigeration problems
+          unique_id: refrigeration_problems
+          icon: mdi:fridge-alert-outline
+          state: "{{ on_ids | count }}"
+          attributes:
+            entities: "{{ on_ids }}"
+            items: "{{ on_ids | map('state_attr', 'summary') | reject('none') | list }}"
+            urgent: "{{ on_ids | select('is_state_attr', 'urgent', true) | list | count > 0 }}"
+
+  automation:
+    - id: refrigeration_problem_alert
+      alias: Refrigeration - problem alert
+      description: >-
+        Ticker alert when a fridge or freezer goes out of range, its outlet goes
+        offline or it runs nonstop; a reminder every 3 hours while it lasts, a
+        critical alert once food is at risk, and an all-clear when it's fixed
+        (packages/refrigeration.yaml).
+      mode: parallel
+      max: 20
+      triggers:
+        - trigger: state
+          entity_id: &alert_entities
+            - binary_sensor.freezer_temperature_alert
+            - binary_sensor.mini_fridge_temperature_alert
+            - binary_sensor.kegerator_temperature_alert
+            - binary_sensor.wine_fridge_temperature_alert
+            - binary_sensor.freezer_outlet_offline
+            - binary_sensor.mini_fridge_outlet_offline
+            - binary_sensor.wine_fridge_outlet_offline
+            - binary_sensor.freezer_running_nonstop
+            - binary_sensor.mini_fridge_running_nonstop
+            - binary_sensor.wine_fridge_running_nonstop
+          # No `from`: right after a restart or reload these read unknown until their
+          # delay_off passes, and a problem found then still needs an alert.
+          to: "on"
+          id: problem
+        - trigger: state
+          entity_id: *alert_entities
+          to: "on"
+          for: "03:00:00"
+          id: reminder
+        - trigger: state
+          entity_id: *alert_entities
+          to: "on"
+          for: "06:00:00"
+          id: reminder
+        - trigger: state
+          entity_id: *alert_entities
+          to: "on"
+          for: "09:00:00"
+          id: reminder
+        - trigger: state
+          entity_id:
+            - binary_sensor.freezer_temperature_alert
+            - binary_sensor.mini_fridge_temperature_alert
+            - binary_sensor.kegerator_temperature_alert
+            - binary_sensor.wine_fridge_temperature_alert
+          attribute: urgent
+          to: true
+          id: urgent
+        - trigger: state
+          entity_id: *alert_entities
+          from: "on"
+          to: "off"
+          id: cleared
+      conditions:
+        # The urgent attribute can flip while the alert itself is still in its delay.
+        - condition: template
+          value_template: >-
+            {{ trigger.id != 'urgent' or is_state(trigger.entity_id, 'on') }}
+      variables:
+        entity: "{{ trigger.entity_id }}"
+        appliance: "{{ state_attr(entity, 'appliance') or 'A fridge' }}"
+        kind: >-
+          {{ 'temperature' if entity.endswith('_temperature_alert')
+             else 'outlet' if entity.endswith('_outlet_offline') else 'running' }}
+        urgent: "{{ kind == 'temperature' and state_attr(entity, 'urgent') == true }}"
+        temp: "{{ state_attr(entity, 'temperature') }}"
+        temp_text: "{{ (temp | float(0)) | round(0) | int ~ '°F' if temp is number else 'unknown' }}"
+        # How long the problem has lasted: each sensor's delay_on plus the time it has been on.
+        delay_min: >-
+          {{ 15 if kind == 'outlet' else 240 if kind == 'running'
+             else 60 if entity == 'binary_sensor.wine_fridge_temperature_alert' else 30 }}
+        since: >-
+          {% set m = delay_min + ((now() - states[entity].last_changed).total_seconds() / 60) | int %}
+          {% if m < 120 %}{{ m }} minutes{% else %}{{ (m / 60) | round(0) | int }} hours{% endif %}
+        category: >-
+          {{ 'Refrigeration' if states('sensor.ticker_refrigeration') not in ['unknown', 'unavailable']
+             else 'General' }}
+        title: >-
+          {% if trigger.id == 'cleared' %}{{ appliance }} is OK
+          {% elif kind == 'temperature' %}{{ appliance }} {{ 'at risk' if urgent else 'temperature' }}: {{ temp_text }}
+          {% elif kind == 'outlet' %}{{ appliance }} may have lost power
+          {% else %}{{ appliance }} running nonstop{% endif %}
+        message: >-
+          {% if trigger.id == 'cleared' %}
+            {% if kind == 'temperature' %}{{ appliance }} is back to {{ temp_text }}.
+            {% elif kind == 'outlet' %}{{ appliance }}'s power monitor is reporting again.
+            {% else %}{{ appliance }} has cycled off again.{% endif %}
+          {% elif kind == 'temperature' %}
+            {% set high = state_attr(entity, 'high') %}{% set low = state_attr(entity, 'low') %}
+            {% if high is number and temp is number and temp > high %}It's {{ temp_text }}, above {{ high }}°F
+            {%- else %}It's {{ temp_text }}, below {{ low }}°F{% endif %}, and has been out of range for {{ since }}.
+            {% if urgent and appliance == 'Freezer' %}Food is starting to thaw. Check the door and the outlet now.
+            {% elif urgent and appliance == 'Mini fridge' %}Food isn't safe above 40°F for more than 2 hours. Check the door and the outlet now.
+            {% elif urgent %}Check the door and the outlet now.
+            {% elif low is number and temp is number and temp < low %}Check its thermostat setting.
+            {% else %}Check that the door is shut and it's plugged in.{% endif %}
+          {% elif kind == 'outlet' %}
+            Its power monitor has been offline for {{ since }}. If the outlet lost power
+            (a tripped GFCI or breaker, or it got unplugged), the {{ appliance | lower }} is off too.
+            {% if appliance in ['Freezer', 'Mini fridge'] %}Garage outlets are often GFCI: check the reset button.{% endif %}
+          {% else %}
+            It has been running for {{ since }} without a break. Check that the door is shut
+            and the seal and coils are clear; a healthy compressor cycles off within an hour or two.
+          {% endif %}
+      actions:
+        - action: ticker.notify
+          data:
+            category: "{{ category }}"
+            title: "{{ title | trim }}"
+            message: "{{ message | trim | regex_replace('\\s+', ' ') }}"
+            critical: "{{ urgent and trigger.id != 'cleared' }}"
+            navigate_to: /lovelace-main/garage
+            data:
+              tag: "refrigeration-{{ entity.split('.')[1] }}"
+              group: refrigeration

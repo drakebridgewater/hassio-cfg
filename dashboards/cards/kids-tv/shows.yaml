@@ -1,0 +1,32 @@
+# Kids TV shows (views/default/86-tv-kids.yaml): every show in sensor.kids_tv_shows
+# (packages/kids_tv.yaml). Tapping one plays random episodes on the chosen screen
+# until the chosen time is up.
+type: vertical-stack
+grid_options:
+  columns: full
+cards:
+  - type: heading
+    heading: Shows
+    heading_style: title
+    icon: mdi:television-classic
+    badges:
+      - type: entity
+        entity: input_select.kids_tv_duration
+        show_icon: true
+  - type: custom:auto-entities
+    show_empty: true
+    card:
+      type: custom:layout-card
+      layout_type: custom:grid-layout
+      layout:
+        grid-template-columns: repeat(auto-fill, minmax(96px, 1fr))
+        grid-gap: 10px
+        margin: 0
+        padding: 0
+    card_param: cards
+    filter:
+      template: >-
+        {%- for s in state_attr('sensor.kids_tv_shows', 'shows') or [] -%}
+          {{ {'type': 'custom:button-card', 'template': 'kids_tv_poster',
+              'variables': {'item_id': s.id, 'kind': 'show', 'title': s.name}} }},
+        {%- endfor -%}

@@ -1,0 +1,72 @@
+# Reminders while the crawl space door (binary_sensor.crawl_space_door, a Ring contact
+# sensor) is left open: one Ticker notification after 15 minutes, another every hour
+# until it closes, then a "closed" note that replaces the reminder (same tag).
+# A restart while it's open starts the 15 minutes again, since waits don't survive one.
+
+crawl_space:
+  automation:
+    - id: crawl_space_door_open_reminder
+      alias: Crawl space door open reminder
+      description: Notifies when the crawl space door has been open 15 minutes, then
+        every hour until it closes, and says when it's closed (packages/crawl_space.yaml).
+      mode: restart
+      triggers:
+        - trigger: state
+          entity_id: binary_sensor.crawl_space_door
+          to: "on"
+          for: "00:15:00"
+          id: open
+        - trigger: homeassistant
+          event: start
+          id: start
+      conditions:
+        - condition: state
+          entity_id: binary_sensor.crawl_space_door
+          state: "on"
+      actions:
+        - alias: After a restart, wait 15 minutes before the first reminder
+          if: "{{ trigger.id == 'start' }}"
+          then:
+            - wait_for_trigger:
+                - trigger: state
+                  entity_id: binary_sensor.crawl_space_door
+                  not_to: "on"
+              timeout: "00:15:00"
+            - alias: Stop if it closed meanwhile
+              condition: template
+              value_template: "{{ wait.trigger is none }}"
+        - repeat:
+            sequence:
+              - action: ticker.notify
+                data:
+                  category: Entry Events
+                  title: Crawl space door open
+                  message: >-
+                    The crawl space door has been open for
+                    {{ relative_time(states.binary_sensor.crawl_space_door.last_changed) }}, since
+                    {{ as_timestamp(states.binary_sensor.crawl_space_door.last_changed) | timestamp_custom('%-I:%M %p') }}.
+                  data:
+                    tag: crawl-space-door-open
+                    group: crawl-space-door
+              - wait_for_trigger:
+                  - trigger: state
+                    entity_id: binary_sensor.crawl_space_door
+                    not_to: "on"
+                timeout: "01:00:00"
+            until: "{{ wait.trigger is not none }}"
+        - alias: Replace the reminder once it's closed
+          if:
+            - condition: state
+              entity_id: binary_sensor.crawl_space_door
+              state: "off"
+          then:
+            - action: ticker.notify
+              data:
+                category: Entry Events
+                title: Crawl space door closed
+                message: >-
+                  The crawl space door closed at
+                  {{ as_timestamp(states.binary_sensor.crawl_space_door.last_changed) | timestamp_custom('%-I:%M %p') }}.
+                data:
+                  tag: crawl-space-door-open
+                  group: crawl-space-door

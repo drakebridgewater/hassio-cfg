@@ -1,0 +1,31 @@
+# Ethan's schedules: his Scheduler entries (tag `ethan`) and his calendar
+# (decluttering-templates/person_schedules.yaml). A tab of Ethan's page
+# (decluttering-templates/person_tabs.yaml; room page 20-ethan.yaml).
+title: Ethan's schedules
+path: ethan-schedules
+subview: true
+back_path: /lovelace-main/ethan
+type: sections
+max_columns: 4
+header: !include ../../header/alert-ticker.yaml
+sections:
+  - type: grid
+    column_span: 4
+    cards:
+      - type: custom:decluttering-card
+        template: person_tabs
+        # The section reads grid_options from this outer card, not the template's grid.
+        grid_options:
+          columns: full
+        variables:
+          - person: ethan
+      - type: custom:decluttering-card
+        template: person_schedules
+        variables:
+          - person: ethan
+          - calendar: calendar.ethans_calendar
+
+  - type: grid
+    cards:
+      - !include ../../frame/footer.yaml
+      - !include ../../navigation/rooms.yaml

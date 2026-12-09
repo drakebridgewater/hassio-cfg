@@ -1,0 +1,431 @@
+# =============================================================================
+# Kids TV: pick a show or a movie from Jellyfin and play it on a kids' screen
+# =============================================================================
+# The Kids tab of the TV page (dashboards/views/default/86-tv-kids.yaml) uses this:
+#   screen     input_select.kids_tv_screen: Kitchen display (Nest Hub Max), Kitchen
+#              tablet (the kiosk Samsung) or Ethan's display (the Nest Hub in the
+#              basement bathroom, still named "Ethan's Bedroom Display" in HA)
+#   time       input_select.kids_tv_duration: shows play random episodes until the
+#              time is up; the movie list shows only what fits in that time
+#   catalog    sensor.kids_tv_shows / sensor.kids_tv_movies, read from Jellyfin as
+#              Ethan's user (so his parental limits apply), every 6 hours, at start,
+#              or on the event kids_tv_refresh
+#   play/stop  script.kids_tv_play and script.kids_tv_stop
+#
+# What counts as kids: real files only (not Gelato stubs), and
+#   shows   genre Kids, or rated TV-Y / TV-Y7 / TV-G / G / U and genre Animation
+#   movies  rated G / TV-Y / TV-Y7 / TV-G / U, or PG and genre Animation
+#
+# The Chromecasts get the same 720p H.264/AAC HLS transcode as the school-morning
+# Bluey (packages/ethan_school_morning.yaml explains why). The tablet has no cast
+# receiver: the kiosk app opens www/kids-tv/player.html, which plays the same stream
+# and calls the webhook kids_tv_tablet_done when it ends. The kiosk's screensaver
+# ignores video and would cover the player after 5 minutes, so it is switched off
+# while the player is open; the play script closes the page and turns it back on when
+# the page reports done (event kids_tv_tablet_done), Stop is pressed, or time is up.
+# =============================================================================
+
+kids_tv:
+  input_select:
+    kids_tv_screen:
+      name: Kids TV screen
+      icon: mdi:television-play
+      options:
+        - Kitchen display
+        - Kitchen tablet
+        - Ethan's display
+    kids_tv_duration:
+      name: Kids TV time
+      icon: mdi:timer-sand
+      # Minutes; the scripts and the card read the number at the front.
+      options:
+        - 15 min
+        - 30 min
+        - 45 min
+        - 60 min
+        - 90 min
+        - 120 min
+
+  rest_command:
+    # GET any Jellyfin URL the caller builds (the API key is in the URL).
+    kids_tv_jellyfin:
+      url: "{{ url }}"
+      method: GET
+      timeout: 30
+
+  template:
+    - triggers:
+        - trigger: homeassistant
+          event: start
+        - trigger: time_pattern
+          hours: "/6"
+        - trigger: event
+          event_type: kids_tv_refresh
+      # If Jellyfin does not answer, the actions fail and both sensors keep their lists.
+      actions:
+        - variables:
+            jf: http://10.0.0.10:8096
+            key: !secret jellyfin_api_key
+            ethan: b77f58f6e0544c3abbcb62e9c57757e1
+            kid_ratings: [G, TV-Y, TV-Y7, TV-G, U]
+        - action: rest_command.kids_tv_jellyfin
+          data:
+            url: >-
+              {{ jf }}/Users/{{ ethan }}/Items?ApiKey={{ key }}&api_key={{ key }}&IncludeItemTypes=Series&Recursive=true&Genres=Kids|Animation|Family&Fields=OfficialRating,Genres,Path,RecursiveItemCount&SortBy=SortName
+          response_variable: show_reply
+        - action: rest_command.kids_tv_jellyfin
+          data:
+            url: >-
+              {{ jf }}/Users/{{ ethan }}/Items?ApiKey={{ key }}&api_key={{ key }}&IncludeItemTypes=Movie&Recursive=true&Genres=Animation|Family|Kids|Children&OfficialRatings=G|TV-Y|TV-Y7|TV-G|U|PG&Fields=OfficialRating,Genres,Path&SortBy=SortName
+          response_variable: movie_reply
+        - variables:
+            shows: >-
+              {% set ns = namespace(out=[]) %}
+              {% for i in show_reply.content.Items | default([]) %}
+                {% set g = i.Genres | default([]) %}
+                {% set r = i.OfficialRating | default('') %}
+                {% if (i.Path | default('')).startswith('/data/')
+                      and ('Kids' in g or (r in kid_ratings and 'Animation' in g)) %}
+                  {% set ns.out = ns.out + [{'id': i.Id, 'name': i.Name,
+                                             'episodes': i.RecursiveItemCount | default(0)}] %}
+                {% endif %}
+              {% endfor %}
+              {{ ns.out }}
+            movies: >-
+              {% set ns = namespace(out=[]) %}
+              {% for i in movie_reply.content.Items | default([]) %}
+                {% set g = i.Genres | default([]) %}
+                {% set r = i.OfficialRating | default('') %}
+                {% set m = ((i.RunTimeTicks | default(0)) / 600000000) | round(0) | int %}
+                {% if (i.Path | default('')).startswith('/data/') and m > 0
+                      and (r in kid_ratings or (r == 'PG' and 'Animation' in g)) %}
+                  {% set ns.out = ns.out + [{'id': i.Id, 'name': i.Name, 'minutes': m,
+                                             'year': i.ProductionYear | default(0)}] %}
+                {% endif %}
+              {% endfor %}
+              {{ ns.out }}
+      sensor:
+        - name: Kids TV shows
+          unique_id: kids_tv_shows
+          icon: mdi:television-classic
+          state: "{{ shows | count }}"
+          attributes:
+            shows: "{{ shows }}"
+        - name: Kids TV movies
+          unique_id: kids_tv_movies
+          icon: mdi:movie-open-star
+          state: "{{ movies | count }}"
+          attributes:
+            movies: "{{ movies }}"
+
+  automation:
+    - id: kids_tv_tablet_done
+      alias: Kids TV - close the tablet player
+      description: >-
+        The tablet player page calls this webhook when it finishes; tells the waiting
+        script.kids_tv_play run (event kids_tv_tablet_done), which closes the page.
+      mode: queued
+      triggers:
+        - trigger: webhook
+          webhook_id: kids_tv_tablet_done
+          allowed_methods: [POST]
+          local_only: true
+      actions:
+        # Leave "All done!" on screen for a moment.
+        - delay: "00:00:04"
+        - event: kids_tv_tablet_done
+          event_data:
+            reason: "{{ trigger.json.reason | default('done') if trigger.json is defined else 'done' }}"
+
+  script:
+    kids_tv_play:
+      alias: Kids TV - play
+      description: >-
+        Plays a kids show (random episodes until the time is up) or a movie from
+        Jellyfin on the Kitchen display, the Kitchen tablet or Ethan's display.
+      icon: mdi:television-play
+      mode: parallel
+      max: 10
+      fields:
+        kind:
+          name: Kind
+          description: show (random episodes), movie, or surprise (a random movie that fits the time)
+          required: true
+          example: show
+          selector:
+            select:
+              options: [show, movie, surprise]
+        item_id:
+          name: Jellyfin item
+          description: Series id for a show, movie id for a movie. Not used for surprise.
+          example: 17126bdfc042dbe0c291eb0acece4ef4
+          selector:
+            text:
+        name:
+          name: Name
+          description: Show or movie name, for the screen's title.
+          example: Bluey
+          selector:
+            text:
+        screen:
+          name: Screen
+          description: Default is input_select.kids_tv_screen.
+          selector:
+            select:
+              options: [Kitchen display, Kitchen tablet, Ethan's display]
+        minutes:
+          name: Minutes
+          description: How long a show plays (and the most a surprise movie may run). Default is input_select.kids_tv_duration.
+          selector:
+            number:
+              min: 5
+              max: 240
+              unit_of_measurement: min
+        until:
+          name: Until
+          description: For shows, stop at this time today instead (HH:MM:SS).
+          selector:
+            time:
+      variables:
+        jf: http://10.0.0.10:8096
+        key: !secret jellyfin_api_key
+        ethan: b77f58f6e0544c3abbcb62e9c57757e1
+        # HA's own address, for the poster the Chromecast shows while it loads and
+        # for the tablet page (plain http, see www/kids-tv/player.html).
+        ha_url: http://10.0.0.10:8123
+        players:
+          Kitchen display: media_player.kitchen_display
+          Ethan's display: media_player.nesthubc8f0
+          Kitchen tablet: tablet
+      sequence:
+        - variables:
+            screen_name: "{{ screen if screen is defined and screen else states('input_select.kids_tv_screen') }}"
+            display: "{{ players.get(screen_name, '') }}"
+            limit_min: >-
+              {{ (minutes | int(0)) if minutes is defined and minutes
+                 else (states('input_select.kids_tv_duration').split(' ')[0] | int(30)) }}
+            play_kind: "{{ kind }}"
+            item: "{{ item_id if item_id is defined and item_id else '' }}"
+            title: "{{ name if name is defined and name else '' }}"
+            playlist: []
+            stop_ts: 0
+        - if: "{{ display == '' }}"
+          then:
+            - stop: "Unknown screen {{ screen_name }}"
+              error: true
+
+        # Surprise: a random movie that fits the time, preferring ones that use most of it.
+        - if: "{{ play_kind == 'surprise' }}"
+          then:
+            - variables:
+                fits: >-
+                  {{ (state_attr('sensor.kids_tv_movies', 'movies') or [])
+                     | selectattr('minutes', 'le', limit_min) | list }}
+                long_ones: "{{ fits | selectattr('minutes', 'gt', limit_min / 2) | list }}"
+            - if: "{{ fits | count == 0 }}"
+              then:
+                - stop: "No movie fits in {{ limit_min }} minutes"
+                  error: true
+            - variables:
+                pick: "{{ (long_ones if long_ones | count > 0 else fits) | random }}"
+            - variables:
+                play_kind: movie
+                item: "{{ pick.id }}"
+                title: "{{ pick.name }}"
+
+        - if: "{{ play_kind == 'show' }}"
+          then:
+            - variables:
+                stop_ts: >-
+                  {{ today_at(until).timestamp() if until is defined and until
+                     else now().timestamp() + limit_min * 60 }}
+            - if: "{{ now().timestamp() >= stop_ts }}"
+              then:
+                - stop: The stop time has already passed
+            # 12 random episodes: more than any time limit here needs.
+            - action: jellyha.search
+              data:
+                parent_id: "{{ item }}"
+                media_type: Episode
+                sort_by: Random
+                limit: 12
+              response_variable: found
+            - variables:
+                playlist: >-
+                  {% set ns = namespace(out=[]) %}
+                  {% for e in found['items'] | default([]) %}
+                    {% if e.path is defined and not e.path.startswith('gelato://') %}
+                      {% set ns.out = ns.out + [{'id': e.id,
+                          'name': (title ~ ' · ' if title else '') ~ e.name,
+                          'episode_name': e.name,
+                          'season': e.season | default(0), 'episode': e.episode | default(0),
+                          'poster': e.series_poster_url | default('')}] %}
+                    {% endif %}
+                  {% endfor %}
+                  {{ ns.out }}
+          else:
+            # A movie: Ethan's Jellyfin user must be allowed to see it (403/404 otherwise).
+            - action: rest_command.kids_tv_jellyfin
+              data:
+                url: "{{ jf }}/Users/{{ ethan }}/Items/{{ item }}?ApiKey={{ key }}&api_key={{ key }}"
+              response_variable: movie_reply
+            - if: "{{ movie_reply.status != 200 }}"
+              then:
+                - stop: "Jellyfin would not give Ethan's user that movie ({{ movie_reply.status }})"
+                  error: true
+            - variables:
+                runtime_min: "{{ ((movie_reply.content.RunTimeTicks | default(0)) / 600000000) | round(0) | int }}"
+                playlist: >-
+                  {{ [{'id': item, 'name': movie_reply.content.Name | default(title),
+                       'episode_name': '', 'season': 0, 'episode': 0, 'poster': ''}] }}
+                # The movie's length plus 20 minutes for pauses.
+                stop_ts: "{{ now().timestamp() + (runtime_min + 20) * 60 }}"
+
+        - if: "{{ playlist | count == 0 }}"
+          then:
+            - stop: "Nothing to play for {{ title or item }}"
+              error: true
+
+        - if: "{{ display == 'tablet' }}"
+          then:
+            # The page plays the list itself and calls the webhook when done. An older
+            # tablet run still waiting gets "superseded" and leaves the page alone.
+            - variables:
+                run_id: "{{ context.id }}"
+                screensaver_was: "{{ states('switch.dinng_room_kitchen_tablet_screensaver') }}"
+            - event: kids_tv_tablet_done
+              event_data:
+                reason: superseded
+                run_id: "{{ run_id }}"
+            - action: switch.turn_off
+              target:
+                entity_id: switch.dinng_room_kitchen_tablet_screensaver
+              continue_on_error: true
+            - action: esphome.ks_kitchen_tablet_open_url
+              data:
+                hold_mode: true
+                url: >-
+                  {{ ha_url }}/local/kids-tv/player.html?v=4&ids={{ playlist | map(attribute='id') | join(',') }}&names={{ playlist | map(attribute='name') | join('|') | urlencode }}&key={{ key }}&until={{ stop_ts | int }}&hook=kids_tv_tablet_done
+            - wait_for_trigger:
+                - trigger: event
+                  event_type: kids_tv_tablet_done
+              timeout: "{{ [stop_ts - now().timestamp() + 60, 60] | max | int }}"
+            - if: >-
+                {{ wait.trigger is none or wait.trigger.event.data.reason != 'superseded'
+                   or wait.trigger.event.data.run_id == run_id }}
+              then:
+                - action: esphome.ks_kitchen_tablet_close_url
+                  continue_on_error: true
+                - if: "{{ screensaver_was == 'on' }}"
+                  then:
+                    - action: switch.turn_on
+                      target:
+                        entity_id: switch.dinng_room_kitchen_tablet_screensaver
+                      continue_on_error: true
+          else:
+            - variables:
+                keep_going: true
+                last_url: ""
+            - repeat:
+                while:
+                  - "{{ keep_going and repeat.index <= playlist | count and now().timestamp() < stop_ts }}"
+                sequence:
+                  - variables:
+                      entry: "{{ playlist[repeat.index - 1] }}"
+                      # A new PlaySessionId per play, so Jellyfin starts a fresh transcode.
+                      last_url: >-
+                        {{ jf }}/Videos/{{ entry.id }}/master.m3u8?ApiKey={{ key }}&api_key={{ key }}&MediaSourceId={{ entry.id }}&DeviceId=ha-kids-tv&PlaySessionId={{ now().timestamp() | int }}{{ range(1000, 9999) | random }}&Width=1280&Height=720&VideoBitrate=18000000&MaxStreamingBitrate=18000000&EncoderPreset=veryfast&VideoCodec=h264&h264-profile=high&h264-level=41&h264-videobitdepth=8&AudioCodec=aac&AudioBitrate=256000&AudioSampleRate=48000&TranscodingMaxAudioChannels=2&SegmentContainer=ts&MinSegments=2&BreakOnNonKeyFrames=False&CopyTimestamps=true&EnableSubtitlesInManifest=false
+                  - action: media_player.play_media
+                    target:
+                      entity_id: "{{ display }}"
+                    data:
+                      media_content_type: application/vnd.apple.mpegurl
+                      media_content_id: "{{ last_url }}"
+                      extra:
+                        title: "{{ entry.name }}"
+                        thumb: "{{ ha_url ~ entry.poster if entry.poster else '' }}"
+                        metadata: >-
+                          {{ {'metadataType': 1, 'seriesTitle': title, 'title': entry.episode_name,
+                              'season': entry.season, 'episode': entry.episode}
+                             if entry.episode_name else {'metadataType': 0, 'title': entry.name} }}
+                  - wait_template: "{{ is_state(display, 'playing') }}"
+                    timeout: "00:01:00"
+                  - if: "{{ not wait.completed }}"
+                    then:
+                      - stop: "{{ screen_name }} did not start playing"
+                        error: true
+                  # Until it ends, the screen is turned off, something else is cast to
+                  # it, or the time is up. A pause holds here until the time is up.
+                  - wait_template: >-
+                      {{ states(display) not in ['playing', 'buffering', 'paused']
+                         or state_attr(display, 'media_content_id') not in [none, '', last_url] }}
+                    timeout: "{{ [stop_ts - now().timestamp(), 1] | max | int }}"
+                  # Next episode only if this one simply finished (idle, still ours).
+                  - variables:
+                      keep_going: >-
+                        {{ is_state(display, 'idle')
+                           and state_attr(display, 'media_content_id') in [none, '', last_url] }}
+            # Out of time or out of episodes: turn the screen off, unless someone already
+            # did or cast something else to it.
+            - if: >-
+                {{ states(display) not in ['off', 'unavailable']
+                   and state_attr(display, 'media_content_id') in [none, '', last_url] }}
+              then:
+                - action: media_player.turn_off
+                  target:
+                    entity_id: "{{ display }}"
+                  continue_on_error: true
+
+    kids_tv_stop:
+      alias: Kids TV - stop
+      description: Stops whatever is playing on a kids' screen.
+      icon: mdi:stop-circle-outline
+      mode: parallel
+      fields:
+        screen:
+          name: Screen
+          description: Default is input_select.kids_tv_screen.
+          selector:
+            select:
+              options: [Kitchen display, Kitchen tablet, Ethan's display]
+      sequence:
+        - variables:
+            screen_name: "{{ screen if screen is defined and screen else states('input_select.kids_tv_screen') }}"
+        - choose:
+            # The waiting play run closes the page and turns the screensaver back on;
+            # close it here too in case no run is waiting.
+            - conditions: "{{ screen_name == 'Kitchen tablet' }}"
+              sequence:
+                - event: kids_tv_tablet_done
+                  event_data:
+                    reason: stopped
+                - action: esphome.ks_kitchen_tablet_close_url
+                - delay: "00:00:02"
+                - if: "{{ is_state('script.kids_tv_play', 'off') }}"
+                  then:
+                    - action: switch.turn_on
+                      target:
+                        entity_id: switch.dinng_room_kitchen_tablet_screensaver
+            - conditions: "{{ screen_name.startswith('Ethan') }}"
+              sequence:
+                - action: media_player.turn_off
+                  target:
+                    entity_id: media_player.nesthubc8f0
+            - conditions: "{{ screen_name == 'Kitchen display' }}"
+              sequence:
+                - action: media_player.turn_off
+                  target:
+                    entity_id: media_player.kitchen_display
+
+    # Play/Pause for the kitchen tablet's player page (the Kids TV page's Playing card).
+    # The page isn't a media player HA can see, so pyscript/kids_tv.py leaves the
+    # command in www/kids-tv/control.json, which the page polls.
+    kids_tv_tablet_play_pause:
+      alias: Kids TV - play/pause the tablet
+      description: Pauses or resumes the video in the kitchen tablet's Kids TV player.
+      icon: mdi:play-pause
+      mode: single
+      sequence:
+        - action: pyscript.kids_tv_tablet_command
+          data:
+            command: playpause

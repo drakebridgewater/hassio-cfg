@@ -1,11 +1,14 @@
-# Birthdays pop-up, opened by the status card's Next birthday tile
-# (sections/banner/status-tiles.yaml). The next birthday first and large, then the
-# ones coming up in the next 90 days, then a button to the full calendar.
+# Coming up pop-up, opened by the status card's Next birthday tile
+# (sections/banner/status-tiles.yaml), the tablet calendar and the countdown line on
+# the #holiday pop-up. The next birthday first and large, then lists of birthdays,
+# holidays and pop culture holidays, then a button to the full calendar. The hash stays #birthdays because those links use it.
 type: custom:bubble-card
 card_type: pop-up
+# Bubble Card 3.4.3 on HA 2026.11 draws its dark backdrop over the pop-up on phones.
+hide_backdrop: true
 hash: '#birthdays'
 button_type: name
-name: Birthdays
+name: Coming up
 icon: mdi:cake-variant
 show_state: false
 button_action:
@@ -69,10 +72,11 @@ cards:
       #label .when { display: block; font-size: 15px; font-weight: 500; color: var(--primary-text-color); }
       #label .date { display: block; font-size: 13px; color: var(--secondary-text-color); }
 
-  # Coming up: the next six within 90 days (tap the list for more), so the calendar
-  # button stays in reach.
+  # Birthdays and holidays as two lists, so a busy birthday month can't push the
+  # holidays out. Birthdays teal (the next six within 90 days), holidays orange (the
+  # next four within 120 days), as on the #holiday pop-up's countdown line.
   - type: heading
-    heading: Coming up
+    heading: Birthdays
     heading_style: subtitle
   - type: custom:calendar-card-pro
     entities:
@@ -96,11 +100,61 @@ cards:
     empty_day_color: var(--secondary-text-color)
     show_empty_days: false
 
+  - type: heading
+    heading: Holidays
+    heading_style: subtitle
+  - type: custom:calendar-card-pro
+    entities:
+      - entity: calendar.holidays_in_united_states_2
+    days_to_show: 120
+    compact_events_to_show: 4
+    filter_duplicates: true
+    show_countdown: true
+    show_time: false
+    show_location: false
+    title: ''
+    background_color: transparent
+    accent_color: var(--orange-color)
+    vertical_line_color: var(--orange-color)
+    weekday_color: var(--secondary-text-color)
+    day_color: var(--primary-text-color)
+    month_color: var(--secondary-text-color)
+    event_color: var(--primary-text-color)
+    day_separator_color: var(--divider-color)
+    today_indicator: dot
+    empty_day_color: var(--secondary-text-color)
+    show_empty_days: false
+
+  # The fun ones (Atlas Obscura's pop culture holidays): sparse, so the next 45 days.
+  - type: heading
+    heading: Pop culture holidays
+    heading_style: subtitle
+  - type: custom:calendar-card-pro
+    entities:
+      - entity: calendar.atlas_obscura_s_pop_culture_holiday_calendar
+    days_to_show: 45
+    compact_events_to_show: 4
+    filter_duplicates: true
+    show_countdown: true
+    show_time: false
+    show_location: false
+    title: ''
+    background_color: transparent
+    accent_color: var(--purple-color)
+    vertical_line_color: var(--purple-color)
+    weekday_color: var(--secondary-text-color)
+    day_color: var(--primary-text-color)
+    month_color: var(--secondary-text-color)
+    event_color: var(--primary-text-color)
+    day_separator_color: var(--divider-color)
+    today_indicator: dot
+    show_empty_days: false
+
   # Everything else lives on the family calendar page.
   - type: custom:button-card
     template: action_tile
     name: Show the full calendar
-    label: Every birthday and event on the family calendar
+    label: Every birthday, holiday and event on the family calendar
     icon: mdi:calendar-month-outline
     tap_action:
       action: navigate

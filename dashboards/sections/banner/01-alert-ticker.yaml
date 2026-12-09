@@ -24,6 +24,19 @@ alerts:
     message: "Water detected: {name}"
     theme: leak
     priority: 1
+  # Fridges and freezers (packages/refrigeration.yaml).
+  - entity: sensor.refrigeration_problems
+    operator: ">"
+    state: "0"
+    message: Fridge or freezer needs a look
+    secondary_text: >-
+      {{ state_attr('sensor.refrigeration_problems', 'items') | default([], true) | join(' · ') }}
+    icon: mdi:fridge-alert-outline
+    theme: warning
+    priority: 2
+    tap_action:
+      action: navigate
+      navigation_path: '#fridges'
   - entity: binary_sensor.front_door
     state: "on"
     message: Front door is open
@@ -62,6 +75,18 @@ alerts:
         entity_id: input_boolean.garbage_taken_out
       confirmation:
         text: Mark garbage, recycling & compost as taken out?
+  - entity: switch.adguard_home_protection
+    state: "off"
+    message: Adguard is Disabled
+    secondary_text: tap to re-enabled · tap when done
+    icon: mdi:trash-can
+    theme: info
+    priority: 3
+    tap_action:
+      action: call-service
+      service: switch.turn_on
+      service_data:
+        entity_id: switch.adguard_home_protection
   - entity: binary_sensor.ridwell_pickup_tomorrow
     state: "on"
     conditions:

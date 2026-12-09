@@ -22,7 +22,7 @@ lighting_mode:
           state: >
             {% if is_state('input_boolean.lighting_automation_blocker_all', 'on') %}manual
             {% elif is_state('input_boolean.lighting_automation_blocker_outdoor', 'on') %}manual
-            {% elif is_state('automation.holiday_away_lighting', 'off') %}degraded
+            {% elif is_state('automation.outdoor_holiday_lights_schedule_sync', 'off') %}degraded
             {% else %}auto{% endif %}
 
   script:

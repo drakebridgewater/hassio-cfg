@@ -11,6 +11,9 @@
 #   manual_text  what Manual means here (default: motion leaves the lights alone)
 # The segments are nested button-cards; their templates run in this card's context,
 # so they read this card's `variables` (mode, blockers, automations).
+# Dec 7: rooms with their own manual switch (input_boolean.lighting_manual_override_*)
+# use it for Manual, so the 20-min empty reset never clears a schedule's blocker.
+# Manual sends manual_set; Automatic clears blockers plus those switches (auto_clear).
 lighting_mode:
   show_icon: false
   show_name: false
@@ -28,6 +31,26 @@ lighting_mode:
     manual_text: Motion leaves the lights alone in here.
     mode: '[[[ return ["auto", "manual", "degraded"].includes(entity?.state) ? entity.state : "unknown" ]]]'
     house: '[[[ return hass.states["input_boolean.lighting_automation_blocker_all"]?.state === "on" ]]]'
+    manual_set: >-
+      [[[
+        const own = ['ethan_s_room', 'master_bedroom', 'master_bathroom', 'kitchen', 'office_room'];
+        const p = 'input_boolean.lighting_automation_blocker_';
+        return [...new Set((variables.blockers || []).map(b =>
+          b.startsWith(p) && own.includes(b.slice(p.length))
+            ? 'input_boolean.lighting_manual_override_' + b.slice(p.length) : b))];
+      ]]]
+    auto_clear: >-
+      [[[
+        const own = ['ethan_s_room', 'master_bedroom', 'master_bathroom', 'kitchen', 'office_room'];
+        const p = 'input_boolean.lighting_automation_blocker_';
+        const out = [...(variables.blockers || [])];
+        for (const b of variables.blockers || []) {
+          const z = b.startsWith(p) ? b.slice(p.length) : '';
+          if (own.includes(z)) out.push('input_boolean.lighting_manual_override_' + z);
+          if (z === 'main_area') out.push('input_boolean.lighting_manual_override_kitchen');
+        }
+        return [...new Set(out)];
+      ]]]
   custom_fields:
     head: >-
       [[[
@@ -54,7 +77,7 @@ lighting_mode:
           perform_action: script.lighting_set_zone_mode
           data:
             mode: auto
-            blockers: '[[[ return variables.blockers ]]]'
+            blockers: '[[[ return variables.auto_clear ]]]'
             automations: '[[[ return variables.automations ]]]'
         styles:
           card:
@@ -89,7 +112,7 @@ lighting_mode:
           perform_action: script.lighting_set_zone_mode
           data:
             mode: manual
-            blockers: '[[[ return variables.blockers ]]]'
+            blockers: '[[[ return variables.manual_set ]]]'
         styles:
           card:
             - border: none

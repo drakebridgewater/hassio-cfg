@@ -1,3 +1,8 @@
+# Scheduling: the house's switches and schedules, one section each. Holiday mode and
+# the doorbell motion switch, Ethan's school mornings (shared with the Ethan page), and
+# the scheduler-card lists with the notification and motion-light settings.
+# (Until 2026-11-15 every section included the whole automations/ folder, so the
+# same cards showed three times.)
 title: Scheduling
 path: scheduling
 subview: true
@@ -8,11 +13,17 @@ header: !include ../../header/alert-ticker.yaml
 icon: mdi:home-automation
 sections:
   - type: grid
-    cards: !include_dir_list ../../sections/pages/automations
+    cards:
+      - !include ../../sections/pages/automations/10-holiday.yaml
   - type: grid
-    cards: !include_dir_list ../../sections/pages/automations
+    cards:
+      - !include ../../cards/ethan-school-morning.yaml
   - type: grid
-    cards: !include_dir_list ../../sections/pages/automations
+    cards:
+      - !include ../../cards/ethan-chore-reminder.yaml
+  - type: grid
+    cards:
+      - !include ../../sections/pages/automations/30-scheduling.yaml
   - type: grid
     cards:
       - !include ../../frame/footer.yaml

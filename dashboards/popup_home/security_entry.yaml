@@ -1,5 +1,7 @@
 type: custom:bubble-card
 card_type: pop-up
+# Bubble Card 3.4.3 on HA 2026.11 draws its dark backdrop over the pop-up on phones.
+hide_backdrop: true
 hash: '#main_floor_security'
 button_type: switch
 name: Main Floor Security

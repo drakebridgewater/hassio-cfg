@@ -1,5 +1,7 @@
 type: custom:bubble-card
 card_type: pop-up
+# Bubble Card 3.4.3 on HA 2026.11 draws its dark backdrop over the pop-up on phones.
+hide_backdrop: true
 hash: '#aqi-overview'
 button_type: state
 icon: mdi:weather-dust
@@ -7,7 +9,6 @@ name: AQI
 show_state: false
 show_last_changed: false
 show_attribute: false
-bg_opacity: '35'
 button_action:
   tap_action:
     action: none

@@ -1,31 +1,32 @@
 # Door, window, motion, leak and smoke sensors, locks and cameras that have stopped
-# reporting (moved from Security). Hidden while they all report.
-type: vertical-stack
-cards:
-  - type: heading
-    heading: Security sensors not reporting
-    heading_style: title
-    icon: mdi:alert-circle-outline
-  - type: custom:auto-entities
-    card:
-      type: entities
-      title: null
-      show_header_toggle: false
-    filter:
-      include:
-        - entity_id: binary_sensor.*door*
-          state: unavailable
-        - entity_id: binary_sensor.*window*
-          state: unavailable
-        - entity_id: binary_sensor.*motion*
-          state: unavailable
-        - entity_id: binary_sensor.*leak*
-          state: unavailable
-        - entity_id: binary_sensor.*smoke*
-          state: unavailable
-        - entity_id: lock.*
-          state: unavailable
-        - entity_id: camera.*
-          state: unavailable
-    show_empty: false
-    card_param: entities
+# reporting (moved from Security), with how long ago. The matching is
+# security_offline in packages/maintenance.yaml.
+# On Maintenance only while one isn't reporting (sensor.maintenance_security_offline).
+type: custom:auto-entities
+card:
+  type: vertical-stack
+card_param: cards
+show_empty: false
+filter:
+  template: |-
+    {% set ids = state_attr('sensor.maintenance_security_offline', 'entities') or [] %}
+    {% set ns = namespace(cards=[{'type': 'custom:bubble-card', 'card_type': 'separator',
+         'name': 'Security sensors', 'icon': 'mdi:shield-alert-outline',
+         'entity': 'sensor.maintenance_security_offline',
+         'sub_button': {'main': [{'name': ids | count ~ ' not reporting', 'show_name': true,
+           'icon': 'mdi:alert-circle-outline', 'tap_action': {'action': 'none'}}] if ids else [],
+           'bottom': []}}]) %}
+    {% for id in ids | sort %}
+      {% set ns.cards = ns.cards + [{'type': 'custom:bubble-card', 'card_type': 'button',
+           'button_type': 'state', 'entity': id,
+           'name': state_attr(id, 'friendly_name') or id,
+           'show_state': true, 'show_last_changed': true,
+           'styles': '.bubble-icon { color: var(--error-color) !important; }'}] %}
+    {% endfor %}
+    {% if not ids %}
+      {% set ns.cards = ns.cards + [{'type': 'custom:bubble-card', 'card_type': 'button',
+           'button_type': 'name', 'entity': 'sensor.maintenance_security_offline',
+           'name': 'Every security sensor, lock and camera is reporting',
+           'icon': 'mdi:check-circle-outline', 'button_action': {'tap_action': {'action': 'none'}}}] %}
+    {% endif %}
+    {{ ns.cards }}

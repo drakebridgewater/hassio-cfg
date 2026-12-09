@@ -1,0 +1,332 @@
+default_config:
+my:
+
+homeassistant:
+  name: Home
+  latitude: 45.4576171
+  longitude: -122.6153831
+  elevation: 140
+  radius: 100
+  unit_system: us_customary
+  currency: USD
+  country: US
+  temperature_unit: F
+  time_zone: "America/Los_Angeles"
+  external_url: https://ha.drakebridgewater.com
+  internal_url: http://10.0.0.10:8123
+  packages: !include_dir_merge_named packages/
+  media_dirs:
+    local: media
+
+lovelace:
+  resource_mode: yaml
+  resources: !include dashboards/lovelace_resources.yaml
+  dashboards:
+    lovelace-main:
+      mode: yaml
+      filename: dashboards/lovelace-main.yaml
+      title: My Home
+      show_in_sidebar: true
+      require_admin: false
+    # Ethan's own dashboard; its morning card is dashboards/cards/ethan-morning.yaml.
+    dashboard-ethan:
+      mode: yaml
+      filename: dashboards/lovelace-ethan.yaml
+      title: Ethan
+      icon: mdi:account-child
+      show_in_sidebar: true
+      require_admin: false
+
+# Admin-only: every mmWave and motion sensor by room, with zone editing.
+# The panel is www/presence-admin/panel.js, in Home Assistant's own look; presence-admin.js
+# loads it fresh on each page load, so editing panel.js needs no ?v= bump or restart.
+# New sensors: see "Adding a sensor" in panel.js.
+panel_custom:
+  - name: presence-admin-panel
+    url_path: presence
+    sidebar_title: Presence
+    sidebar_icon: mdi:motion-sensor
+    module_url: /local/presence-admin/presence-admin.js?v=3
+    require_admin: true
+    config:
+      activity_prefix: binary_sensor.activity_in_the_
+      not_rooms: [system, personal, personal_ethan, personal_shawna, indoor_holiday]
+      zigbee_url: https://zigbee.bridgewater.digital/
+  # Admin-only: runs and sets up ChoreOps (approvals, points, chores, rewards, bonuses,
+  # penalties, badges, people) without its options flow. The panel is
+  # www/choreops-admin/panel.js; it reads and saves through choreops_admin below.
+  - name: choreops-admin-panel
+    url_path: choreops
+    sidebar_title: Chores
+    sidebar_icon: mdi:clipboard-check-outline
+    module_url: /local/choreops-admin/choreops-admin.js?v=1
+    require_admin: true
+
+# Websocket bridge behind the Chores panel (custom_components/choreops_admin).
+choreops_admin:
+
+frontend:
+  themes: !include_dir_merge_named themes
+  extra_module_url:
+    - /hacsfiles/hass-hue-icons/hass-hue-icons.js
+    - /local/community/custom-brand-icons/custom-brand-icons.js
+    - /local/wear-icons.js
+    - /local/scene-rooms.js?v=8&panel
+
+browser:
+powercalc:
+
+group: !include configs/groups.yaml
+automation: !include automations.yaml
+script: !include scripts.yaml
+scene: !include scenes.yaml
+# alert: !include configs/alert.yaml
+sensor: !include configs/sensor.yaml
+input_boolean: !include configs/input_boolean.yaml
+input_select: !include configs/input_select.yaml
+input_number: !include configs/input_number.yaml
+input_text: !include configs/input_text.yaml
+switch: !include configs/switches.yaml
+binary_sensor: !include configs/binary_sensor.yaml
+light: !include configs/light.yaml
+template: !include configs/templates.yaml
+rest_command: !include configs/rest_command.yaml
+
+# device_tracker:
+#   - platform: bluetooth_le_tracker
+#     track_new_devices: false
+
+logger:
+  # warning keeps disk writes down; raise single integrations here when debugging
+  default: warning
+  # logs:
+  #   homeassistant.core: debug
+
+# platform: wirelesstag
+# monitored_conditions:
+#     - battery
+
+pyscript:
+  allow_all_imports: true
+  hass_is_global: true
+
+###############################  iOS  ###############################
+ios: !include configs/ios.yaml
+
+#################################  Notify  ###################################
+notify: !include configs/notify.yaml
+
+#################################    ###################################
+wirelesstag:
+  username: !secret my_email
+  password: !secret wirelessTagsPassword
+
+mqtt:
+  sensor:
+    - name: "Front Door Recognition"
+      state_topic: "double-take/cameras/frontdoor"
+      value_template: "{{ value_json.name }}"
+    - name: "Front Door Recognition"
+      state_topic: "double-take/cameras/driveway"
+      value_template: "{{ value_json.name }}"
+    - name: "Front Door Recognition"
+      state_topic: "double-take/cameras/garage"
+      value_template: "{{ value_json.name }}"
+    - name: "Last Recognition Match"
+      state_topic: "double-take/matches/+/state"
+      value_template: "{{ value_json.name }}"
+
+#################################  Amcrest  ###################################
+# amcrest:
+#   - name: Doorbell Amcrest
+#     host: 10.0.0.23
+#     username: !secret amcrest_username
+#     password: !secret amcrest_password
+#     control_light: true
+#     resolution: high
+#     stream_source: rtsp
+#     scan_interval: 15
+#     binary_sensors:
+#       - online
+#       - motion_detected
+#   - name: Driveway Amcrest
+#     host: 10.0.0.11
+#     username: !secret amcrest_username
+#     password: !secret amcrest02_password
+#     control_light: true
+#     binary_sensors:
+#       - motion_detected
+#   - name: Backyard Amcrest
+#     host: 10.0.0.26
+#     username: !secret amcrest_username
+#     password: !secret amcrest02_password
+#     control_light: true
+#     binary_sensors:
+#       - motion_detected
+#   - name: Garage Amcrest
+#     host: 10.0.0.12
+#     username: !secret amcrest_username
+#     password: !secret amcrest_passwords
+#     control_light: true
+#     binary_sensors:
+#       - motion_detected
+
+#################################  History  ###################################
+history:
+  exclude:
+    domains:
+      - automation
+      - update
+    entity_globs:
+      - sensor.sun*
+      - weather.*
+      - sensor.browser_*
+      - sensor.*uptime
+      - sensor.time*
+      - input_text.*
+    entities:
+      - sensor.date
+      - sensor.last_boot
+      - sun.sun
+#################################  Recorder  ###################################
+recorder:
+  db_url: sqlite:///home-assistant_v2.db?cache=shared&journal_mode=wal&timeout=30000
+  purge_keep_days: 10  # raw history only; long-term stats kept forever, Influx/Grafana for long range
+  commit_interval: 30  # Increased from 5 to reduce database writes
+  auto_purge: true
+
+  # Use SQLite WAL mode for better performance
+  db_max_retries: 10
+  db_retry_wait: 3
+  auto_repack: true
+
+  # Exclude filter: these entities are never written to the DB at all.
+  # NOTE: this also stops long-term statistics for anything listed here,
+  # so power/energy and air-quality weight sensors are deliberately kept.
+  exclude:
+    domains:
+      - automation
+      - update
+      - script            # script.led_set + inovelli_blue_led = ~643k rows/30d
+      - calendar          # calendar.inbox alone = 44 MB of attributes
+      - persistent_notification
+    entity_globs:
+      # --- High-frequency coordinate attributes ---
+      - sensor.rmm_*_master
+      # --- UniFi Dream Machine Pro diagnostics: ~3.2M rows/30d ---
+      - sensor.dream_machine_pro_*
+      # --- Screek mmWave per-frame target coordinates: ~2.5M rows/30d ---
+      - sensor.screek_human_sensor_*_target*
+      # --- Jellyfin now-playing: 596 MB of attributes, the single worst offender ---
+      - sensor.jellyha_now_playing_*
+      # --- Kids TV catalog (packages/kids_tv.yaml): the movie list is ~20 KB ---
+      - sensor.kids_tv_*
+      # --- Frigate diagnostics (fps / cpu / gpu load): ~1.4M rows/30d ---
+      - sensor.frigate_*
+      - sensor.*_detect_cpu_usage
+      - sensor.*_ffmpeg_cpu_usage
+      - sensor.*_capture_cpu_usage
+      - sensor.*_detection_fps
+      # --- Radio/link noise: ~800k rows/30d ---
+      - sensor.*_rssi
+      - sensor.*_signal_strength
+      - sensor.*_linkquality
+      # --- BLE proximity estimates: ~320k rows/30d ---
+      - sensor.*_estimated_distance
+      # --- Mirrors the existing history/logbook excludes ---
+      - sensor.sun*
+      - weather.*
+      - sensor.browser_*
+      - sensor.*uptime
+      - sensor.time*
+      - input_text.*
+      # --- Time at work, school, daycare and home (packages/time_share.yaml) ---
+      # Who was where and for how long stays out of the database. The meters keep
+      # their totals across restarts through restore state, so nothing is lost.
+      - sensor.*_at_*_flag
+      - sensor.*_hours_at_*
+      - sensor.*_share_of_*_at_*
+    entities:
+      # Oversized attributes - already refused by the recorder with a warning
+      - sensor.drake_s_pixel_11_pro_active_notification_count
+      - media_player.jellyha_home_user   # 176 MB of attributes
+      - sensor.date
+      - sensor.last_boot
+      - sun.sun
+logbook:
+  exclude:
+    domains:
+      - automation
+      - update
+      - device_tracker
+      - persistent_notification
+      - scene
+      - script
+    entity_globs:
+      - sensor.sun*
+      - weather.*
+      - sensor.browser_*
+      - sensor.*uptime
+      - sensor.time*
+      - input_text.*
+      - sensor.*_battery
+      - sensor.*_link_quality
+    entities:
+      - sensor.date
+      - sensor.last_boot # Comes from 'systemmonitor' sensor platform
+      - sun.sun # Don't record sun data
+
+#################################  InfluxDB  ###################################
+influxdb:
+  max_retries: 3
+  default_measurement: state
+  tags_attributes:
+    - friendly_name
+    - hidden
+  measurement_attr: unit_of_measurement
+  exclude:
+    entities:
+      - zone.home
+    domains:
+      - persistent_notification
+      - person
+      - automation
+      - camera
+
+prometheus:
+  namespace: homeassistant
+  filter:
+    include_domains:
+      - sensor
+      - binary_sensor
+      - switch
+      - light
+      - climate
+      - cover
+      - device_tracker
+    exclude_entities:
+      - zone.home
+    exclude_domains:
+      - persistent_notification
+      - person
+      - automation
+      - camera
+  override_metric: homeassistant_sensor_state
+
+#################################  TraktTV  ###################################
+trakt_tv:
+  language: en # Prefered language for movie/show title
+  timezone: America/Los_Angeles # Prefered timezone
+  sensors:
+    upcoming:
+      show:
+        days_to_fetch: 30
+        max_medias: 10
+      movie:
+        days_to_fetch: 45
+        max_medias: 5
+    recommendation:
+      show:
+        max_medias: 3
+      movie:
+        max_medias: 3

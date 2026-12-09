@@ -1,6 +1,8 @@
 type: custom:bubble-card
 hash: '#wall_switches'
 card_type: pop-up
+# Bubble Card 3.4.3 on HA 2026.11 draws its dark backdrop over the pop-up on phones.
+hide_backdrop: true
 button_type: name
 name: All Lights 
 force_icon: false
@@ -8,7 +10,6 @@ show_state: true
 show_last_changed: false
 show_attribute: true
 attribute: max_color_temp_kelvin
-bg_opacity: '35'
 button_action:
   tap_action:
     action: none

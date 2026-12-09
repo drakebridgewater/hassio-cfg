@@ -1,0 +1,32 @@
+# =============================================================================
+# Mold risk inputs - crawl space and attic temperatures in °C
+# =============================================================================
+# The Mold Risk Index integration (custom_components/mold_risk_index) computes
+# its humidity limits from temperature in °C (valid 0-50 °C) and reads the
+# input sensor's state as-is. Fed the °F sensors, it read 60 °F as 60 °C, fell
+# outside its range and reported limit 100% / risk 0 almost all the time.
+#
+# These two hidden helpers convert to °C and are the integration's temperature
+# inputs (set 2026-11-05 in its config entries). No device_class on purpose:
+# a temperature device_class would make HA convert them back to °F.
+# Humidity inputs are unchanged. Everything else in the house stays in °F.
+# =============================================================================
+
+mold_risk:
+  template:
+    - sensor:
+        - name: "Crawl space mold input temperature"
+          unique_id: mold_input_crawl_space_temperature_c
+          unit_of_measurement: "°C"
+          icon: mdi:thermometer
+          availability: "{{ has_value('sensor.crawl_space_temperature_sensor_temperature') }}"
+          state: >
+            {{ ((states('sensor.crawl_space_temperature_sensor_temperature') | float - 32) * 5 / 9) | round(2) }}
+
+        - name: "Attic mold input temperature"
+          unique_id: mold_input_attic_temperature_c
+          unit_of_measurement: "°C"
+          icon: mdi:thermometer
+          availability: "{{ has_value('sensor.acurite_tower_attic_sensor_temperature') }}"
+          state: >
+            {{ ((states('sensor.acurite_tower_attic_sensor_temperature') | float - 32) * 5 / 9) | round(2) }}

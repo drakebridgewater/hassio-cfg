@@ -1,0 +1,77 @@
+# =============================================================================
+# Feeds the ESPHome chore display (ESPHome/chore-display.yaml).
+# YAML, not a Template Helper: the display reads per-slot attributes, and the
+# helper flow has no attributes field.
+# State: how many of Ethan's ChoreOps chores are due or overdue right now.
+# Attributes: overdue count, plus slot1..slot4 name/icon/claim/state for the
+# four tiles (empty strings for unused tiles). Order: overdue first, then chores
+# whose due time is still ahead (window open now), then stale "due" chores whose
+# due date has passed (e.g. weekly never_overdue ones).
+# =============================================================================
+
+ethan_chore_display:
+  template:
+    - sensor:
+      - name: "Ethan chores now"
+        unique_id: ethan_chores_now
+        icon: mdi:clipboard-check-outline
+        state: >
+          {{ integration_entities('choreops')
+             | select('match', 'sensor\..*chore_status_') | expand
+             | selectattr('attributes.purpose', 'eq', 'purpose_chore_status')
+             | selectattr('attributes.user_name', 'eq', 'Ethan')
+             | selectattr('state', 'in', ['due', 'overdue'])
+             | list | count }}
+        attributes: >
+          {%- set ns = namespace(items=[]) -%}
+          {%- set nowts = as_timestamp(now()) -%}
+          {%- for s in integration_entities('choreops') | select('match', 'sensor\..*chore_status_') | expand
+               if s.attributes.purpose == 'purpose_chore_status'
+               and s.attributes.user_name == 'Ethan'
+               and s.state in ['due', 'overdue'] -%}
+            {%- set d = as_timestamp(s.attributes.due_date, 0) | int(0) -%}
+            {%- set rank = 0 if s.state == 'overdue' else (1 if d >= nowts else 2) -%}
+            {%- set ns.items = ns.items + [{'k': rank ~ ('%012d' | format(d)),
+                  'name': s.attributes.chore_name,
+                  'icon': s.attributes.icon | default('', true),
+                  'claim': s.attributes.claim_button_eid | default('', true),
+                  'state': s.state}] -%}
+          {%- endfor -%}
+          {%- set items = ns.items | sort(attribute='k') -%}
+          {%- set out = namespace(d={'overdue': items | selectattr('state', 'eq', 'overdue') | list | count}) -%}
+          {%- for i in range(4) -%}
+            {%- set it = items[i] if i < items | count else {} -%}
+            {%- set n = 'slot' ~ (i + 1) ~ '_' -%}
+            {%- set out.d = dict(out.d, **{n ~ 'name': it.get('name', ''), n ~ 'icon': it.get('icon', ''),
+                                           n ~ 'claim': it.get('claim', ''), n ~ 'state': it.get('state', '')}) -%}
+          {%- endfor -%}
+          {{ out.d }}
+
+      # Rewards screen (tap the points on the display). State: how many rewards
+      # Ethan can afford now. Attribute "packed": up to 8 rewards, cheapest first,
+      # one per line as name|cost|flag|icon (flag p = a claim is waiting for a
+      # parent, else a). The display works out affordability from the points.
+      - name: "Ethan rewards"
+        unique_id: ethan_rewards
+        icon: mdi:gift-outline
+        state: >
+          {%- set p = states('sensor.ethan_choreops_points') | float(0) -%}
+          {{ integration_entities('choreops') | select('match', 'sensor\..*reward_status_') | expand
+             | selectattr('attributes.purpose', 'eq', 'purpose_reward_status')
+             | selectattr('attributes.user_name', 'eq', 'Ethan')
+             | selectattr('attributes.cost', 'le', p)
+             | list | count }}
+        attributes:
+          packed: >
+            {%- set ns = namespace(lines=[]) -%}
+            {%- for s in integration_entities('choreops') | select('match', 'sensor\..*reward_status_') | expand
+                 | selectattr('attributes.purpose', 'eq', 'purpose_reward_status')
+                 | selectattr('attributes.user_name', 'eq', 'Ethan')
+                 | sort(attribute='attributes.cost') -%}
+              {%- set a = s.attributes -%}
+              {%- set ns.lines = ns.lines + [ (a.reward_name | replace('|', '/') | replace('\n', ' '))
+                    ~ '|' ~ (a.cost | float(0) | round(0) | int)
+                    ~ '|' ~ ('p' if (a.pending_claims | int(0)) > 0 else 'a')
+                    ~ '|' ~ (a.icon | default('', true)) ] -%}
+            {%- endfor -%}
+            {{ ns.lines[:8] | join('\n') }}

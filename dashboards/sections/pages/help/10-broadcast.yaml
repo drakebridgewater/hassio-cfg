@@ -1,5 +1,7 @@
 # Tell the house: pick a canned message (sent the moment it's picked, packages/help.yaml)
 # or type one and press enter. Either goes out through the normal broadcast automation.
+# The chores tile also puts Ethan's chores page on the kitchen tablet for 10 minutes
+# (script.help_ethan_chores in packages/help.yaml).
 type: vertical-stack
 grid_options:
   columns: full
@@ -16,3 +18,19 @@ cards:
       - entity: input_text.broadcast_message
         name: Or type your own
         icon: mdi:bullhorn-outline
+  - type: custom:button-card
+    template: action_tile
+    entity: script.help_ethan_chores
+    name: Ethan, let's log our chores
+    icon: mdi:clipboard-check-outline
+    variables:
+      'on': '[[[ return entity?.state === "on" ]]]'
+    label: >-
+      [[[ return entity?.state === 'on'
+            ? 'The kitchen tablet is on the chores page. It goes back after 10 minutes or when the screensaver comes on.'
+            : 'Tells the house, then puts the chores page on the kitchen tablet for 10 minutes.' ]]]
+    tap_action:
+      action: perform-action
+      perform_action: script.turn_on
+      target:
+        entity_id: script.help_ethan_chores

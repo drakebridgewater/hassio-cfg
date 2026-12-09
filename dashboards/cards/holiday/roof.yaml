@@ -1,0 +1,27 @@
+# Twinkly roof lights as a native tile: brightness, the effect (the movies saved in the
+# Twinkly app) and colour favourites, each its own labelled control. Picking a colour
+# switches the roof to a solid colour; picking an effect switches it back. The roof
+# theme automation picks an effect from the 'Roof Light Themes' calendar each time it
+# turns on. Tap the icon to toggle, the card for more-info.
+# Used by the #holiday pop-up and the Outdoors page.
+type: tile
+entity: light.roof_lights
+name: Roof
+icon: mdi:home-lightbulb-outline
+state_content:
+  - state
+  - effect
+grid_options:
+  columns: full
+# Same tinted panel as the WLED lights (tile_wled), so each light reads as one block.
+card_mod:
+  style: |
+    ha-card {
+      background: color-mix(in srgb, var(--primary-text-color) 7%, transparent) !important;
+      border-radius: 16px !important;
+    }
+features_position: bottom
+features:
+  - type: light-brightness
+  - type: light-effect
+  - type: light-color-favorites

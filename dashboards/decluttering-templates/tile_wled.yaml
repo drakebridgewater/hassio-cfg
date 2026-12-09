@@ -1,0 +1,79 @@
+# WLED light as native tiles, every control labelled and full size: the light (tap
+# the icon to toggle, the card for more-info) with brightness, effect and colour
+# favourites, then palette and preset dropdowns and speed and intensity sliders
+# (labelled by what each end does, no raw numbers).
+# Replaces bubble_wled where the settings get changed often (the holiday lights):
+# bubble_wled packs six unlabelled controls over a brightness slider, so a missed tap
+# changes the brightness. Takes `device` (the light's object id, e.g.
+# outdoors_dig_octa_32_8l), `name` and `icon`.
+tile_wled:
+  default:
+    - name: null
+    - icon: phu:light-strip
+  card:
+    # One card (stack-in-card drops the inner tiles' own backgrounds), so it's clear
+    # which palette and sliders belong to which light.
+    # Its default background is the same grey as a Bubble pop-up, so tint it to show
+    # the panel (same tint as action_tile).
+    type: custom:stack-in-card
+    mode: vertical
+    card_mod:
+      style: |
+        ha-card {
+          background: color-mix(in srgb, var(--primary-text-color) 7%, transparent) !important;
+          border-radius: 16px !important;
+        }
+    cards:
+      - type: tile
+        entity: light.[[device]]
+        name: '[[name]]'
+        icon: '[[icon]]'
+        state_content:
+          - state
+          - effect
+        features_position: bottom
+        features:
+          - type: light-brightness
+          - type: light-effect
+          - type: light-color-favorites
+      - type: grid
+        columns: 2
+        square: false
+        cards:
+          - type: tile
+            entity: select.[[device]]_color_palette
+            name: Palette
+            icon: mdi:palette-swatch
+            hide_state: true
+            features_position: bottom
+            features:
+              - type: select-options
+          - type: tile
+            entity: select.[[device]]_preset
+            name: Preset
+            icon: mdi:playlist-star
+            hide_state: true
+            features_position: bottom
+            features:
+              - type: select-options
+          # Speed and intensity are raw 0-255 numbers that mean nothing to read (214 vs
+          # 215), and intensity means something different per effect (more twinkles,
+          # wider bands). So no number: the name says what each end of the slider does.
+          - type: tile
+            entity: number.[[device]]_speed
+            name: Speed · slow → fast
+            icon: mdi:speedometer
+            hide_state: true
+            features_position: bottom
+            features:
+              - type: numeric-input
+                style: slider
+          - type: tile
+            entity: number.[[device]]_intensity
+            name: Intensity · calm → busy
+            icon: mdi:tune-variant
+            hide_state: true
+            features_position: bottom
+            features:
+              - type: numeric-input
+                style: slider

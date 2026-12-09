@@ -1,0 +1,76 @@
+# =============================================================================
+# Sight words - Ethan's word of the day
+# =============================================================================
+# The words he's learning live in a to-do list you edit: todo.ethan_sight_words
+# (a Local To-do list named "Ethan sight words"). Add this week's words from
+# school as items; when he knows a word, check it off and it leaves the rotation.
+# Until that list exists and has unchecked words, the Dolch pre-primer list
+# below is used instead.
+#
+# sensor.ethan_word_of_the_day
+#   state    today's word, exactly as written in the list ("look", "I")
+#   source   list or dolch
+#   count    how many words are in the rotation
+# The word steps through the list in order, one per day, and changes at
+# midnight; editing the list can change it during the day.
+# The card's next button adds one to input_number.ethan_sight_word_skip, which moves
+# the word on one; the count is never reset, so tomorrow carries on from there.
+# Shown, big and tappable (it reads the word aloud), on
+# dashboards/cards/ethan-morning.yaml.
+# =============================================================================
+
+sight_words:
+  input_number:
+    ethan_sight_word_skip:
+      name: Ethan sight word skip
+      icon: mdi:skip-next
+      min: 0
+      max: 1000000
+      step: 1
+      mode: box
+
+  template:
+    - triggers:
+        - trigger: homeassistant
+          event: start
+        - trigger: event
+          event_type: event_template_reloaded
+        - trigger: time
+          at: "00:00:05"
+        - trigger: state
+          entity_id: todo.ethan_sight_words
+        - trigger: state
+          entity_id: input_number.ethan_sight_word_skip
+          not_to:
+            - unknown
+            - unavailable
+      actions:
+        - action: todo.get_items
+          target:
+            entity_id: todo.ethan_sight_words
+          data:
+            status: needs_action
+          response_variable: todo
+          continue_on_error: true
+        - variables:
+            dolch: >-
+              {{ ['and', 'away', 'big', 'can', 'come', 'down', 'find', 'for',
+                  'funny', 'go', 'help', 'here', 'in', 'is', 'it', 'jump', 'little',
+                  'look', 'make', 'me', 'my', 'not', 'one', 'play', 'red', 'run', 'said',
+                  'see', 'the', 'three', 'to', 'two', 'up', 'we', 'where', 'yellow', 'you'] }}
+            listed: >-
+              {{ (todo['todo.ethan_sight_words']['items'] | map(attribute='summary') | map('trim')
+                  | reject('eq', '') | list)
+                 if todo is defined and todo is mapping and 'todo.ethan_sight_words' in todo else [] }}
+            words: "{{ listed or dolch }}"
+            # Days since 1970 in local time, so the word changes at local midnight.
+            day: "{{ (as_timestamp(today_at()) / 86400) | int }}"
+            skip: "{{ states('input_number.ethan_sight_word_skip') | int(0) }}"
+      sensor:
+        - name: Ethan word of the day
+          unique_id: ethan_word_of_the_day
+          icon: mdi:alphabetical-variant
+          state: "{{ words[(day + skip) % (words | count)] }}"
+          attributes:
+            source: "{{ 'list' if listed else 'dolch' }}"
+            count: "{{ words | count }}"

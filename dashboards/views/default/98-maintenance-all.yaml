@@ -1,0 +1,33 @@
+# Maintenance, everything: the same sections as 98-maintenance.yaml without the
+# "only while it needs attention" conditions, plus every battery-powered device.
+# Opened by "Show everything" on Maintenance; "Needs attention only" goes back.
+title: Maintenance
+path: maintenance-all
+icon: mdi:wrench-outline
+subview: true
+back_path: /lovelace-main/maintenance
+type: sections
+max_columns: 3
+header: !include ../../header/alert-ticker.yaml
+sections:
+  - type: grid
+    column_span: 3
+    cards:
+      - !include ../../sections/pages/maintenance/00-summary-all.yaml
+  - type: grid
+    cards:
+      - !include ../../sections/pages/maintenance/05-batteries.yaml
+      - !include ../../sections/pages/maintenance/06-all-batteries.yaml
+  - type: grid
+    cards:
+      - !include ../../sections/pages/maintenance/10-adguard.yaml
+      - !include ../../sections/pages/maintenance/20-critical-sensors.yaml
+      - !include ../../sections/pages/maintenance/40-water-leaks.yaml
+  - type: grid
+    cards:
+      - !include ../../sections/pages/maintenance/30-unavailable-security-sensors.yaml
+      - !include ../../sections/pages/maintenance/50-frigate-health.yaml
+  - type: grid
+    cards:
+      - !include ../../frame/footer.yaml
+      - !include ../../navigation/house.yaml

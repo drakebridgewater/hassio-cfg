@@ -1,4 +1,4 @@
-# For Drake: the way into Maintenance (98-maintenance.yaml), which nothing else links to.
+# For Drake: a way into Maintenance (98-maintenance.yaml), also in the House bar's More popup.
 # Only Drake sees this; 99-help.yaml hides its section from everyone else.
 type: vertical-stack
 grid_options:
@@ -11,7 +11,7 @@ cards:
     template: action_tile
     name: Maintenance
     icon: mdi:wrench-outline
-    label: AdGuard, sensors that stopped reporting, water leaks and Frigate
+    label: Batteries to buy, sensors that stopped reporting, water leaks, Frigate and AdGuard
     tap_action:
       action: navigate
       navigation_path: /lovelace-main/maintenance

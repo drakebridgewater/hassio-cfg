@@ -1,0 +1,166 @@
+# Fridges and freezers (packages/refrigeration.yaml): one row per appliance with its
+# temperature, power draw and any problem in words, then the last 24 hours.
+# Shown on the Garage page and in the #fridges pop-up (status tile, alert ticker).
+# A problem chip only shows while its binary_sensor is on; its text is the sensor's
+# `summary` attribute, so the wording lives in the package.
+type: vertical-stack
+cards:
+  - type: custom:bubble-card
+    card_type: separator
+    name: Fridges and freezers
+    icon: mdi:fridge-outline
+    sub_button:
+      - entity: sensor.refrigeration_problems
+        name: Problems
+        icon: mdi:alert-circle-outline
+        show_state: true
+        show_name: true
+        visibility:
+          - condition: numeric_state
+            entity: sensor.refrigeration_problems
+            above: 0
+
+  - type: custom:bubble-card
+    card_type: button
+    button_type: state
+    entity: sensor.freezer_temperature
+    name: Freezer
+    icon: mdi:fridge-industrial-outline
+    show_state: true
+    show_last_changed: false
+    sub_button:
+      - entity: binary_sensor.freezer_temperature_alert
+        icon: mdi:thermometer-alert
+        show_attribute: true
+        attribute: summary
+        visibility:
+          - condition: state
+            entity: binary_sensor.freezer_temperature_alert
+            state: "on"
+      - entity: binary_sensor.freezer_running_nonstop
+        icon: mdi:engine-outline
+        show_attribute: true
+        attribute: summary
+        visibility:
+          - condition: state
+            entity: binary_sensor.freezer_running_nonstop
+            state: "on"
+      - entity: binary_sensor.freezer_outlet_offline
+        icon: mdi:power-plug-off-outline
+        show_attribute: true
+        attribute: summary
+        visibility:
+          - condition: state
+            entity: binary_sensor.freezer_outlet_offline
+            state: "on"
+      - entity: sensor.freezer_switch_power
+        icon: mdi:flash-outline
+        show_state: true
+        show_background: false
+
+  - type: custom:bubble-card
+    card_type: button
+    button_type: state
+    entity: sensor.mini_fridge_temperature
+    name: Mini fridge
+    icon: mdi:fridge-outline
+    show_state: true
+    show_last_changed: false
+    sub_button:
+      - entity: binary_sensor.mini_fridge_temperature_alert
+        icon: mdi:thermometer-alert
+        show_attribute: true
+        attribute: summary
+        visibility:
+          - condition: state
+            entity: binary_sensor.mini_fridge_temperature_alert
+            state: "on"
+      - entity: binary_sensor.mini_fridge_running_nonstop
+        icon: mdi:engine-outline
+        show_attribute: true
+        attribute: summary
+        visibility:
+          - condition: state
+            entity: binary_sensor.mini_fridge_running_nonstop
+            state: "on"
+      - entity: binary_sensor.mini_fridge_outlet_offline
+        icon: mdi:power-plug-off-outline
+        show_attribute: true
+        attribute: summary
+        visibility:
+          - condition: state
+            entity: binary_sensor.mini_fridge_outlet_offline
+            state: "on"
+      - entity: sensor.garage_mini_fridge_power
+        icon: mdi:flash-outline
+        show_state: true
+        show_background: false
+
+  - type: custom:bubble-card
+    card_type: button
+    button_type: state
+    entity: sensor.kegerator_temperature
+    name: Kegerator
+    icon: mdi:glass-mug-variant
+    show_state: true
+    show_last_changed: false
+    sub_button:
+      - entity: binary_sensor.kegerator_temperature_alert
+        icon: mdi:thermometer-alert
+        show_attribute: true
+        attribute: summary
+        visibility:
+          - condition: state
+            entity: binary_sensor.kegerator_temperature_alert
+            state: "on"
+
+  - type: custom:bubble-card
+    card_type: button
+    button_type: state
+    entity: sensor.wine_fridge_temperature
+    name: Wine fridge (laundry room)
+    icon: mdi:glass-wine
+    show_state: true
+    show_last_changed: false
+    sub_button:
+      - entity: binary_sensor.wine_fridge_temperature_alert
+        icon: mdi:thermometer-alert
+        show_attribute: true
+        attribute: summary
+        visibility:
+          - condition: state
+            entity: binary_sensor.wine_fridge_temperature_alert
+            state: "on"
+      - entity: binary_sensor.wine_fridge_running_nonstop
+        icon: mdi:engine-outline
+        show_attribute: true
+        attribute: summary
+        visibility:
+          - condition: state
+            entity: binary_sensor.wine_fridge_running_nonstop
+            state: "on"
+      - entity: binary_sensor.wine_fridge_outlet_offline
+        icon: mdi:power-plug-off-outline
+        show_attribute: true
+        attribute: summary
+        visibility:
+          - condition: state
+            entity: binary_sensor.wine_fridge_outlet_offline
+            state: "on"
+      - entity: sensor.wine_fridge_switch_power
+        icon: mdi:flash-outline
+        show_state: true
+        show_background: false
+
+  - type: history-graph
+    title: Last 24 hours
+    hours_to_show: 24
+    entities:
+      - entity: sensor.freezer_temperature
+        name: Freezer
+      - entity: sensor.mini_fridge_temperature
+        name: Mini fridge
+      - entity: sensor.kegerator_temperature
+        name: Kegerator
+      - entity: sensor.wine_fridge_temperature
+        name: Wine fridge

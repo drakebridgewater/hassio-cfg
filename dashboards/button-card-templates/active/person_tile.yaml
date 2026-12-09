@@ -1,7 +1,8 @@
 # One person in the who's home pop-up (popup/people_overview.yaml): their picture
 # (green ring while home), where they are and since when, then a detail line:
 # today's work or school, the drive home while at work, the street when away,
-# moving or not, phone battery.
+# moving or not, phone battery. Then a line per place with the share of the
+# week, month and year spent there: "Work 18% this week, 22% this month, 5% this year".
 # Tap for their details and map. Cards set entity (person.*) and variables:
 #   distance, direction  proximity sensors for Home (feet, direction of travel)
 #   place                the phone's geocoded location
@@ -10,11 +11,13 @@
 #   schedule             today's work or school sensor (packages/work_school.yaml)
 #   drive                drive home sensor (packages/drive_home.yaml); shown only
 #                        while at work, amber when it's well over the usual time
-#   year, year_place     share of the year at work, school or daycare (packages/time_share.yaml)
-#                        and the place phrase: "12.3% of the year at work"
+#   who, places          time-share sensors (packages/time_share.yaml):
+#                        sensor.<who>_share_of_<week|month|year>_at_<place>
+#                        for each place in places (work, school, daycare, home)
 #   morning              leave-for-work binary sensor (packages/drive_home.yaml);
 #                        "Leave by 7:04 · 18 min drive" while on, amber when it's time
-# Ethan and Abby have no phones: they set `status` and `detail` themselves.
+# Ethan and Abby have no phones: they set `status` and `detail` themselves,
+# and get the share lines from who and places like everyone else.
 # Each card lists its own triggers_update (the sensors above).
 person_tile:
   show_name: true
@@ -32,8 +35,8 @@ person_tile:
     schedule: ''
     drive: ''
     morning: ''
-    year: ''
-    year_place: at work
+    who: ''
+    places: []
     home: '[[[ return entity?.state === "home" ]]]'
     since: >-
       [[[ const d = new Date(entity?.last_changed);
@@ -54,8 +57,6 @@ person_tile:
           const w = st(variables.schedule);
           if (w && w.attributes.expected && w.attributes.summary
               && !(w.attributes.end && new Date(w.attributes.end) < new Date())) parts.push(w.attributes.summary);
-          const yr = st(variables.year);
-          if (yr && !['unknown', 'unavailable'].includes(yr.state)) parts.push(`${yr.state}% of the year ${variables.year_place}`);
           const mo = st(variables.morning);
           if (mo?.state === 'on' && mo.attributes.summary) {
             parts.push(mo.attributes.amber ? `<span class="late">${mo.attributes.summary}</span>` : mo.attributes.summary);
@@ -78,8 +79,23 @@ person_tile:
             parts.push(`<span class="bat${b < 20 && !ch ? ' low' : ''}">Phone ${Math.round(b)}%${ch ? ', charging' : ''}</span>`);
           }
           return parts.join(' · '); ]]]
+    shares: >-
+      [[[ const pct = (e) => {
+            const s = hass.states[e]?.state;
+            const n = Number(s);
+            return s == null || ['unknown', 'unavailable', ''].includes(s) || Number.isNaN(n) ? null : Math.round(n);
+          };
+          const names = { work: 'Work', school: 'School', daycare: 'Daycare', home: 'Home' };
+          return (variables.places || []).map((p) => {
+            const v = ['week', 'month', 'year'].map((per) => pct(`sensor.${variables.who}_share_of_${per}_at_${p}`));
+            if (v.every((x) => x === null)) return '';
+            const [w, m, y] = v.map((x) => (x === null ? '–' : `${x}%`));
+            return `<span>${names[p] ?? p} ${w} this week, ${m} this month, ${y} this year</span>`;
+          }).join(''); ]]]
   name: '[[[ return entity?.attributes?.friendly_name ?? "" ]]]'
-  label: '[[[ return `<span class="st">${variables.status}</span><span class="dt">${variables.detail}</span>` ]]]'
+  label: >-
+    [[[ return `<span class="st">${variables.status}</span><span class="dt">${variables.detail}</span>`
+          + `<span class="ts">${variables.shares}</span>` ]]]
   tap_action:
     action: more-info
   styles:
@@ -117,4 +133,7 @@ person_tile:
     #label .st { display: block; font-size: 14px; color: var(--primary-text-color); }
     #label .dt { display: block; font-size: 12px; color: var(--secondary-text-color); margin-top: 2px; }
     #label .dt:empty { display: none; }
+    #label .ts { display: block; font-size: 12px; color: var(--secondary-text-color); margin-top: 2px; }
+    #label .ts span { display: block; }
+    #label .ts:empty { display: none; }
     #label .bat.low, #label .late { color: var(--amber-color); }

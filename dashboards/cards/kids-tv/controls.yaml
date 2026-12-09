@@ -1,0 +1,131 @@
+# Kids TV controls (views/default/86-tv-kids.yaml): which screen, for how long, and
+# Surprise me / Stop. A dot on a screen means it's playing. The time is how long a
+# show keeps playing random episodes, and filters the movie list; the line under the
+# time buttons says both. The playing itself is packages/kids_tv.yaml.
+type: vertical-stack
+grid_options:
+  columns: full
+cards:
+  - type: heading
+    heading: Watch on
+    heading_style: subtitle
+    icon: mdi:television-play
+  - type: grid
+    columns: 3
+    square: false
+    cards:
+      - type: custom:button-card
+        template: kids_tv_choice
+        entity: input_select.kids_tv_screen
+        name: Kitchen display
+        icon: mdi:monitor
+        variables:
+          option: Kitchen display
+          player: media_player.kitchen_display
+      - type: custom:button-card
+        template: kids_tv_choice
+        entity: input_select.kids_tv_screen
+        name: Kitchen tablet
+        icon: mdi:tablet
+        variables:
+          option: Kitchen tablet
+      - type: custom:button-card
+        template: kids_tv_choice
+        entity: input_select.kids_tv_screen
+        name: Ethan's display
+        icon: mdi:monitor-small
+        variables:
+          option: Ethan's display
+          player: media_player.nesthubc8f0
+  - type: heading
+    heading: For how long
+    heading_style: subtitle
+    icon: mdi:timer-sand
+  - type: grid
+    columns: 6
+    square: false
+    cards:
+      - type: custom:button-card
+        template: kids_tv_choice
+        entity: input_select.kids_tv_duration
+        name: 15 min
+        icon: mdi:clock-time-three-outline
+        variables:
+          option: 15 min
+      - type: custom:button-card
+        template: kids_tv_choice
+        entity: input_select.kids_tv_duration
+        name: 30 min
+        icon: mdi:clock-time-six-outline
+        variables:
+          option: 30 min
+      - type: custom:button-card
+        template: kids_tv_choice
+        entity: input_select.kids_tv_duration
+        name: 45 min
+        icon: mdi:clock-time-nine-outline
+        variables:
+          option: 45 min
+      - type: custom:button-card
+        template: kids_tv_choice
+        entity: input_select.kids_tv_duration
+        name: 1 hour
+        icon: mdi:clock-time-twelve-outline
+        variables:
+          option: 60 min
+      - type: custom:button-card
+        template: kids_tv_choice
+        entity: input_select.kids_tv_duration
+        name: 1½ hours
+        icon: mdi:clock-plus-outline
+        variables:
+          option: 90 min
+      - type: custom:button-card
+        template: kids_tv_choice
+        entity: input_select.kids_tv_duration
+        name: 2 hours
+        icon: mdi:clock-plus-outline
+        variables:
+          option: 120 min
+  # What the chosen time does, so a tap visibly changes something up here too.
+  - type: markdown
+    text_only: true
+    content: >-
+      {%- set limit = states('input_select.kids_tv_duration').split(' ')[0] | int(30) -%}
+      {%- set fits = (state_attr('sensor.kids_tv_movies', 'movies') or [])
+                     | selectattr('minutes', 'le', limit) | list | count -%}
+      {%- set t = (limit // 60 ~ (' hour' if limit // 60 == 1 else ' hours')
+                   ~ (' ' ~ limit % 60 ~ ' min' if limit % 60 else ''))
+                  if limit >= 60 else limit ~ ' min' -%}
+      Shows play random episodes for **{{ t }}**, then the screen turns off.
+      **{{ fits }}** movies and shorts fit in {{ t }}.
+  - type: grid
+    columns: 2
+    square: false
+    cards:
+      - type: custom:button-card
+        template: kids_tv_choice
+        name: Surprise me
+        icon: mdi:dice-5-outline
+        tap_action:
+          action: perform-action
+          perform_action: script.kids_tv_play
+          data:
+            kind: surprise
+      # Stop: the screen's title shows while it plays.
+      - type: custom:button-card
+        template: kids_tv_choice
+        icon: mdi:stop-circle-outline
+        triggers_update:
+          - input_select.kids_tv_screen
+          - media_player.kitchen_display
+          - media_player.nesthubc8f0
+        name: >-
+          [[[ const p = { 'Kitchen display': 'media_player.kitchen_display',
+                          "Ethan's display": 'media_player.nesthubc8f0' }[states['input_select.kids_tv_screen']?.state];
+              const s = p && states[p];
+              return s && ['playing', 'paused', 'buffering'].includes(s.state) && s.attributes.media_title
+                ? `Stop ${s.attributes.media_title}` : 'Stop'; ]]]
+        tap_action:
+          action: perform-action
+          perform_action: script.kids_tv_stop

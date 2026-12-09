@@ -1,0 +1,34 @@
+# Ethan dashboard bar (dashboards/lovelace-ethan.yaml): back to the house, this
+# morning page, then the four pages of his tab row on lovelace-main
+# (decluttering-templates/person_tabs.yaml): room, automations, schedules, chores.
+type: custom:decluttering-card
+template: navbar
+variables:
+  - routes:
+      # Home goes to the page made for the device: Tablet from 768px wide
+      # (tablets and desktops, navbar.isDesktop), Home on phones.
+      - url: /lovelace-main/tablet
+        icon: mdi:home
+        label: Home
+        hidden: '[[[ return !navbar.isDesktop ]]]'
+      - url: /lovelace-main/home
+        icon: mdi:home
+        label: Home
+        hidden: '[[[ return navbar.isDesktop ]]]'
+      - url: /dashboard-ethan/morning
+        icon: mdi:weather-sunset-up
+        label: Morning
+      - url: /lovelace-main/ethan
+        icon: mdi:bed
+        label: Room
+      - url: /lovelace-main/ethan-automations
+        icon: mdi:robot-outline
+        label: Automations
+      - url: /lovelace-main/ethan-schedules
+        icon: mdi:calendar-clock
+        label: Schedules
+      - url: /choreops/kid/ethan/chores
+        icon: mdi:checkbox-marked-circle-auto-outline
+        label: Chores
+      # Kitchen tablet only (tablet-route.yaml).
+      - !include tablet-route.yaml

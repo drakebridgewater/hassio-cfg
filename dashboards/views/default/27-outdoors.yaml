@@ -30,6 +30,14 @@ sections:
           action: toggle
   - type: grid
     cards:
+      - type: custom:bubble-card
+        card_type: separator
+        name: Holiday lights
+        icon: mdi:string-lights
+      - !include ../../cards/holiday/roof.yaml
+      - !include ../../cards/holiday/yard.yaml
+  - type: grid
+    cards:
       - !include ../../sections/rooms/outdoors/10-garbage.yaml
   - type: grid
     cards:

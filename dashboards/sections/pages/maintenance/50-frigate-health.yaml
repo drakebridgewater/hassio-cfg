@@ -1,27 +1,81 @@
-# Frigate, the camera NVR (moved from Security): status, uptime and detection speed.
+# Frigate, the camera NVR (moved from Security): status with uptime and speeds, then any
+# camera stream that's down (packages/frigate_health.yaml).
+# On Maintenance only while something is down (sensor.maintenance_frigate_problems).
 type: vertical-stack
 cards:
-  - type: heading
-    heading: Frigate health
-    heading_style: title
+  - type: custom:bubble-card
+    card_type: separator
+    name: Frigate
     icon: mdi:cctv
-  - type: tile
+    sub_button:
+      main:
+        - entity: sensor.maintenance_frigate_problems
+          icon: mdi:cctv-off
+          show_state: true
+          show_background: false
+          visibility:
+            - condition: numeric_state
+              entity: sensor.maintenance_frigate_problems
+              above: 0
+      bottom: []
+  - type: custom:bubble-card
+    card_type: button
+    button_type: state
     entity: sensor.frigate_status
-    name: Status
-    color: green
-  - type: tile
-    entity: sensor.frigate_uptime
-    name: Uptime
-  - type: tile
-    entity: sensor.frigate_detection_fps
-    name: Detection FPS
-  - type: tile
-    entity: sensor.frigate_coral_inference_speed
-    name: Coral inference (ms)
-  - type: tile
-    entity: sensor.frigate_camera_fps
-    name: Camera FPS
-  - type: tile
-    entity: sensor.frigate_skipped_fps
-    name: Skipped FPS
-    color: red
+    name: Frigate
+    icon: mdi:cctv
+    show_state: true
+    sub_button:
+      main:
+        - entity: sensor.frigate_uptime
+          name: Uptime
+          show_name: true
+          show_state: true
+          show_icon: false
+          content_layout: icon-top
+          show_background: false
+      bottom:
+        - entity: sensor.frigate_detection_fps
+          name: Detection FPS
+          show_name: true
+          show_state: true
+          show_icon: false
+          content_layout: icon-top
+          show_background: false
+        - entity: sensor.frigate_coral_inference_speed
+          name: Coral ms
+          show_name: true
+          show_state: true
+          show_icon: false
+          content_layout: icon-top
+          show_background: false
+        - entity: sensor.frigate_camera_fps
+          name: Camera FPS
+          show_name: true
+          show_state: true
+          show_icon: false
+          content_layout: icon-top
+          show_background: false
+        - entity: sensor.frigate_skipped_fps
+          name: Skipped FPS
+          show_name: true
+          show_state: true
+          show_icon: false
+          content_layout: icon-top
+          show_background: false
+  - type: custom:auto-entities
+    card:
+      type: vertical-stack
+    card_param: cards
+    show_empty: false
+    filter:
+      template: |-
+        {% set ns = namespace(cards=[]) %}
+        {% for id in state_attr('sensor.maintenance_frigate_problems', 'entities') or [] %}
+          {% set ns.cards = ns.cards + [{'type': 'custom:bubble-card', 'card_type': 'button',
+               'button_type': 'state', 'entity': id,
+               'name': (state_attr(id, 'camera') or 'Frigate service') | title ~ ' down',
+               'icon': 'mdi:cctv-off', 'show_last_changed': true,
+               'styles': '.bubble-icon { color: var(--error-color) !important; }'}] %}
+        {% endfor %}
+        {{ ns.cards }}

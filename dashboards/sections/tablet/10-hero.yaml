@@ -7,7 +7,9 @@
 #   scrolling column with a "More rooms" button while some are out of view)
 #   outside and inside readings along the bottom (the navbar floats in the gap between)
 # Smaller cards switch to two columns, then one scrolling column (extra_styles).
-# The sky follows weather.pirateweather and the sun (variables.sky, from the shared
+# The sky is drawn by the Atmo Weather Card (custom_fields.atmo) or by the
+# classic hand-built sky below; variables.sky_engine picks one.
+# The classic sky follows weather.pirateweather and the sun (variables.sky, from the shared
 # `sky` template in button-card-templates/active/sky.yaml): its colours,
 # sun, stars, and drifting clouds, rain, snow, fog, wind or lightning (the
 # `fx` layer). The moon is worked out for the home's location, so it shows
@@ -74,6 +76,13 @@ template:
   - sky
   - close_up
 variables:
+  # Who draws the sky:
+  #   atmo     the Atmo Weather Card (custom_fields.atmo): golden and blue hour,
+  #            stars, shooting stars, lightning bolts, fog, birds and planes
+  #   classic  the hand-built sky: gradient and sun (styles.card.background),
+  #            clouds and particles (custom_fields.fx), the moon (custom_fields.moon)
+  # The `sky` template still feeds both (glass tint on pale skies, readings).
+  sky_engine: atmo
   # Notices for the top-right corner (custom_fields.notices): things worth a
   # glance that aren't alarms. Each is { icon, title, detail, level, go }:
   #   level  'attention' (amber) · 'warn' (orange) · 'alert' (red); sorts the list
@@ -154,12 +163,30 @@ variables:
       return list.sort((a, b) => rank[a.level] - rank[b.level]);
     ]]]
 custom_fields:
-  # Weather effects behind everything. Clouds, fog, haze and lightning are CSS
+  # The Atmo sky behind everything (variables.sky_engine: atmo), filling the
+  # whole card (card_height: auto + styles.custom_fields.atmo). theme_entity is
+  # the sun so the sky goes dark at sunset whatever theme the tablet uses. No
+  # chips or text: the hero shows its own readings. Hidden (and paused, Atmo
+  # stops animating when it's out of view) with the classic sky.
+  atmo:
+    card:
+      type: custom:atmo-weather-card
+      weather_entity: weather.pirateweather
+      sun_entity: sun.sun
+      moon_phase_entity: sensor.moon_phase
+      theme_entity: sun.sun
+      card_style: standalone
+      card_height: auto
+      card_hide_text: true
+      chip_area_hide: true
+      perf_mode: default
+  # Classic weather effects behind everything. Clouds, fog, haze and lightning are CSS
   # (extra_styles); rain, snow and wind streaks are drawn on a canvas by a small
   # particle loop kept on the card element (this._heroFx). It reads the latest
   # weather on every frame, so the markup below only changes with the classes.
   fx: |
     [[[
+      if (variables.sky_engine === 'atmo') return '';
       const sky = variables.sky;
       const k = sky.kind;
       const precip = sky.state === 'lightning' ? '' : {
@@ -340,6 +367,7 @@ custom_fields:
   # when at least a sixth of it is lit, paler and without the glow.
   moon: |
     [[[
+      if (variables.sky_engine === 'atmo') return '';
       const { night, moon, cover, wet } = variables.sky;
       if (!moon.up || wet || cover > 0.9 || moon.illum < (night ? 0.02 : 0.16)) return '';
       const p = moon.phase;
@@ -1076,6 +1104,11 @@ styles:
     - '--hero-glass-border': '[[[ return variables.sky.light ? "rgba(255, 255, 255, 0.45)" : "rgba(255, 255, 255, 0.35)" ]]]'
     - background: |
         [[[
+          // With Atmo, only the plain gradient: it shows while Atmo loads and fades in.
+          if (variables.sky_engine === 'atmo') {
+            const [a, b, c] = variables.sky.colors;
+            return `linear-gradient(180deg, ${a} 0%, ${b} 55%, ${c} 100%)`;
+          }
           const { kind, night, golden, haze, aqi, cover, wet } = variables.sky;
           // Stars fade out as cloud cover rises; the moon is its own field (custom_fields.moon).
           const starA = night && !wet ? 0.8 * (1 - cover) : 0;
@@ -1116,6 +1149,16 @@ styles:
     - gap: 12px clamp(12px, 2cqi, 28px)
     - height: 100%
   custom_fields:
+    atmo:
+      - display: '[[[ return variables.sky_engine === "atmo" ? "block" : "none" ]]]'
+      - position: absolute
+      - inset: 0
+      - z-index: 0
+      - pointer-events: none
+      - overflow: hidden
+      # Square corners and no shadow: it fills the hero edge to edge.
+      - '--awc-card-border-radius': 0
+      - '--ha-card-box-shadow': none
     moon:
       - position: absolute
       - left: '[[[ return variables.sky.moon.x.toFixed(1) + "%" ]]]'
@@ -1256,8 +1299,8 @@ extra_styles: |
      the calendar and the first room (the same 8px inset). */
   #ticker > * { position: absolute; left: 0; right: 0; top: 8px; }
 
-  /* Everything sits above the weather effects layer. */
-  #container > :not(#fx):not(#moon) { position: relative; z-index: 1; }
+  /* Everything sits above the sky layers. */
+  #container > :not(#fx):not(#moon):not(#atmo) { position: relative; z-index: 1; }
 
   /* Room list: fades out at an edge with more rooms past it, and the "More
      rooms" button shows only while there are rooms below (data-* set by the

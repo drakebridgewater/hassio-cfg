@@ -1,15 +1,27 @@
 # Every water leak sensor, wet ones first (moved from Security's environmental hazards).
+# On Maintenance only while one is wet (sensor.maintenance_water_leaks_wet); leak sensors
+# that stop reporting show under Security sensors.
 type: custom:auto-entities
 card:
-  type: entities
-  title: Water leak sensors
-  show_header_toggle: false
-  state_color: true
-filter:
-  include:
-    - entity_id: binary_sensor.*water_leak*
-sort:
-  method: state
-  reverse: true
+  type: vertical-stack
+card_param: cards
 show_empty: false
-card_param: entities
+filter:
+  template: |-
+    {% set all = states.binary_sensor | selectattr('entity_id', 'search', 'water_leak')
+         | map(attribute='entity_id') | sort | list %}
+    {% set wet = all | select('is_state', 'on') | list %}
+    {% set ns = namespace(cards=[{'type': 'custom:bubble-card', 'card_type': 'separator',
+         'name': 'Water leaks', 'icon': 'mdi:water-alert-outline',
+         'entity': 'sensor.maintenance_water_leaks_wet',
+         'sub_button': {'main': [{'name': wet | count ~ ' wet', 'show_name': true,
+           'icon': 'mdi:water-alert', 'tap_action': {'action': 'none'}}] if wet else [],
+           'bottom': []}}]) %}
+    {% for id in wet + (all | reject('in', wet) | list) %}
+      {% set ns.cards = ns.cards + [{'type': 'custom:bubble-card', 'card_type': 'button',
+           'button_type': 'state', 'entity': id,
+           'name': (state_attr(id, 'friendly_name') or id) | replace(' Water leak detected', ''),
+           'show_state': true, 'show_last_changed': true,
+           'styles': '.bubble-icon { color: var(--error-color) !important; }' if id in wet else ''}] %}
+    {% endfor %}
+    {{ ns.cards }}

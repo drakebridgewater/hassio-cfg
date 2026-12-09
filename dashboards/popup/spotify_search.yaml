@@ -4,6 +4,8 @@
 # the whole pop-up. Results play on media_player.spotify_thedrake.
 type: custom:bubble-card
 card_type: pop-up
+# Bubble Card 3.4.3 on HA 2026.11 draws its dark backdrop over the pop-up on phones.
+hide_backdrop: true
 hash: '#spotify-search'
 button_type: name
 name: Search Spotify

@@ -1,8 +1,12 @@
 # Holiday pop-up, opened by the Holiday Lights room card on Home and Tablet
-# (sections/spaces-cards/60-holiday.yaml). The next holiday first and large, the ones after it,
-# the lights, what drives them, then the next few pop culture holidays.
+# (sections/spaces-cards/60-holiday.yaml). Opened to adjust the lights, so: one small
+# countdown line (tap for #birthdays, which lists what's coming up), then the schedule
+# the way room pages show it (lighting mode first, then the Holiday season switch), then
+# the lights (all at once, a one-tap look, then each light).
 type: custom:bubble-card
 card_type: pop-up
+# Bubble Card 3.4.3 on HA 2026.11 draws its dark backdrop over the pop-up on phones.
+hide_backdrop: true
 hash: '#holiday'
 button_type: switch
 name: Holiday
@@ -22,174 +26,107 @@ sub_button:
     tap_action:
       action: toggle
 cards:
-  # The next one: which, the day, and how far away it is. Dates come from the holidays
-  # calendar; sensor.next_holiday also covers Halloween and the family birthdays.
+  # One line: the next holiday and the next birthday, days to go. The lists (holidays,
+  # birthdays, pop culture) are in the #birthdays pop-up.
   - type: custom:button-card
-    entity: calendar.holidays_in_united_states_2
-    show_icon: true
-    show_name: true
+    show_icon: false
+    show_name: false
     show_state: false
-    show_label: true
-    icon: mdi:party-popper
+    triggers_update:
+      - calendar.holidays_in_united_states_2
+      - calendar.birthdays
     tap_action:
-      action: none
+      action: navigate
+      navigation_path: '#birthdays'
     variables:
       next: >-
-        [[[ const at = entity?.attributes ?? {};
-            if (!at.message || !at.start_time) return null;
-            const day = new Date(at.start_time.replace(' ', 'T'));
-            const today = new Date(); today.setHours(0, 0, 0, 0);
-            return { what: at.message, day, days: Math.round((day - today) / 86400000) }; ]]]
-    name: '[[[ return variables.next ? variables.next.what : "No holidays coming up" ]]]'
-    label: >-
-      [[[ const n = variables.next;
-          if (!n) return 'Nothing on the holidays calendar.';
-          const date = n.day.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
-          const when = n.days <= 0 ? 'Today' : n.days === 1 ? 'Tomorrow' : `In ${n.days} days`;
-          return `<span class="when">${when}</span><span class="date">${date}</span>`; ]]]
+        [[[ const pick = (id) => {
+              const at = hass.states[id]?.attributes ?? {};
+              if (!at.message || !at.start_time) return null;
+              const day = new Date(at.start_time.replace(' ', 'T'));
+              const today = new Date(); today.setHours(0, 0, 0, 0);
+              const days = Math.round((day - today) / 86400000);
+              return { what: at.message.replace(/['’]s birthday$/i, ''),
+                       when: days <= 0 ? 'today' : days === 1 ? 'tomorrow' : `${days} days` };
+            };
+            return { holiday: pick('calendar.holidays_in_united_states_2'),
+                     birthday: pick('calendar.birthdays') }; ]]]
+    custom_fields:
+      holiday: >-
+        [[[ const n = variables.next.holiday;
+            return `<ha-icon icon="mdi:party-popper"></ha-icon><span class="w">${n ? n.what : 'No holidays'}</span>`
+              + (n ? `<span class="d">${n.when}</span>` : ''); ]]]
+      birthday: >-
+        [[[ const n = variables.next.birthday;
+            return `<ha-icon icon="mdi:cake-variant"></ha-icon><span class="w">${n ? n.what : 'No birthdays'}</span>`
+              + (n ? `<span class="d">${n.when}</span>` : ''); ]]]
+      more:
+        card:
+          type: custom:button-card
+          icon: mdi:chevron-right
+          show_name: false
+          tap_action:
+            action: navigate
+            navigation_path: '#birthdays'
+          styles:
+            card: [background: none, box-shadow: none, border: none, padding: 0]
+            icon: [width: 18px, color: var(--secondary-text-color)]
     styles:
       card:
-        - background: >-
-            [[[ const d = variables.next?.days;
-                return d != null && d <= 7 ? 'color-mix(in srgb, var(--orange-color) 18%, transparent)'
-                  : 'color-mix(in srgb, var(--primary-text-color) 7%, transparent)' ]]]
+        - background: color-mix(in srgb, var(--primary-text-color) 5%, transparent)
         - border: none
-        - border-radius: 16px
-        - padding: 18px 20px
+        - border-radius: 12px
+        - padding: 6px 10px
       grid:
-        - grid-template-areas: '"i n" "i l"'
-        - grid-template-columns: 56px minmax(0, 1fr)
-        - column-gap: 16px
-        - justify-items: start
-      icon:
-        - width: 44px
-        - color: >-
-            [[[ const d = variables.next?.days;
-                return d != null && d <= 0 ? 'var(--yellow-color)' : 'var(--orange-color)' ]]]
-      name:
-        - font-size: 22px
-        - font-weight: 500
-        - justify-self: start
-        - text-align: left
-        - white-space: normal
-      label:
-        - justify-self: start
-        - text-align: left
+        - grid-template-areas: '"holiday birthday more"'
+        - grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 20px
+        - column-gap: 10px
+      custom_fields:
+        holiday: [justify-self: start, min-width: 0, max-width: 100%]
+        birthday: [justify-self: start, min-width: 0, max-width: 100%]
     extra_styles: |
-      #label .when { display: block; font-size: 15px; font-weight: 500; color: var(--primary-text-color); }
-      #label .date { display: block; font-size: 13px; color: var(--secondary-text-color); }
+      #holiday, #birthday { display: flex; align-items: center; gap: 6px; font-size: 13px;
+        color: var(--primary-text-color); overflow: hidden; }
+      #holiday ha-icon { --mdc-icon-size: 16px; color: var(--orange-color); flex: none; }
+      #birthday ha-icon { --mdc-icon-size: 16px; color: var(--teal-color); flex: none; }
+      .w { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+      .d { color: var(--secondary-text-color); white-space: nowrap; flex: none; }
 
-  - type: heading
-    heading: Coming up
-    heading_style: subtitle
-  - type: custom:calendar-card-pro
-    entities:
-      - entity: calendar.holidays_in_united_states_2
-      - entity: calendar.birthdays
-    days_to_show: 120
-    compact_events_to_show: 5
-    filter_duplicates: true
-    show_countdown: true
-    show_time: false
-    show_location: false
-    title: ''
-    background_color: transparent
-    accent_color: var(--orange-color)
-    vertical_line_color: var(--orange-color)
-    weekday_color: var(--secondary-text-color)
-    day_color: var(--primary-text-color)
-    month_color: var(--secondary-text-color)
-    event_color: var(--primary-text-color)
-    day_separator_color: var(--divider-color)
-    today_indicator: dot
-    show_empty_days: false
+  # Schedule first, like the lighting mode on every room page: Automatic runs the
+  # outdoor holiday schedule (automation 'Outdoor Holiday Lights - Schedule & Sync'),
+  # Manual leaves the roof and yard alone. Same card as the Outdoors page.
+  - !include ../cards/lighting-mode/outdoor.yaml
+  # The season switch: off, none of the holiday automations run (outdoor schedule,
+  # roof theme, indoor holiday lights).
+  - type: custom:button-card
+    template: action_tile
+    entity: input_boolean.holiday_mode
+    name: Holiday season
+    icon: mdi:string-lights
+    label: >-
+      [[[ return entity?.state === 'on'
+            ? 'On: the holiday schedules and roof themes run. Tap to end the season.'
+            : 'Off: no holiday automations run. Tap to start the season.' ]]]
+    variables:
+      tone: ok
+      'on': '[[[ return entity?.state === "on" ]]]'
+    tap_action:
+      action: toggle
 
+  # The lights: all of them and a one-tap look first, then each light, outside then
+  # inside. One card per light in cards/holiday/, shared with the room pages.
   - type: heading
     heading: Lights
     heading_style: subtitle
-  - type: custom:decluttering-card
-    template: bubble_light
-    variables:
-      - entity: light.holiday_lights
-      - name: All Holiday Lights
-  - type: custom:decluttering-card
-    template: bubble_light_color
-    variables:
-      - entity: light.roof_lights
-  - type: custom:decluttering-card
-    template: bubble_wled
-    variables:
-      - device: wled_christmas_tree
-
+  - !include ../cards/holiday/all.yaml
+  - !include ../cards/holiday/looks.yaml
   - type: heading
-    heading: Automation
+    heading: Outside
     heading_style: subtitle
-  - type: custom:bubble-card
-    card_type: sub-buttons
-    sub_button:
-      main: []
-      bottom:
-        - name: Switches
-          buttons_layout: inline
-          justify_content: start
-          group:
-            - entity: input_boolean.holiday_mode
-              name: Holiday mode
-              icon: mdi:string-lights
-              show_name: true
-              show_state: true
-              state_background: true
-              fill_width: false
-              tap_action:
-                action: toggle
-            - entity: switch.schedule_holiday_outdoor_lights_schedule
-              name: Outdoor schedule
-              icon: mdi:calendar-clock
-              show_name: true
-              show_state: true
-              state_background: true
-              fill_width: false
-              tap_action:
-                action: toggle
-            - entity: automation.holiday_away_lighting
-              name: Away lighting
-              icon: mdi:home-lightbulb-outline
-              show_name: true
-              show_state: true
-              state_background: true
-              fill_width: false
-              tap_action:
-                action: toggle
-
+  - !include ../cards/holiday/roof.yaml
+  - !include ../cards/holiday/yard.yaml
   - type: heading
-    heading: Pop culture holidays
+    heading: Inside
     heading_style: subtitle
-  - type: custom:calendar-card-pro
-    entities:
-      - entity: calendar.atlas_obscura_s_pop_culture_holiday_calendar
-    days_to_show: 14
-    compact_events_to_show: 4
-    filter_duplicates: true
-    show_countdown: true
-    show_time: false
-    show_location: false
-    title: ''
-    background_color: transparent
-    accent_color: var(--purple-color)
-    vertical_line_color: var(--purple-color)
-    weekday_color: var(--secondary-text-color)
-    day_color: var(--primary-text-color)
-    month_color: var(--secondary-text-color)
-    event_color: var(--primary-text-color)
-    day_separator_color: var(--divider-color)
-    today_indicator: dot
-    show_empty_days: false
-
-  - type: custom:button-card
-    template: action_tile
-    name: Show the full calendar
-    label: Every holiday and event on the family calendar
-    icon: mdi:calendar-month-outline
-    tap_action:
-      action: navigate
-      navigation_path: /lovelace-main/calendar
+  - !include ../cards/holiday/living-room.yaml
+  - !include ../cards/holiday/mirror.yaml

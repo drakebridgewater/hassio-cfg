@@ -1,0 +1,150 @@
+# Manual override for rooms whose sensor light runs a brightness loop (Blackshome
+# sensor-light with time/sun/lux dynamic lighting). That loop re-sends brightness every
+# minute and on each motion, so a hand-made change only held for a moment.
+#
+# A change a person makes (dashboard, physical switch, voice; i.e. no parent context)
+# puts the room in Manual through script.lighting_set_zone_mode, the same path as the
+# dashboard's lighting-mode card and the switch config-hold, so the room blocker, the
+# mode sensor and LED 4 stay in step. The sensor light and auto-off automations already
+# stand down while the blocker is on.
+#
+# The room goes back to Auto once it has been empty for 20 min (so the 30-min auto-offs
+# still fire). Turning the light off by hand does NOT release it: releasing the blocker
+# re-arms the sensor light (its trigger t17), which would relight an occupied room.
+#
+# To add a room: add it to `rooms` below and its lights/occupancy to the triggers.
+
+lighting_manual_override:
+  automation:
+    - id: lighting_manual_override
+      alias: Lighting - Manual override
+      description: >-
+        A hand-made change to a room's lights puts the room in Manual; the room returns
+        to Auto after it has been empty for 20 minutes. Room map in
+        packages/lighting_manual_override.yaml.
+      mode: queued
+      max: 20
+      variables:
+        rooms:
+          ethan:
+            occupancy:
+              - binary_sensor.ethans_bedroom_presence_sensor_occupancy
+            blocker: input_boolean.lighting_automation_blocker_ethan_s_room
+            lights:
+              - light.ethan_s_bedroom_wall_switch
+          master_bedroom:
+            occupancy:
+              - binary_sensor.master_bedroom_motion_sensor_occupancy
+              - binary_sensor.master_bedroom_occupancy
+            blocker: input_boolean.lighting_automation_blocker_master_bedroom
+            lights:
+              - light.drake_s_bedside_lamp
+              - light.shawna_s_bedside_lamp
+              - light.master_bedroom_dresser_lamp
+          master_bathroom:
+            occupancy:
+              - binary_sensor.master_bathroom_motion_sensor_occupancy
+            blocker: input_boolean.lighting_automation_blocker_master_bathroom
+            lights:
+              - light.master_bathroom_lamp_01
+              - light.master_bathroom_lamp_02
+              - light.master_bathroom_lamp_03
+          kitchen:
+            occupancy:
+              - binary_sensor.athom_presence_sensor_9bd3a3_occupancy
+            blocker: input_boolean.lighting_automation_blocker_kitchen
+            lights:
+              - light.kitchen_sink_lamp
+              - light.pantry_left_lamp
+              - light.pantry_right_lamp
+          office:
+            occupancy:
+              - binary_sensor.sensy_one_f81080_any_presence
+            blocker: input_boolean.lighting_automation_blocker_office_room
+            lights:
+              - light.office_behind_monitor_lamp
+              - light.office_desk_right_lamp
+              - light.office_wall_right
+              - light.office_wall_left
+              - light.wled_candles
+        room: >-
+          {%- if trigger.id.startswith('empty_') -%}{{ trigger.id[6:] }}
+          {%- else -%}{%- for key, r in rooms.items() if trigger.entity_id in r.lights -%}{{ key }}{%- endfor -%}
+          {%- endif -%}
+      triggers:
+        - trigger: state
+          id: light
+          entity_id:
+            - light.ethan_s_bedroom_wall_switch
+            - light.drake_s_bedside_lamp
+            - light.shawna_s_bedside_lamp
+            - light.master_bedroom_dresser_lamp
+            - light.master_bathroom_lamp_01
+            - light.master_bathroom_lamp_02
+            - light.master_bathroom_lamp_03
+            - light.kitchen_sink_lamp
+            - light.pantry_left_lamp
+            - light.pantry_right_lamp
+            - light.office_behind_monitor_lamp
+            - light.office_desk_right_lamp
+            - light.office_wall_right
+            - light.office_wall_left
+            - light.wled_candles
+        - trigger: state
+          id: empty_ethan
+          entity_id: binary_sensor.ethans_bedroom_presence_sensor_occupancy
+          to: "off"
+          for: { minutes: 20 }
+        - trigger: state
+          id: empty_master_bedroom
+          entity_id:
+            - binary_sensor.master_bedroom_motion_sensor_occupancy
+            - binary_sensor.master_bedroom_occupancy
+          to: "off"
+          for: { minutes: 20 }
+        - trigger: state
+          id: empty_master_bathroom
+          entity_id: binary_sensor.master_bathroom_motion_sensor_occupancy
+          to: "off"
+          for: { minutes: 20 }
+        - trigger: state
+          id: empty_kitchen
+          entity_id: binary_sensor.athom_presence_sensor_9bd3a3_occupancy
+          to: "off"
+          for: { minutes: 20 }
+        - trigger: state
+          id: empty_office
+          entity_id: binary_sensor.sensy_one_f81080_any_presence
+          to: "off"
+          for: { minutes: 20 }
+      conditions:
+        - "{{ room != '' }}"
+      actions:
+        - choose:
+            # A person turned a light on or changed its brightness: Manual.
+            - conditions:
+                - "{{ trigger.id == 'light' }}"
+                - "{{ trigger.to_state.context.parent_id is none }}"
+                - "{{ trigger.to_state.state == 'on' }}"
+                - "{{ trigger.from_state.state in ['on', 'off'] }}"
+                - >-
+                  {{ trigger.from_state.state == 'off'
+                     or trigger.from_state.attributes.brightness
+                        != trigger.to_state.attributes.brightness }}
+                - "{{ is_state(rooms[room].blocker, 'off') }}"
+              sequence:
+                - action: script.lighting_set_zone_mode
+                  data:
+                    mode: manual
+                    blockers: "{{ [rooms[room].blocker] }}"
+            # The room has been empty for 20 min: back to Auto. Every occupancy sensor
+            # listed for the room must be off.
+            - conditions:
+                - "{{ trigger.id.startswith('empty_') }}"
+                - "{{ is_state(rooms[room].blocker, 'on') }}"
+                - "{{ rooms[room].occupancy | select('is_state', 'on') | list | count == 0 }}"
+              sequence:
+                - action: script.lighting_set_zone_mode
+                  data:
+                    mode: auto
+                    blockers: "{{ [rooms[room].blocker] }}"

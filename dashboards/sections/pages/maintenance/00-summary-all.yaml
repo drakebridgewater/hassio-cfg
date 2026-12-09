@@ -1,0 +1,23 @@
+# Header of the "everything" view (98-maintenance-all.yaml): every section, whether or
+# not it needs attention. "Needs attention only" goes back to Maintenance.
+type: custom:bubble-card
+card_type: separator
+name: Everything
+icon: mdi:eye-outline
+sub_button:
+  main:
+    - entity: sensor.maintenance_issues
+      icon: mdi:alert-circle-outline
+      show_state: true
+      show_background: false
+      visibility:
+        - condition: numeric_state
+          entity: sensor.maintenance_issues
+          above: 0
+    - name: Needs attention only
+      icon: mdi:eye-off-outline
+      show_name: true
+      tap_action:
+        action: navigate
+        navigation_path: /lovelace-main/maintenance
+  bottom: []

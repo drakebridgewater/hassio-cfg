@@ -1637,3 +1637,378 @@ receipt_print_family_to_do_list:
       entity_id: notify.esc_pos_printer_10_0_16_62_9100
     data:
       mode: full
+bedjet_drake_apply:
+  alias: BedJet Drake - Apply schedule target
+  description: Pushes the current target mode/temp/fan to Drake's BedJet. Records
+    what it commanded first so the external-change watcher can tell its own changes
+    from remote/app changes.
+  icon: mdi:bed-clock
+  max: 3
+  mode: queued
+  sequence:
+  - variables:
+      bj: climate.master_bedroom_drake_s_bedjet
+      t_fan: '{{ states(''sensor.bedjet_drake_target_fan'') | int(60) }}%'
+      t_mode: '{{ states(''sensor.bedjet_drake_target_mode'') }}'
+      t_temp: '{{ states(''sensor.bedjet_drake_target_temp'') | int(77) }}'
+  - action: input_text.set_value
+    alias: Record what we are about to command
+    data:
+      value: '{{ t_mode }}|{{ t_temp }}|{{ t_fan }}'
+    target:
+      entity_id: input_text.bedjet_drake_commanded
+  - if:
+    - condition: template
+      value_template: '{{ states(bj) != t_mode }}'
+    then:
+    - action: climate.set_hvac_mode
+      data:
+        hvac_mode: '{{ t_mode }}'
+      target:
+        entity_id: climate.master_bedroom_drake_s_bedjet
+    - delay:
+        seconds: 3
+  - if:
+    - condition: template
+      value_template: '{{ state_attr(bj, ''temperature'') | int(0) != t_temp | int
+        }}'
+    then:
+    - action: climate.set_temperature
+      data:
+        temperature: '{{ t_temp }}'
+      target:
+        entity_id: climate.master_bedroom_drake_s_bedjet
+    - delay:
+        seconds: 2
+  - if:
+    - condition: template
+      value_template: '{{ state_attr(bj, ''fan_mode'') != t_fan }}'
+    then:
+    - action: climate.set_fan_mode
+      data:
+        fan_mode: '{{ t_fan }}'
+      target:
+        entity_id: climate.master_bedroom_drake_s_bedjet
+bedjet_drake_stop:
+  alias: BedJet Drake - Stop schedule
+  description: Stops tonight's BedJet schedule and logs why (status helper + logbook).
+  fields:
+    reason:
+      name: Reason
+      required: true
+      selector:
+        text: {}
+  icon: mdi:stop-circle-outline
+  mode: queued
+  sequence:
+  - action: input_text.set_value
+    data:
+      value: '{{ (reason ~ '' ('' ~ now().strftime(''%a %-I:%M %p'') ~ '')'')[:255]
+        }}'
+    target:
+      entity_id: input_text.bedjet_drake_status_log
+  - action: input_datetime.set_datetime
+    data:
+      datetime: '{{ now().strftime(''%Y-%m-%d %H:%M:%S'') }}'
+    target:
+      entity_id: input_datetime.bedjet_drake_last_stopped
+  - action: input_boolean.turn_off
+    target:
+      entity_id: input_boolean.bedjet_drake_night_active
+  - action: logbook.log
+    data:
+      entity_id: climate.master_bedroom_drake_s_bedjet
+      message: 'stopped: {{ reason }}'
+      name: BedJet schedule
+bedjet_drake_start:
+  alias: BedJet Drake - Start schedule
+  description: Starts tonight's BedJet schedule (used by the armed-night automation
+    and the dashboard Start button).
+  fields:
+    source:
+      default: manual
+      name: Source
+      selector:
+        text: {}
+  icon: mdi:play-circle-outline
+  mode: single
+  sequence:
+  - action: input_datetime.set_datetime
+    data:
+      datetime: '{{ now().strftime(''%Y-%m-%d %H:%M:%S'') }}'
+    target:
+      entity_id: input_datetime.bedjet_drake_night_started
+  - action: input_text.set_value
+    data:
+      value: Started {{ now().strftime('%a %-I:%M %p') }} ({{ source | default('manual')
+        }}) - outdoor {{ states('sensor.acurite_tower_outdoor_acurite_temperature')
+        | float(0) | round(0) }}°, room {{ states('sensor.apollo_air_1_f8b340_sen55_temperature')
+        | float(0) | round(1) }}°
+    target:
+      entity_id: input_text.bedjet_drake_status_log
+  - action: logbook.log
+    data:
+      entity_id: climate.master_bedroom_drake_s_bedjet
+      message: started ({{ source | default('manual') }})
+      name: BedJet schedule
+  - action: input_boolean.turn_on
+    target:
+      entity_id: input_boolean.bedjet_drake_schedule_enabled
+  - action: input_boolean.turn_on
+    target:
+      entity_id: input_boolean.bedjet_drake_night_active
+holiday_lights_look:
+  alias: Holiday Lights - Look
+  description: 'Turns every holiday light on in one look: the yard QuinLED, the living
+    room WLED, the Twinkly roof and the mirror twinkle lights. Used by the Holiday
+    pop-up''s look buttons (dashboards/cards/holiday/looks.yaml). Christmas uses the
+    presets saved on each WLED. The roof theme automation re-applies its calendar
+    theme the next time the roof turns on.'
+  icon: mdi:palette
+  mode: restart
+  fields:
+    look:
+      name: Look
+      required: true
+      default: christmas
+      selector:
+        select:
+          options:
+          - value: christmas
+            label: Christmas (red, green, white)
+          - value: warm_white
+            label: Warm white
+          - value: candy_cane
+            label: Candy cane
+          - value: multicolor
+            label: Classic multicolor
+  sequence:
+  - choose:
+    - alias: Christmas
+      conditions:
+      - condition: template
+        value_template: '{{ look == ''christmas'' }}'
+      sequence:
+      - action: select.select_option
+        continue_on_error: true
+        target:
+          entity_id: select.outdoors_dig_octa_32_8l_preset
+        data:
+          option: RGW - Colortwinkles
+      - action: select.select_option
+        continue_on_error: true
+        target:
+          entity_id: select.living_room_wled_preset
+        data:
+          option: RG Fairytwinkle
+      - action: light.turn_on
+        continue_on_error: true
+        target:
+          entity_id: light.roof_lights
+        data:
+          effect: 1 RGW
+      - action: light.turn_on
+        continue_on_error: true
+        target:
+          entity_id: light.master_bathroom_mirror_twinkle_lights
+        data:
+          hs_color:
+          - 0
+          - 100
+          brightness_pct: 80
+    - alias: Warm white
+      conditions:
+      - condition: template
+        value_template: '{{ look == ''warm_white'' }}'
+      sequence:
+      - action: light.turn_on
+        continue_on_error: true
+        target:
+          entity_id:
+          - light.outdoors_dig_octa_32_8l
+          - light.living_room_wled
+        data:
+          effect: Solid
+          rgb_color:
+          - 255
+          - 160
+          - 60
+      - action: light.turn_on
+        continue_on_error: true
+        target:
+          entity_id: light.roof_lights
+        data:
+          rgb_color:
+          - 255
+          - 160
+          - 60
+      - action: light.turn_on
+        continue_on_error: true
+        target:
+          entity_id: light.master_bathroom_mirror_twinkle_lights
+        data:
+          hs_color:
+          - 30
+          - 70
+          brightness_pct: 80
+    - alias: Candy cane
+      conditions:
+      - condition: template
+        value_template: '{{ look == ''candy_cane'' }}'
+      sequence:
+      - action: light.turn_on
+        continue_on_error: true
+        target:
+          entity_id:
+          - light.outdoors_dig_octa_32_8l
+          - light.living_room_wled
+        data:
+          effect: Palette
+      - action: select.select_option
+        continue_on_error: true
+        target:
+          entity_id:
+          - select.outdoors_dig_octa_32_8l_color_palette
+          - select.living_room_wled_color_palette
+        data:
+          option: Rewhi
+      - action: light.turn_on
+        continue_on_error: true
+        target:
+          entity_id: light.roof_lights
+        data:
+          effect: 2 Red Twinkles
+      - action: light.turn_on
+        continue_on_error: true
+        target:
+          entity_id: light.master_bathroom_mirror_twinkle_lights
+        data:
+          hs_color:
+          - 0
+          - 100
+          brightness_pct: 80
+    - alias: Classic multicolor
+      conditions:
+      - condition: template
+        value_template: '{{ look == ''multicolor'' }}'
+      sequence:
+      - action: light.turn_on
+        continue_on_error: true
+        target:
+          entity_id:
+          - light.outdoors_dig_octa_32_8l
+          - light.living_room_wled
+        data:
+          effect: Twinklefox
+      - action: select.select_option
+        continue_on_error: true
+        target:
+          entity_id:
+          - select.outdoors_dig_octa_32_8l_color_palette
+          - select.living_room_wled_color_palette
+        data:
+          option: C9
+      - action: light.turn_on
+        continue_on_error: true
+        target:
+          entity_id: light.roof_lights
+        data:
+          effect: 0 Christmas Spiri
+      - action: light.turn_on
+        continue_on_error: true
+        target:
+          entity_id: light.master_bathroom_mirror_twinkle_lights
+        data:
+          hs_color:
+          - 120
+          - 100
+          brightness_pct: 80
+ethan_chore_announce:
+  alias: Ethan - Chore announcement (Echos)
+  description: Says a message on the Living Room and Family Room Echos at a louder
+    volume, then puts their volume back.
+  fields:
+    message:
+      name: Message
+      required: true
+      selector:
+        text: {}
+  mode: queued
+  sequence:
+  - action: scene.create
+    alias: Snapshot Echo volumes
+    data:
+      scene_id: ethan_chore_echo_snapshot
+      snapshot_entities:
+      - media_player.drake_s_echo
+      - media_player.family_room_echo
+  - action: media_player.volume_set
+    alias: Raise volume so it carries through the house
+    continue_on_error: true
+    data:
+      volume_level: 0.55
+    target:
+      entity_id:
+      - media_player.drake_s_echo
+      - media_player.family_room_echo
+  - delay:
+      seconds: 2
+  - action: notify.alexa_media_drake_s_echo
+    continue_on_error: true
+    data:
+      message: '{{ message }}'
+  - action: notify.alexa_media_family_room_echo
+    continue_on_error: true
+    data:
+      message: '{{ message }}'
+  - alias: Let the announcement finish
+    delay:
+      seconds: 15
+  - action: scene.turn_on
+    alias: Restore Echo volumes
+    continue_on_error: true
+    target:
+      entity_id: scene.ethan_chore_echo_snapshot
+lighting_toggle_room_manual:
+  alias: Lighting - Toggle a room Manual/Auto
+  description: Dashboard tap for a room. Auto -> Manual uses the room's own manual
+    switch, which clears itself after the room is empty 20 min. Manual -> Auto clears
+    both the room blocker and the manual switch. Added Dec 7.
+  fields:
+    room:
+      name: Room
+      required: true
+      selector:
+        select:
+          options:
+          - master_bedroom
+          - master_bathroom
+          - ethan_s_room
+          - office_room
+          - kitchen
+          - main_area
+  icon: mdi:hand-back-right
+  mode: queued
+  sequence:
+  - variables:
+      cfg: '{% set m = {''master_bedroom'': {''blocker'': ''input_boolean.lighting_automation_blocker_master_bedroom'',
+        ''manual'': ''input_boolean.lighting_manual_override_master_bedroom'', ''extra'':
+        []}, ''master_bathroom'': {''blocker'': ''input_boolean.lighting_automation_blocker_master_bathroom'',
+        ''manual'': ''input_boolean.lighting_manual_override_master_bathroom'', ''extra'':
+        []}, ''ethan_s_room'': {''blocker'': ''input_boolean.lighting_automation_blocker_ethan_s_room'',
+        ''manual'': ''input_boolean.lighting_manual_override_ethan_s_room'', ''extra'':
+        []}, ''office_room'': {''blocker'': ''input_boolean.lighting_automation_blocker_office_room'',
+        ''manual'': ''input_boolean.lighting_manual_override_office_room'', ''extra'':
+        []}, ''kitchen'': {''blocker'': ''input_boolean.lighting_automation_blocker_kitchen'',
+        ''manual'': ''input_boolean.lighting_manual_override_kitchen'', ''extra'':
+        []}, ''main_area'': {''blocker'': ''input_boolean.lighting_automation_blocker_main_area'',
+        ''manual'': ''input_boolean.lighting_automation_blocker_main_area'', ''extra'':
+        [''input_boolean.lighting_manual_override_kitchen'']}} %}{{ m[room] }}'
+  - variables:
+      is_blocked: '{{ states(cfg.blocker) != ''off'' or ([cfg.manual] + cfg.extra)
+        | select(''is_state'', ''on'') | list | count > 0 }}'
+  - action: script.lighting_set_zone_mode
+    data:
+      blockers: '{{ ([cfg.blocker, cfg.manual] + cfg.extra) | unique | list if is_blocked
+        else [cfg.manual] }}'
+      mode: '{{ ''auto'' if is_blocked else ''manual'' }}'

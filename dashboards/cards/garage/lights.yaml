@@ -1,0 +1,26 @@
+# The garage's ceiling lights, the light on the opener, and Abby's switch (she goes out
+# through the garage). Used by the #garage pop-up and the Garage page; the lighting mode
+# card sits above these on both.
+type: vertical-stack
+cards:
+  - type: custom:decluttering-card
+    template: bubble_light
+    variables:
+      - entity: light.garage_wall_switch
+      - name: Garage lights
+      - icon: mdi:light-switch
+  - type: custom:bubble-card
+    card_type: button
+    button_type: switch
+    entity: light.ratgdov2_925f17_light
+    name: Opener light
+    icon: mdi:lightbulb
+    show_state: true
+  - type: custom:bubble-card
+    card_type: button
+    button_type: switch
+    entity: input_boolean.dog_outside
+    name: Abby is outside
+    icon: mdi:dog-side
+    show_state: false
+    show_last_changed: true

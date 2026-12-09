@@ -27,16 +27,21 @@ page_tab:
       - border-bottom: >-
           [[[ return variables.current ? '2px solid var(--teal-color)'
                 : '1px solid var(--divider-color)' ]]]
-      - padding: 10px 8px
+      - padding: 10px 4px
       - height: 48px
+      - min-width: 0
     grid:
       - grid-template-areas: '"i n dot"'
-      - grid-template-columns: min-content min-content min-content
-      - justify-content: center
-      - column-gap: 8px
+      # Fixed icon column, a label that shrinks (ellipsis) instead of overflowing, and
+      # 'safe center': with plain centring, a row wider than a narrow tab spilled past
+      # both edges, clipping the icon to a dot and cutting the label off.
+      - grid-template-columns: 22px minmax(0, max-content) min-content
+      - justify-content: safe center
+      - column-gap: 6px
       - align-items: center
     img_cell:
       - width: 22px
+      - min-width: 22px
       - height: 22px
     icon:
       - width: 22px
@@ -46,5 +51,9 @@ page_tab:
       - font-size: 15px
       - font-weight: 500
       - white-space: nowrap
+      - overflow: hidden
+      - text-overflow: ellipsis
+      - min-width: 0
+      - justify-self: start
       - color: >-
           [[[ return variables.current ? 'var(--primary-text-color)' : 'var(--secondary-text-color)' ]]]

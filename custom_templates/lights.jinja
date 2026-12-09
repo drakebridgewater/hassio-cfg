@@ -10,10 +10,11 @@
     then template entities.
     ===================================================================== -#}
 
-{#- Not room lights: groups, sensor status LEDs, voice/echo LED rings, tablet
-    screens, the tag reader and the air/holiday sensors' RGB rings. -#}
+{#- Not room lights: groups (holiday_lights is the Holiday Lights group helper),
+    sensor status LEDs, voice/echo LED rings, tablet screens, the tag reader and the
+    air/holiday sensors' RGB rings. -#}
 {%- macro light_skip() -%}
-group|status_led|led_ring|_screen|atom_echo|info_light|tagreader|apollo_h_2|apollo_air_1
+group|holiday_lights|status_led|led_ring|_screen|atom_echo|info_light|tagreader|apollo_h_2|apollo_air_1
 {%- endmacro -%}
 
 {#- The #lights pop-up's cards, as a Python literal for auto-entities: a Bubble

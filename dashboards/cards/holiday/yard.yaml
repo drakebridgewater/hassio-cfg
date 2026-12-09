@@ -1,0 +1,8 @@
+# QuinLED Dig-Octa in the yard (WLED, device "Yard Lights"). Presets are the ones saved
+# on the controller (10.0.1.0). Used by the #holiday pop-up and the Outdoors page.
+type: custom:decluttering-card
+template: tile_wled
+variables:
+  - device: outdoors_dig_octa_32_8l
+  - name: Yard
+  - icon: mdi:pine-tree-variant-outline

@@ -29,11 +29,19 @@ variables:
         tap_action:
           action: open-popup
         popup: !include rooms-popup.yaml
-      - url: /lovelace-main/misc
-        icon: mdi:dots-grid
-        label: Misc
-      - url: /lovelace-main/help
-        icon: mdi:help-circle-outline
-        label: Help
+      # Misc, Help and (for Drake) Maintenance share one button to keep the bar short.
+      # The badge counts what needs attention on Maintenance (sensor.maintenance_issues,
+      # packages/maintenance.yaml); only Drake sees it.
+      - icon: mdi:dots-horizontal-circle-outline
+        label: More
+        tap_action:
+          action: open-popup
+        badge:
+          show: >-
+            [[[ return user?.id === "9edc32828f114914baabce7b9ae21eb3"
+                && Number(states["sensor.maintenance_issues"]?.state) > 0 ]]]
+          count: '[[[ return states["sensor.maintenance_issues"]?.state ]]]'
+          color: var(--warning-color)
+        popup: !include more-popup.yaml
       # Kitchen tablet only (tablet-route.yaml).
       - !include tablet-route.yaml

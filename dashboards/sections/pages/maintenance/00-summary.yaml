@@ -1,0 +1,38 @@
+# Maintenance header: how many sections need attention (sensor.maintenance_issues,
+# packages/maintenance.yaml) and "Show everything", which opens the view with every
+# section (98-maintenance-all.yaml). While nothing needs you, says so.
+type: vertical-stack
+cards:
+  - type: custom:bubble-card
+    card_type: separator
+    name: Needs attention
+    icon: mdi:wrench-clock-outline
+    sub_button:
+      main:
+        - entity: sensor.maintenance_issues
+          icon: mdi:alert-circle-outline
+          show_state: true
+          show_background: false
+          visibility:
+            - condition: numeric_state
+              entity: sensor.maintenance_issues
+              above: 0
+        - name: Show everything
+          icon: mdi:eye-outline
+          show_name: true
+          tap_action:
+            action: navigate
+            navigation_path: /lovelace-main/maintenance-all
+      bottom: []
+  - type: custom:bubble-card
+    card_type: button
+    button_type: name
+    name: Nothing needs your attention
+    icon: mdi:check-circle-outline
+    button_action:
+      tap_action:
+        action: none
+    visibility:
+      - condition: numeric_state
+        entity: sensor.maintenance_issues
+        below: 1

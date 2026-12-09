@@ -1,0 +1,31 @@
+# Echo tab, Quick play: plays the picked playlist on the picked Echo through Spotify
+# (script.music_play_picked with the Echo dropdown). Stops any Music Assistant
+# player that is playing from Spotify first (packages/music.yaml).
+type: custom:button-card
+template: action_tile
+entity: script.music_play_picked
+name: Play
+icon: mdi:play
+label: >-
+  [[[ const echo = states['input_select.music_echo_room'].state;
+      const where = echo.charAt(0).toLowerCase() + echo.slice(1);
+      return `${states['input_select.music_playlist'].state} on ${where} · via Spotify` ]]]
+triggers_update:
+  - input_select.music_playlist
+  - input_select.music_echo_room
+tap_action:
+  action: perform-action
+  perform_action: script.music_play_picked
+  data:
+    room_entity: input_select.music_echo_room
+styles:
+  card:
+    - min-height: 56px
+    - height: 100%
+  label:
+    - white-space: nowrap
+    - overflow: hidden
+    - text-overflow: ellipsis
+grid_options:
+  columns: 12
+  rows: 1

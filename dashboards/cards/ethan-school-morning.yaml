@@ -1,0 +1,135 @@
+# School mornings: music on every Echo, then Bluey on the kitchen display
+# (packages/ethan_school_morning.yaml). The same card is on the Ethan page and the
+# Scheduling page. The switch turns the whole thing on or off; each time moves in
+# 5-minute steps (script.add_minutes_to_input_datetime) or is set by tapping it; the
+# playlist is one of the Music page's. Music now / Bluey now / Stop try each part
+# straight away, school day or not.
+type: vertical-stack
+cards:
+  - type: custom:bubble-card
+    card_type: separator
+    name: School mornings
+    icon: mdi:school-outline
+  - type: custom:bubble-card
+    card_type: button
+    button_type: state
+    entity: input_boolean.ethan_school_morning
+    name: Music, then Bluey
+    show_state: true
+    tap_action:
+      action: toggle
+    sub_button:
+      main:
+        - name: Music now
+          icon: mdi:music
+          show_name: true
+          tap_action:
+            action: perform-action
+            perform_action: script.ethan_school_morning_music
+        - name: Bluey now
+          icon: mdi:dog-side
+          show_name: true
+          tap_action:
+            action: perform-action
+            perform_action: script.ethan_school_morning_bluey
+        - name: Stop
+          icon: mdi:stop
+          show_name: true
+          tap_action:
+            action: perform-action
+            perform_action: script.ethan_school_morning_stop
+      bottom: []
+  - type: custom:bubble-card
+    card_type: button
+    button_type: state
+    entity: input_datetime.ethan_school_morning_music
+    name: Music starts
+    sub_button:
+      main:
+        - entity: input_datetime.ethan_school_morning_music
+          name: '-5'
+          show_name: true
+          icon: mdi:clock-minus-outline
+          tap_action:
+            action: perform-action
+            perform_action: script.add_minutes_to_input_datetime
+            target: {}
+            data:
+              entity_id: input_datetime.ethan_school_morning_music
+              minutes: -5
+        - entity: input_datetime.ethan_school_morning_music
+          name: '+5'
+          show_name: true
+          icon: mdi:clock-plus-outline
+          tap_action:
+            action: perform-action
+            perform_action: script.add_minutes_to_input_datetime
+            target: {}
+            data:
+              entity_id: input_datetime.ethan_school_morning_music
+              minutes: 5
+      bottom: []
+  - type: custom:bubble-card
+    card_type: button
+    button_type: state
+    entity: input_datetime.ethan_school_morning_bluey
+    name: Bluey starts, music stops
+    sub_button:
+      main:
+        - entity: input_datetime.ethan_school_morning_bluey
+          name: '-5'
+          show_name: true
+          icon: mdi:clock-minus-outline
+          tap_action:
+            action: perform-action
+            perform_action: script.add_minutes_to_input_datetime
+            target: {}
+            data:
+              entity_id: input_datetime.ethan_school_morning_bluey
+              minutes: -5
+        - entity: input_datetime.ethan_school_morning_bluey
+          name: '+5'
+          show_name: true
+          icon: mdi:clock-plus-outline
+          tap_action:
+            action: perform-action
+            perform_action: script.add_minutes_to_input_datetime
+            target: {}
+            data:
+              entity_id: input_datetime.ethan_school_morning_bluey
+              minutes: 5
+      bottom: []
+  - type: custom:bubble-card
+    card_type: button
+    button_type: state
+    entity: input_datetime.ethan_school_morning_end
+    name: Bluey ends
+    sub_button:
+      main:
+        - entity: input_datetime.ethan_school_morning_end
+          name: '-5'
+          show_name: true
+          icon: mdi:clock-minus-outline
+          tap_action:
+            action: perform-action
+            perform_action: script.add_minutes_to_input_datetime
+            target: {}
+            data:
+              entity_id: input_datetime.ethan_school_morning_end
+              minutes: -5
+        - entity: input_datetime.ethan_school_morning_end
+          name: '+5'
+          show_name: true
+          icon: mdi:clock-plus-outline
+          tap_action:
+            action: perform-action
+            perform_action: script.add_minutes_to_input_datetime
+            target: {}
+            data:
+              entity_id: input_datetime.ethan_school_morning_end
+              minutes: 5
+      bottom: []
+  - type: custom:bubble-card
+    card_type: select
+    entity: input_select.ethan_school_morning_playlist
+    name: Playlist

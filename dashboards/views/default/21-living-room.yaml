@@ -32,6 +32,14 @@ sections:
     cards:
       - type: custom:bubble-card
         card_type: separator
+        name: Light strip
+        icon: phu:light-strip
+      - !include ../../cards/holiday/living-room.yaml
+
+  - type: grid
+    cards:
+      - type: custom:bubble-card
+        card_type: separator
         name: Entertainment Center
       - !include ../../cards/scenes/entertainment.yaml
       

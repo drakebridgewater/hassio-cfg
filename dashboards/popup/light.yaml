@@ -4,6 +4,8 @@
 # The card list comes from custom_templates/lights.jinja (lights_popup).
 type: custom:bubble-card
 card_type: pop-up
+# Bubble Card 3.4.3 on HA 2026.11 draws its dark backdrop over the pop-up on phones.
+hide_backdrop: true
 hash: '#lights'
 button_type: name
 name: Lights

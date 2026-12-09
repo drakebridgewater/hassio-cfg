@@ -6,6 +6,9 @@ back_path: /lovelace-main/home
 type: sections
 max_columns: 4
 header: !include ../../header/alert-ticker.yaml
+# The garage as a room, from the same cards as the #garage pop-up (cards/garage/).
+# Every section spans two columns, so a tablet shows two side by side (door and room,
+# then camera and fridges) and a phone stacks them in this order.
 sections:
   # Lighting mode first (cards/lighting-mode/), in the wall switch LED colours.
   - type: grid
@@ -13,7 +16,35 @@ sections:
     cards:
       - !include ../../cards/lighting-mode/garage.yaml
   - type: grid
-    cards: !include_dir_list ../../sections/pages/garage
+    column_span: 1
+    cards:
+      - type: custom:bubble-card
+        card_type: separator
+        name: Garage door
+        icon: mdi:garage-variant
+      - !include ../../cards/garage/door-status.yaml
+      - !include ../../cards/garage/door-controls.yaml
+  - type: grid
+    column_span: 1
+    cards:
+      - type: custom:bubble-card
+        card_type: separator
+        name: In the garage
+        icon: mdi:home-outline
+      - !include ../../cards/garage/room-tiles.yaml
+      - !include ../../cards/garage/lights.yaml
+  - type: grid
+    column_span: 1
+    cards:
+      - type: custom:bubble-card
+        card_type: separator
+        name: Camera
+        icon: mdi:cctv
+      - !include ../../cards/garage/camera.yaml
+  - type: grid
+    column_span: 1
+    cards:
+      - !include ../../cards/refrigeration.yaml
   - type: grid
     cards:
       - !include ../../frame/footer.yaml

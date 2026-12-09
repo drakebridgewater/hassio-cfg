@@ -1,0 +1,473 @@
+# Ethan's morning, one screen for the tablet, for a five-year-old: no headings,
+# pictures first, few and simple words. The weather and what to wear, today's
+# sight word (tap to hear it), school and his events, today's school lunch as
+# pictures, and his morning chores as big buttons.
+# In HA's own look. One layout-card that fills the screen between the header and
+# the navbar without scrolling; put it on a panel view (dashboards/lovelace-ethan.yaml).
+# The height leaves out the navbar's bottom spacer (navbar-card auto_padding, 100px
+# from 768px wide) and the 8px vertical-stack gap above the navbar card.
+#
+#   landscape              portrait           phone
+#   weather lunch word     word    today      word
+#   weather lunch today    weather chores     weather
+#   weather lunch chores   lunch ------       lunch
+#                                             today
+#                                             chores
+# Chores are a checklist of wide rows, so they sit in a column, never a strip.
+#
+# Weather, lunch and today are cards that fill their grid cell (card_mod *fill).
+# Needs the what_to_wear decluttering template, so the dashboard must load
+# decluttering-templates/.
+# Data:
+#   word     sensor.ethan_word_of_the_day (packages/sight_words.yaml); tapping it says
+#            the word on this tablet with HA Cloud's voice (the browser's own speech
+#            if that fails)
+#   lunch    sensor.ethan_lunch_today (packages/school_lunch.yaml, from Nutrislice)
+#   school   sensor.ethan_school_today (packages/work_school.yaml)
+#   wear     decluttering-templates/what_to_wear.yaml, look: plain (packages/what_to_wear.yaml)
+#   chores   ChoreOps; tapping a chore claims it (it turns green with a check),
+#            holding opens its details
+type: custom:layout-card
+layout_type: custom:grid-layout
+layout:
+  # Type scale for the whole page; every card uses these and nothing else (the
+  # sight word is the one exception, sized to fit). Custom properties inherit
+  # through the cards' shadow roots.
+  --kid-text-xl: 36px   # temperatures
+  --kid-text-l: 24px    # what he reads: chores, school, the main dish, what to wear
+  --kid-text-m: 18px    # everything secondary: labels, alternates, sides, calendar
+  box-sizing: border-box
+  height: calc(100dvh - var(--header-height, 56px) - 108px)
+  min-height: 600px
+  padding: 12px
+  grid-gap: 12px
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr)
+  grid-template-rows: auto minmax(0, 1fr) auto
+  grid-template-areas: |
+    "weather lunch word"
+    "weather lunch today"
+    "weather lunch chores"
+  # The first query that matches wins.
+  mediaquery:
+    "(max-width: 700px)":
+      height: auto
+      min-height: 0
+      grid-template-columns: minmax(0, 1fr)
+      grid-template-rows: auto
+      grid-template-areas: |
+        "word"
+        "weather"
+        "lunch"
+        "today"
+        "chores"
+    "(orientation: portrait)":
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr)
+      grid-template-rows: auto auto minmax(0, 1fr)
+      grid-template-areas: |
+        "word    today"
+        "weather chores"
+        "lunch   lunch"
+cards:
+  # Today's sight word, big and lowercase as written in the list. Tap the word to
+  # hear it; the arrow (a nested card, so its tap doesn't also speak) moves on to
+  # the next word (input_number.ethan_sight_word_skip, packages/sight_words.yaml).
+  - type: custom:button-card
+    entity: sensor.ethan_word_of_the_day
+    view_layout:
+      grid-area: word
+    show_icon: false
+    show_name: false
+    show_state: true
+    tap_action:
+      action: javascript
+      javascript: |
+        [[[
+          const word = entity?.state;
+          if (!word || ['unknown', 'unavailable'].includes(word)) return;
+          const speak = () => {
+            if (!window.speechSynthesis) return;
+            speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(word);
+            u.rate = 0.8;
+            speechSynthesis.speak(u);
+          };
+          hass.callApi('POST', 'tts_get_url', { engine_id: 'tts.home_assistant_cloud', message: word })
+            .then((r) => new Audio(r.path || r.url).play())
+            .catch(speak);
+        ]]]
+    hold_action:
+      action: more-info
+    custom_fields:
+      hear: '<ha-icon icon="mdi:volume-high" style="--mdc-icon-size: 32px; width: 32px; height: 32px; display: block;"></ha-icon>'
+      next:
+        card:
+          type: custom:button-card
+          icon: mdi:arrow-right-bold-circle
+          show_name: false
+          tap_action:
+            action: perform-action
+            perform_action: input_number.increment
+            target:
+              entity_id: input_number.ethan_sight_word_skip
+          styles:
+            card:
+              - padding: 4px
+              - background: none
+              - box-shadow: none
+              - border: none
+            icon:
+              - width: 56px
+              - color: var(--primary-color)
+    # One line: speaker, the word, the next arrow. The word is never cut off: no
+    # ellipsis, its column grows to fit it, and the font shrinks for longer words
+    # (about 100cqi / letters, at most 18cqi) so it fits beside the two buttons.
+    styles:
+      card:
+        - padding: 8px 12px
+        - container-type: inline-size
+      grid:
+        - grid-template-areas: '"hear s next"'
+        - grid-template-columns: auto 1fr auto
+        - column-gap: 8px
+        - align-items: center
+      state:
+        - font-size: >-
+            [[[ const n = Math.max(3, String(entity?.state ?? '').length);
+                return `clamp(32px, min(18cqi, ${(100 / n).toFixed(1)}cqi), 96px)`; ]]]
+        - overflow: visible
+        - text-overflow: clip
+        - white-space: nowrap
+        - font-weight: 500
+        - line-height: 1.1
+        - color: var(--primary-text-color)
+      custom_fields:
+        hear:
+          - width: 32px
+          - color: var(--secondary-text-color)
+        next:
+          - width: 64px
+
+  # Weather for the moments he cares about, as big pictures: now, recess (noon),
+  # after school and tomorrow (the day's high). After school covers the hours from
+  # when school ends (sensor.ethan_school_today, 2 PM) to 6 PM, when the CARE
+  # program closes, since he may be outside any time then: the worst weather in
+  # those hours, the coldest temperature, and rain if any hour is likely wet. On
+  # days off it's "afternoon", 1 to 5 PM. A slot that has passed drops out. An
+  # umbrella shows when rain is 40% or more likely. Then the outfit.
+  # Reads sensor.hourly_weather_forecast and sensor.daily_weather_forecast
+  # (packages/what_to_wear.yaml, configs/templates.yaml).
+  - type: custom:stack-in-card
+    view_layout:
+      grid-area: weather
+    card_mod: &fill
+      style: |
+        :host { display: block; height: 100%; }
+        ha-card { height: 100%; overflow: auto; }
+    cards:
+      - type: custom:button-card
+        entity: weather.pirateweather
+        show_name: false
+        show_icon: false
+        show_state: false
+        triggers_update:
+          - sensor.hourly_weather_forecast
+          - sensor.daily_weather_forecast
+          - sensor.ethan_school_today
+          - sensor.time
+        tap_action:
+          action: more-info
+        styles:
+          card:
+            - padding: 16px 16px 0
+          grid:
+            - grid-template-areas: '"slots"'
+            - grid-template-columns: 1fr
+        custom_fields:
+          slots: |
+            [[[
+              const attrs = (id) => states[id]?.attributes || {};
+              const hourly = attrs('sensor.hourly_weather_forecast').forecast || [];
+              const daily = attrs('sensor.daily_weather_forecast').forecast || [];
+              const school = states['sensor.ethan_school_today'];
+              const now = new Date();
+              const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+              const atHour = (h) => hourly.find((f) => { const d = new Date(f.datetime); return sameDay(d, now) && d.getHours() === h; });
+              const looks = {
+                'sunny': ['mdi:weather-sunny', 'var(--amber-color, #ffc107)'],
+                'partlycloudy': ['mdi:weather-partly-cloudy', 'var(--amber-color, #ffc107)'],
+                'clear-night': ['mdi:weather-night', 'var(--yellow-color, #ffeb3b)'],
+                'cloudy': ['mdi:weather-cloudy', 'var(--grey-color, #9e9e9e)'],
+                'fog': ['mdi:weather-fog', 'var(--grey-color, #9e9e9e)'],
+                'rainy': ['mdi:weather-rainy', 'var(--blue-color, #2196f3)'],
+                'pouring': ['mdi:weather-pouring', 'var(--blue-color, #2196f3)'],
+                'snowy': ['mdi:weather-snowy', 'var(--light-blue-color, #03a9f4)'],
+                'snowy-rainy': ['mdi:weather-snowy-rainy', 'var(--light-blue-color, #03a9f4)'],
+                'hail': ['mdi:weather-hail', 'var(--light-blue-color, #03a9f4)'],
+                'lightning': ['mdi:weather-lightning', 'var(--yellow-color, #ffeb3b)'],
+                'lightning-rainy': ['mdi:weather-lightning-rainy', 'var(--yellow-color, #ffeb3b)'],
+                'windy': ['mdi:weather-windy', 'var(--teal-color, #009688)'],
+                'windy-variant': ['mdi:weather-windy-variant', 'var(--teal-color, #009688)'],
+              };
+              const slot = (label, cond, temp, rain) => {
+                const [icon, color] = looks[cond] || ['mdi:weather-cloudy', 'var(--grey-color, #9e9e9e)'];
+                const t = Number.isFinite(Number(temp)) && temp !== null ? `${Math.round(temp)}°` : '';
+                const wet = Number(rain) >= 40 ? '<ha-icon class="umbrella" icon="mdi:umbrella"></ha-icon>' : '';
+                return `<div class="slot"><div class="label">${label}</div>`
+                  + `<ha-icon class="sky" icon="${icon}" style="color:${color}"></ha-icon>`
+                  + `<div class="temp">${t}${wet}</div></div>`;
+              };
+              const out = [slot('now', entity?.state, entity?.attributes?.temperature, hourly[0]?.precipitation_probability)];
+              if (now.getHours() <= 12) {
+                const f = atHour(12);
+                if (f) out.push(slot('recess', f.condition, f.temperature, f.precipitation_probability));
+              }
+              // After school: every forecast hour from the end of school until CARE
+              // closes (6 PM); the worst weather, the coldest temperature, the
+              // highest chance of rain.
+              const atSchool = school?.state === 'school';
+              const from = atSchool && String(school.attributes?.end || '').includes('T') ? new Date(school.attributes.end).getHours() : 13;
+              const until = atSchool ? 18 : 17;
+              const worst = ['clear-night', 'sunny', 'partlycloudy', 'cloudy', 'fog', 'windy', 'windy-variant', 'rainy', 'pouring',
+                'snowy', 'snowy-rainy', 'hail', 'lightning', 'lightning-rainy'];
+              const span = hourly.filter((f) => { const d = new Date(f.datetime); return sameDay(d, now) && d.getHours() >= from && d.getHours() < until && d.getTime() + 3600000 > now.getTime(); });
+              if (span.length) {
+                const cond = span.map((f) => f.condition).reduce((a, c) => (worst.indexOf(c) > worst.indexOf(a) ? c : a));
+                const temp = Math.min(...span.map((f) => Number(f.temperature)));
+                const rain = Math.max(...span.map((f) => Number(f.precipitation_probability) || 0));
+                out.push(slot(atSchool ? 'after school' : 'afternoon', cond, temp, rain));
+              }
+              const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+              const t = daily.find((f) => sameDay(new Date(f.datetime), tomorrow));
+              if (t) out.push(slot('tomorrow', t.condition, t.temperature, t.precipitation_probability));
+              return `<div class="slots">${out.join('')}</div>`;
+            ]]]
+        extra_styles: |
+          .slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+          .slot {
+            background: var(--secondary-background-color);
+            border-radius: var(--ha-card-border-radius, 12px);
+            padding: 10px 8px 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+          }
+          .label { font-size: var(--kid-text-m); color: var(--secondary-text-color); }
+          .sky { --mdc-icon-size: 72px; }
+          .temp {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: var(--kid-text-xl);
+            font-weight: 500;
+            line-height: 1;
+            color: var(--primary-text-color);
+          }
+          .umbrella { --mdc-icon-size: 30px; color: var(--blue-color, #2196f3); }
+      - type: custom:decluttering-card
+        template: what_to_wear
+        variables:
+          - tap: more-info
+          - look: plain
+
+  # Lunch as pictures, for a five-year-old: one tile per dish (packages/school_lunch.yaml
+  # groups the foods), the main dish big, the alternates smaller under "Or". A tile
+  # shows the dish's photos side by side (up to 3 for the main, 2 for an alternate),
+  # its name, and its sides under it; a dish with no photos shows a fork and knife.
+  - type: custom:stack-in-card
+    view_layout:
+      grid-area: lunch
+    card_mod: *fill
+    cards:
+      - type: custom:button-card
+        entity: sensor.ethan_lunch_today
+        show_name: false
+        show_icon: false
+        show_state: false
+        tap_action:
+          action: none
+        hold_action:
+          action: more-info
+        styles:
+          card:
+            - padding: 16px
+            - container-type: inline-size
+          grid:
+            - grid-template-areas: '"menu"'
+            - grid-template-columns: 1fr
+        custom_fields:
+          menu: |
+            [[[
+              const a = entity?.attributes || {};
+              const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+              const tile = (dish, maxPics) => {
+                const name = String(dish?.name ?? '');
+                const images = (dish?.images || []).slice(0, maxPics);
+                const pics = images.length
+                  ? images.map((src) => `<img src="${esc(src)}" alt="" loading="lazy">`).join('')
+                  : `<ha-icon icon="mdi:silverware-fork-knife"></ha-icon>`;
+                const sides = dish?.sides || [];
+                const extra = sides.length
+                  ? `<span>${name.includes(' with ') ? 'and' : 'with'} ${esc(sides.join(' and '))}</span>` : '';
+                return `<figure><div class="pic">${pics}</div><figcaption><b>${esc(name)}</b>${extra}</figcaption></figure>`;
+              };
+              const mains = a.mains || [];
+              const alternates = a.alternates || [];
+              if (!mains.length && !alternates.length) return `<div class="none">No school lunch today</div>`;
+              let out = '';
+              if (mains.length) {
+                const cols = Math.min(mains.length, 3);
+                out += `<div class="mains${cols === 1 ? ' wide' : ''}" style="--cols:${cols}">${mains.map((d) => tile(d, 3)).join('')}</div>`;
+              }
+              if (alternates.length) {
+                if (mains.length) out += `<div class="or">Or</div>`;
+                const cols = alternates.length <= 4 ? alternates.length : 3;
+                out += `<div class="alternates" style="--cols:${cols}">${alternates.map((d) => tile(d, 2)).join('')}</div>`;
+              }
+              return out;
+            ]]]
+        extra_styles: |
+          #menu { text-align: left; }
+          .mains, .alternates { display: grid; gap: 12px; }
+          .mains, .alternates { grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); }
+          figure { margin: 0; min-width: 0; }
+          .pic {
+            aspect-ratio: 4 / 3;
+            border-radius: var(--ha-card-border-radius, 12px);
+            background: var(--secondary-background-color);
+            overflow: hidden;
+            display: flex;
+            gap: 2px;
+            align-items: center;
+            justify-content: center;
+          }
+          .mains.wide .pic { aspect-ratio: 16 / 9; }
+          .pic img { flex: 1 1 0; min-width: 0; height: 100%; object-fit: cover; display: block; }
+          .pic ha-icon { --mdc-icon-size: 40%; color: var(--secondary-text-color); }
+          figcaption { margin-top: 6px; line-height: 1.2; }
+          figcaption b, figcaption span { display: block; overflow: hidden; }
+          /* button-card keeps text on one line; dish names wrap (up to 2 lines). */
+          figcaption b {
+            white-space: normal;
+            font-weight: 500;
+            color: var(--primary-text-color);
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+          }
+          figcaption span { margin-top: 2px; color: var(--secondary-text-color); white-space: nowrap; text-overflow: ellipsis; }
+          .mains figcaption b { font-size: var(--kid-text-l); }
+          .mains figcaption span { font-size: var(--kid-text-m); }
+          .alternates figcaption b { font-size: var(--kid-text-m); font-weight: 400; }
+          .alternates figcaption span { font-size: var(--kid-text-m); }
+          .or {
+            font-size: var(--kid-text-m);
+            color: var(--secondary-text-color);
+            margin: 16px 0 8px;
+          }
+          .none { font-size: var(--kid-text-l); color: var(--secondary-text-color); padding: 8px 0; }
+
+  # School (a big school or home picture and one line), then his events today; the
+  # daily school event is left out of the calendar, the school line covers it.
+  - type: custom:stack-in-card
+    view_layout:
+      grid-area: today
+    card_mod: *fill
+    cards:
+      - type: custom:button-card
+        entity: sensor.ethan_school_today
+        icon: "[[[ return entity?.state === 'school' ? 'mdi:school' : 'mdi:home-heart' ]]]"
+        name: "[[[ return entity?.attributes?.summary || '' ]]]"
+        show_state: false
+        layout: icon_name
+        tap_action:
+          action: none
+        hold_action:
+          action: more-info
+        styles:
+          card:
+            - padding: 16px
+          grid:
+            - grid-template-columns: 64px 1fr
+            - column-gap: 16px
+          icon:
+            - width: 56px
+            - color: var(--primary-color)
+          name:
+            - justify-self: start
+            - text-align: left
+            - white-space: normal
+            - font-size: var(--kid-text-l)
+            - line-height: 1.2
+      - type: custom:calendar-card-pro
+        entities:
+          - entity: calendar.ethans_calendar
+            blocklist: elementary school
+        days_to_show: 1
+        hide_when_empty: true
+        show_location: false
+        time_24h: false
+        event_font_size: var(--kid-text-m)
+        time_font_size: var(--kid-text-m)
+        weekday_font_size: var(--kid-text-m)
+        day_font_size: var(--kid-text-l)
+        month_font_size: var(--kid-text-m)
+
+  # Morning chores as a checklist: one wide row each, a big picture then the words,
+  # in the order he does them. Tap: claim it (green, with a check).
+  - type: grid
+    view_layout:
+      grid-area: chores
+    columns: 1
+    square: false
+    cards:
+      - type: custom:button-card
+        entity: sensor.ethan_choreops_chore_status_get_dressed
+        name: Get dressed
+        variables:
+          claim: button.ethan_choreops_claim_chore_get_dressed
+        <<: &chore
+          show_state: false
+          layout: icon_name
+          icon: >-
+            [[[ return ['claimed', 'approved', 'completed', 'approved_in_part', 'completed_in_part'].includes(entity?.state)
+                  ? 'mdi:check-circle' : (entity?.attributes?.icon || 'mdi:star') ]]]
+          tap_action:
+            action: javascript
+            javascript: |
+              [[[ hass.callService('button', 'press', { entity_id: variables.claim }); ]]]
+          hold_action:
+            action: more-info
+          styles:
+            card:
+              - padding: 12px 16px
+              - min-height: 88px
+              - background: >-
+                  [[[ return ['claimed', 'approved', 'completed', 'approved_in_part', 'completed_in_part'].includes(entity?.state)
+                        ? 'rgba(var(--rgb-success-color, 67, 160, 71), 0.2)' : 'var(--ha-card-background, var(--card-background-color))' ]]]
+            grid:
+              - grid-template-columns: 64px 1fr
+              - column-gap: 16px
+            icon:
+              - width: 56px
+              - color: >-
+                  [[[ return ['claimed', 'approved', 'completed', 'approved_in_part', 'completed_in_part'].includes(entity?.state)
+                        ? 'var(--success-color, #43a047)' : 'var(--primary-text-color)' ]]]
+            name:
+              - justify-self: start
+              - text-align: left
+              - font-size: var(--kid-text-l)
+              - line-height: 1.2
+              - white-space: normal
+      - type: custom:button-card
+        entity: sensor.ethan_choreops_chore_status_brush_teeth
+        name: Brush teeth
+        variables:
+          claim: button.ethan_choreops_claim_chore_brush_teeth
+        <<: *chore
+      - type: custom:button-card
+        entity: sensor.ethan_choreops_chore_status_morning_clean_up_toys
+        name: Clean up toys
+        variables:
+          claim: button.ethan_choreops_claim_chore_morning_clean_up_toys
+        <<: *chore

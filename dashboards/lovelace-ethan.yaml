@@ -1,0 +1,19 @@
+# Ethan's dashboard. Each card is its own file under cards/ so it can also go on
+# lovelace-main or the tablet. It has its own navbar (navigation/ethan.yaml),
+# not lovelace-main's frame.
+button_card_templates: !include_dir_merge_named button-card-templates/active/
+decluttering_templates: !include_dir_merge_named decluttering-templates/
+
+title: Ethan
+views:
+  - title: Morning
+    path: morning
+    icon: mdi:weather-sunset-up
+    # A panel view, so the morning card fills the tablet screen; the navbar
+    # (navigation/ethan.yaml) floats along the bottom and renders nothing in place.
+    type: panel
+    cards:
+      - type: vertical-stack
+        cards:
+          - !include cards/ethan-morning.yaml
+          - !include navigation/ethan.yaml

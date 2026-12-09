@@ -18,11 +18,15 @@
 #   forecast   sensor with a daily `forecast` attribute (default sensor.daily_weather_forecast)
 #   weather    weather entity for units and the more-info (default weather.pirateweather)
 #   tap        '#hash', 'none' or 'more-info' (default more-info)
+#   look       'glass' (default): the white glass pill for the sky hero; 'plain': no
+#              pill, theme text colours and a bigger kid, for use inside an ordinary
+#              card (dashboards/cards/ethan-morning.yaml)
 what_to_wear:
   default:
     - forecast: sensor.daily_weather_forecast
     - weather: weather.pirateweather
     - tap: more-info
+    - look: glass
   card:
     type: custom:button-card
     entity: '[[forecast]]'
@@ -30,6 +34,7 @@ what_to_wear:
       forecast: '[[forecast]]'
       weather: '[[weather]]'
       tap: '[[tap]]'
+      look: '[[look]]'
     # sensor.wear_day updates every 5 minutes, so the outfit follows the day.
     triggers_update:
       - '[[weather]]'
@@ -198,7 +203,7 @@ what_to_wear:
               : tap.startsWith('#')
                 ? ` onpointerup="event.stopPropagation(); history.pushState(null, '', location.pathname + '${tap}'); window.dispatchEvent(new CustomEvent('location-changed'))"`
                 : ` onpointerup="event.stopPropagation(); this.dispatchEvent(new CustomEvent('hass-more-info', { bubbles: true, composed: true, detail: { entityId: '${variables.weather}' } }))"`;
-            return `<button type="button" class="wear${tap === 'none' ? ' still' : ''}"${onTap}>${svg}`
+            return `<button type="button" class="wear${tap === 'none' ? ' still' : ''}${variables.look === 'plain' ? ' plain' : ''}"${onTap}>${svg}`
               + `<span class="wear-text"><small>What to wear</small><b>${title}</b><span>${details}</span></span></button>`;
         ]]]
     extra_styles: |
@@ -218,3 +223,16 @@ what_to_wear:
       .wear-text small { font-size: 0.85rem; opacity: 0.85; }
       .wear-text b { font-weight: 500; font-size: clamp(1.1rem, 1.7cqi, 1.45rem); line-height: 1.25; }
       .wear-text span { font-size: clamp(0.9rem, 1.2cqi, 1.05rem); opacity: 0.9; }
+      /* look: plain. Fixed sizes: the card it sits in sets no size container, and
+         making the button one collapses it (its width can't come from its content). */
+      .wear.plain {
+        padding: 8px 16px 16px; gap: 20px; border-radius: 0;
+        background: none; border: none; backdrop-filter: none; color: var(--primary-text-color);
+      }
+      .wear.plain:active { background: none; }
+      .wear.plain:focus-visible { outline-color: var(--primary-color); }
+      .wear.plain .kid { height: 170px; filter: none; }
+      /* Sizes follow the page's type scale when it sets one (ethan-morning.yaml). */
+      .wear.plain .wear-text small { font-size: var(--kid-text-m, 1rem); opacity: 1; color: var(--secondary-text-color); }
+      .wear.plain .wear-text b { font-size: var(--kid-text-l, 1.6rem); }
+      .wear.plain .wear-text span { font-size: var(--kid-text-m, 1.15rem); opacity: 1; color: var(--secondary-text-color); }

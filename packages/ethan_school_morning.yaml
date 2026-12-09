@@ -1,0 +1,222 @@
+# =============================================================================
+# Ethan's school mornings: music, then Bluey
+# =============================================================================
+# On school days (sensor.ethan_school_today is "school", packages/work_school.yaml):
+#   music time   the morning playlist starts on every Echo (Spotify Connect, through
+#                script.music_play_playlist in packages/music.yaml) at 10% volume,
+#                rising to 60% over the next 10 minutes
+#   Bluey time   the music stops and random Bluey episodes from Jellyfin play on the
+#                kitchen display (Nest Hub Max, media_player.kitchen_display), one
+#                after another
+#   end time     the display turns off
+# The three times, the on/off switch and the playlist are the helpers below, set from
+# the School mornings card (dashboards/cards/ethan-school-morning.yaml) on the Ethan
+# and Scheduling pages. The card's Music now / Bluey now / Stop buttons run the same
+# scripts the automations do.
+#
+# Episodes come from Jellyfin through script.kids_tv_play (packages/kids_tv.yaml):
+# random episodes of the Bluey series (Jellyfin item 17126bdfc042dbe0c291eb0acece4ef4),
+# skipping gelato:// request stubs, each cast as a Jellyfin HLS transcode
+# (/Videos/<id>/master.m3u8) at 720p, H.264 level 4.1, stereo AAC: the only form the
+# Nest Hub Max played in the 2026-11-15 tests. jellyha.play_on_chromecast is not used:
+# it direct-plays only H.264/AAC files (21 of the 154 episodes, most are E-AC3 or DTS)
+# and its 1080p level-4.2 HLS fails on the Nest Hub ("Failed to cast media");
+# Jellyfin's progressive MP4 remux stops after the first fragment (20 s). The URL needs
+# a Jellyfin token: secrets.yaml jellyfin_api_key (JellyHA's session token at first; a
+# dedicated key from Jellyfin's Dashboard > API Keys is better, since the session token
+# changes if JellyHA logs in again). It works only as a query parameter (ApiKey and
+# api_key); Jellyfin rejects it as an X-Emby-Token header.
+# =============================================================================
+
+ethan_school_morning:
+  input_boolean:
+    ethan_school_morning:
+      name: School morning music and Bluey
+      icon: mdi:school-outline
+
+  input_datetime:
+    ethan_school_morning_music:
+      name: Music starts
+      icon: mdi:music
+      has_date: false
+      has_time: true
+    ethan_school_morning_bluey:
+      name: Bluey starts, music stops
+      icon: mdi:dog-side
+      has_date: false
+      has_time: true
+    ethan_school_morning_end:
+      name: Bluey ends
+      icon: mdi:television-off
+      has_date: false
+      has_time: true
+
+  input_select:
+    ethan_school_morning_playlist:
+      name: Morning playlist
+      icon: mdi:playlist-music
+      # Names from script.music_play_playlist (packages/music.yaml).
+      options:
+        - Morning Wake Up
+        - Ethan's Playlist
+        - Disney Hits
+        - Toddler Songs that Don't Suck
+        - Nursery Rhymes
+
+  automation:
+    - id: ethan_school_morning_music
+      alias: Ethan's School Morning - Music
+      description: On school days, starts the morning playlist on every Echo at the music time.
+      mode: single
+      triggers:
+        - trigger: time
+          at: input_datetime.ethan_school_morning_music
+      conditions:
+        - condition: state
+          entity_id: input_boolean.ethan_school_morning
+          state: "on"
+        - condition: state
+          entity_id: sensor.ethan_school_today
+          state: school
+      actions:
+        - action: script.ethan_school_morning_music
+
+    - id: ethan_school_morning_bluey
+      alias: Ethan's School Morning - Bluey
+      description: On school days, stops the music and plays Bluey on the kitchen display until the end time.
+      mode: single
+      triggers:
+        - trigger: time
+          at: input_datetime.ethan_school_morning_bluey
+      conditions:
+        - condition: state
+          entity_id: input_boolean.ethan_school_morning
+          state: "on"
+        - condition: state
+          entity_id: sensor.ethan_school_today
+          state: school
+      actions:
+        - action: script.ethan_school_morning_bluey
+
+    - id: ethan_school_morning_end
+      alias: Ethan's School Morning - TV off
+      description: Backstop at the end time, if Bluey is still running, stops it and turns the kitchen display off.
+      mode: single
+      triggers:
+        - trigger: time
+          at: input_datetime.ethan_school_morning_end
+      conditions:
+        - condition: state
+          entity_id: script.ethan_bluey_marathon
+          state: "on"
+      actions:
+        - action: script.ethan_school_morning_stop
+
+  script:
+    # Starts the Echos at 10% and raises them 5% a minute to 60% (10 minutes). Volume
+    # goes through the Echos' Alexa Media Player entities: Spotify can't set the volume
+    # of the "All echo devices" group. The master bedroom Echo ("Garage echo" in
+    # Spotify) isn't in Alexa Media Player, so it keeps its own volume.
+    # An Echo drops out of the ramp when it stops playing or someone changes its volume
+    # (it's no longer at the level the ramp last set), so a manual change sticks.
+    ethan_school_morning_music:
+      alias: Ethan - School morning music
+      description: Plays the chosen morning playlist on every Echo, starting at 10% and rising to 60% over 10 minutes.
+      icon: mdi:music
+      mode: restart
+      variables:
+        echos:
+          - media_player.drake_s_echo
+          - media_player.family_room_echo
+        start_volume: 0.1
+        end_volume: 0.6
+        steps: 10
+      sequence:
+        - action: media_player.volume_set
+          target:
+            entity_id: "{{ echos }}"
+          data:
+            volume_level: "{{ start_volume }}"
+          continue_on_error: true
+        - action: script.music_play_playlist
+          data:
+            playlist: "{{ states('input_select.ethan_school_morning_playlist') }}"
+            room: Every Echo
+        - repeat:
+            for_each: "{{ range(1, steps + 1) | list }}"
+            sequence:
+              - delay: "00:01:00"
+              - variables:
+                  last: "{{ start_volume + (end_volume - start_volume) * (repeat.item - 1) / steps }}"
+                  level: "{{ (start_volume + (end_volume - start_volume) * repeat.item / steps) | round(2) }}"
+                  ramping: >-
+                    {% set ns = namespace(e=[]) %}
+                    {% for e in echos
+                       if states(e) in ['playing', 'paused']
+                       and ((state_attr(e, 'volume_level') or 0) - last) | abs < 0.03 %}
+                      {% set ns.e = ns.e + [e] %}
+                    {% endfor %}
+                    {{ ns.e }}
+              - if: "{{ ramping | count == 0 }}"
+                then:
+                  - stop: No Echo is still ramping
+              - action: media_player.volume_set
+                target:
+                  entity_id: "{{ ramping }}"
+                data:
+                  volume_level: "{{ level }}"
+                continue_on_error: true
+
+    ethan_school_morning_bluey:
+      alias: Ethan - School morning Bluey
+      description: Stops the Echo music and plays Bluey on the kitchen display until the end time.
+      icon: mdi:dog-side
+      mode: single
+      sequence:
+        # The Echos play through Spotify Connect, so pausing Spotify stops them all.
+        - action: media_player.media_pause
+          target:
+            entity_id: media_player.spotify_thedrake
+          continue_on_error: true
+        - action: script.ethan_bluey_marathon
+
+    ethan_school_morning_stop:
+      alias: Ethan - School morning stop
+      description: Stops Bluey and the kitchen display, and pauses the Echo music.
+      icon: mdi:stop-circle-outline
+      mode: single
+      sequence:
+        - action: script.turn_off
+          target:
+            entity_id: script.ethan_bluey_marathon
+        - action: media_player.turn_off
+          target:
+            entity_id: media_player.kitchen_display
+          continue_on_error: true
+        - action: media_player.media_pause
+          target:
+            entity_id: media_player.spotify_thedrake
+          continue_on_error: true
+
+    ethan_bluey_marathon:
+      alias: Ethan - Bluey on the kitchen display until a time
+      description: >-
+        Plays random Bluey episodes on the kitchen display, one after another, until
+        the stop time, then turns the display off (script.kids_tv_play does the work).
+      icon: mdi:dog-side
+      mode: restart
+      fields:
+        until:
+          name: Until
+          description: When to stop today (HH:MM:SS). Default is input_datetime.ethan_school_morning_end.
+          example: "07:14:00"
+          selector:
+            time:
+      sequence:
+        - action: script.kids_tv_play
+          data:
+            kind: show
+            item_id: 17126bdfc042dbe0c291eb0acece4ef4
+            name: Bluey
+            screen: Kitchen display
+            until: "{{ until if until is defined and until else states('input_datetime.ethan_school_morning_end') }}"

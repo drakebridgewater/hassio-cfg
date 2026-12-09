@@ -1,0 +1,40 @@
+# One of the big garage door's Open / Stop / Close buttons (cards/garage/door-controls.yaml).
+# A template rather than a YAML anchor, so each button's overrides aren't duplicate keys.
+# Cards set name, icon, tap_action and optionally:
+#   lit   true while the door is where (or heading where) this button sends it
+#   tone  a theme colour name: teal (default), orange, secondary-text
+garage_door_button:
+  entity: cover.garage_door
+  show_name: true
+  show_icon: true
+  show_state: false
+  triggers_update:
+    - binary_sensor.ratgdov2_925f17_obstruction
+  variables:
+    lit: false
+    tone: teal
+  hold_action:
+    action: more-info
+  styles:
+    card:
+      - '--tone': '[[[ return `var(--${variables.tone}-color)` ]]]'
+      - background: >-
+          [[[ return variables.lit ? 'color-mix(in srgb, var(--tone) 28%, transparent)'
+            : 'color-mix(in srgb, var(--primary-text-color) 7%, transparent)' ]]]
+      - border: none
+      - border-radius: 16px
+      - box-shadow: none
+      - min-height: 76px
+      - padding: 10px 4px
+    grid:
+      - grid-template-areas: '"i" "n"'
+      - row-gap: 4px
+    img_cell:
+      - height: 32px
+    icon:
+      - width: 28px
+      - color: var(--tone)
+    name:
+      - font-size: 15px
+      - font-weight: 500
+      - color: var(--primary-text-color)

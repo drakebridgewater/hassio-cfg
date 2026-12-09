@@ -6,6 +6,8 @@
 # and the cutoffs that decide each item (helpers from packages/what_to_wear.yaml).
 type: custom:bubble-card
 card_type: pop-up
+# Bubble Card 3.4.3 on HA 2026.11 draws its dark backdrop over the pop-up on phones.
+hide_backdrop: true
 hash: '#weather'
 button_type: name
 name: Weather

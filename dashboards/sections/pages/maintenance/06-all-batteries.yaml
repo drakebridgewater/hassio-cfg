@@ -1,0 +1,43 @@
+# Every battery-powered device Battery Notes tracks, lowest first; those not reporting
+# go last. Only on the "everything" view (98-maintenance-all.yaml). Devices that need
+# attention keep their chip from 05-batteries.yaml (Replace now, Replace soon, ...).
+type: custom:auto-entities
+card:
+  type: vertical-stack
+card_param: cards
+show_empty: false
+filter:
+  template: |-
+    {% set flagged = state_attr('sensor.maintenance_batteries', 'devices') or [] %}
+    {% set labels = {'now': 'Replace now', 'soon': 'Replace soon', 'charge': 'Charge',
+         'offline': 'Not reporting'} %}
+    {% set colors = {'now': 'var(--error-color)', 'soon': 'var(--warning-color)',
+         'charge': 'var(--info-color)', 'offline': 'var(--error-color)'} %}
+    {% set ns = namespace(rows=[]) %}
+    {% for id in integration_entities('battery_notes')
+         | select('search', '^sensor\\..*_battery_plus(_\\d+)?$') %}
+      {% set name = state_attr(id, 'device_name')
+           or (state_attr(id, 'friendly_name') or id) | replace(' Battery+', '') | trim %}
+      {% set ns.rows = ns.rows + [{'id': id, 'name': name,
+           'level': states(id) | float(999)}] %}
+    {% endfor %}
+    {% set ns2 = namespace(cards=[{'type': 'custom:bubble-card', 'card_type': 'separator',
+         'name': 'All batteries', 'icon': 'mdi:battery-outline',
+         'entity': 'sensor.maintenance_batteries',
+         'sub_button': {'main': [{'name': ns.rows | count ~ ' devices', 'show_name': true,
+           'show_icon': false, 'tap_action': {'action': 'none'}}], 'bottom': []}}]) %}
+    {% for r in ns.rows | sort(attribute='name') | sort(attribute='level') %}
+      {% set match = flagged | selectattr('entity_id', 'eq', r.id) | list %}
+      {% set f = match[0] if match else none %}
+      {% set card = {'type': 'custom:bubble-card', 'card_type': 'button', 'button_type': 'state',
+           'entity': r.id, 'name': r.name, 'show_state': true,
+           'show_attribute': r.level != 999, 'attribute': 'battery_type_and_quantity',
+           'show_last_changed': r.level == 999,
+           'sub_button': {'main': [{'name': labels[f.status], 'show_name': true, 'show_icon': false,
+             'tap_action': {'action': 'none'}}] if f else [], 'bottom': []}} %}
+      {% if f %}
+        {% set card = dict(card, styles='.bubble-icon { color: ' ~ colors[f.status] ~ ' !important; }') %}
+      {% endif %}
+      {% set ns2.cards = ns2.cards + [card] %}
+    {% endfor %}
+    {{ ns2.cards }}

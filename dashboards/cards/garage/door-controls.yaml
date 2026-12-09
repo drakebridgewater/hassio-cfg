@@ -1,0 +1,86 @@
+# Move the big door: Open, Stop, Close (one tap each, no confirmation: opening the pop-up
+# or the Garage page is the deliberate step), a position slider, and while the door isn't
+# closed the open-door reminder switch (packages/garage_door.yaml).
+# Used by the #garage pop-up and the Garage page.
+type: vertical-stack
+cards:
+  # The button for where the door is (or is heading) is lit; Close turns orange while
+  # the sensors are blocked, since the opener will stop and go back up.
+  - type: grid
+    columns: 3
+    square: false
+    cards:
+      - type: custom:button-card
+        template: garage_door_button
+        name: Open
+        icon: mdi:arrow-up
+        variables:
+          lit: '[[[ return ["open", "opening"].includes(entity?.state) ]]]'
+        tap_action:
+          action: perform-action
+          perform_action: cover.open_cover
+          target:
+            entity_id: cover.garage_door
+      - type: custom:button-card
+        template: garage_door_button
+        name: Stop
+        icon: mdi:stop
+        variables:
+          tone: secondary-text
+        tap_action:
+          action: perform-action
+          perform_action: cover.stop_cover
+          target:
+            entity_id: cover.garage_door
+      - type: custom:button-card
+        template: garage_door_button
+        name: Close
+        icon: mdi:arrow-down
+        variables:
+          lit: '[[[ return ["closed", "closing"].includes(entity?.state) ]]]'
+          tone: >-
+            [[[ return hass.states['binary_sensor.ratgdov2_925f17_obstruction']?.state === 'on'
+                && entity?.state !== 'closed' ? 'orange' : 'teal' ]]]
+        tap_action:
+          action: perform-action
+          perform_action: cover.close_cover
+          target:
+            entity_id: cover.garage_door
+
+  # Part way: drag to set how far open the door is (the ratgdo times it from its
+  # opening and closing durations).
+  - type: custom:bubble-card
+    card_type: button
+    button_type: slider
+    entity: cover.garage_door
+    name: Position
+    icon: mdi:garage-open-variant
+    show_state: false
+    show_attribute: true
+    attribute: current_position
+    tap_action:
+      action: none
+    button_action:
+      tap_action:
+        action: more-info
+
+  # Only while the door isn't closed, or while reminders are off. It turns back on
+  # when the door closes.
+  - type: conditional
+    conditions:
+      - condition: or
+        conditions:
+          - condition: state
+            entity: cover.garage_door
+            state_not: closed
+          - condition: state
+            entity: input_boolean.garage_door_notify
+            state: 'off'
+    card:
+      type: custom:bubble-card
+      card_type: button
+      button_type: switch
+      entity: input_boolean.garage_door_notify
+      name: Remind me while it's open
+      icon: mdi:bell-ring-outline
+      show_state: false

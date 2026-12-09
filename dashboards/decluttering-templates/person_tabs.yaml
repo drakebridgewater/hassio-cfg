@@ -1,0 +1,64 @@
+# One person's tab row: Room, Chores, Automations and Schedules, each its own page,
+# underlined on the page you're on (the `page_tab` button-card template, as in
+# cards/climate-tabs.yaml). Goes first in the first full-width section of
+# views/default/20-ethan.yaml, 20a-ethan-automations.yaml and 20b-ethan-schedules.yaml:
+#   type: custom:decluttering-card
+#   template: person_tabs
+#   grid_options:
+#     columns: full      # here, not in the template: the section reads the outer card
+#   variables:
+#     - person: ethan
+#   person        the room page's path; the other pages are <person>-automations and
+#                 <person>-schedules on lovelace-main
+#   chores_path   where Chores goes (default /choreops/kid/<person>/chores, the ChoreOps
+#                 panel). Its tab is matched against <person>-chores, so it is
+#                 never underlined on the room page (/<person>).
+# A person with no own room page can't use this yet: Room always links to /<person>.
+person_tabs:
+  default:
+    - chores_path: ''
+  card:
+    type: grid
+    columns: 4
+    square: false
+    grid_options:
+      columns: full
+    cards:
+      - type: custom:button-card
+        template: page_tab
+        name: Room
+        icon: mdi:bed
+        variables:
+          path: '[[person]]'
+        tap_action:
+          action: navigate
+          navigation_path: /lovelace-main/[[person]]
+      - type: custom:button-card
+        template: page_tab
+        name: Chores
+        icon: mdi:checkbox-marked-circle-auto-outline
+        variables:
+          path: '[[person]]-chores'
+        tap_action:
+          action: navigate
+          # Defaults are substituted after the card's own variables, so a default
+          # can't contain [[person]]: an empty chores_path falls back here instead.
+          navigation_path: "[[[ return '[[chores_path]]' || '/choreops/kid/[[person]]/chores' ]]]"
+      - type: custom:button-card
+        template: page_tab
+        name: Automations
+        icon: mdi:robot-outline
+        variables:
+          path: '[[person]]-automations'
+        tap_action:
+          action: navigate
+          navigation_path: /lovelace-main/[[person]]-automations
+      - type: custom:button-card
+        template: page_tab
+        name: Schedules
+        icon: mdi:calendar-clock
+        variables:
+          path: '[[person]]-schedules'
+        tap_action:
+          action: navigate
+          navigation_path: /lovelace-main/[[person]]-schedules

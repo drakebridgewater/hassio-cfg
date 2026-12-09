@@ -1,0 +1,54 @@
+# Bluetooth twinkle lights on the master bathroom mirror (ideal_led, through the BT
+# proxies, so taps can take a second). Ten built-in effects, a colour and an effect speed.
+# Used by the #holiday pop-up and the Master Bedroom page.
+type: custom:bubble-card
+card_type: button
+button_type: slider
+light_slider_type: brightness
+rows: 1.6
+entity: light.master_bathroom_mirror_twinkle_lights
+name: Mirror twinkle lights
+icon: mdi:mirror-variant
+show_name: true
+show_state: true
+show_attribute: true
+attribute: effect
+tap_action:
+  action: more-info
+hold_action:
+  action: more-info
+sub_button:
+  main:
+    - icon: mdi:power
+      tap_action:
+        action: toggle
+  bottom:
+    - name: Look
+      buttons_layout: inline
+      group:
+        - entity: light.master_bathroom_mirror_twinkle_lights
+          name: Effect
+          icon: mdi:auto-fix
+          sub_button_type: select
+          select_attribute: effect_list
+          show_attribute: true
+          attribute: effect
+          show_arrow: false
+          hide_when_parent_unavailable: true
+        - entity: light.master_bathroom_mirror_twinkle_lights
+          name: Color
+          icon: mdi:palette
+          sub_button_type: slider
+          light_slider_type: hue
+          always_visible: true
+          show_background: false
+          use_accent_color: true
+          hide_when_parent_unavailable: true
+        - entity: number.master_bathroom_mirror_twinkle_lights_isp_b2b02a_effect_speed
+          name: Speed
+          icon: mdi:speedometer
+          sub_button_type: slider
+          always_visible: true
+          show_background: false
+          use_accent_color: true
+          hide_when_parent_unavailable: true

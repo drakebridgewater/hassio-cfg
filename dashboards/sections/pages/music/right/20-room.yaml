@@ -1,4 +1,5 @@
 # Quick play: the room dropdown (input_select.music_room, packages/music.yaml).
+# Music Assistant players only; the Echo tab has its own Echo dropdown.
 type: tile
 entity: input_select.music_room
 name: Room

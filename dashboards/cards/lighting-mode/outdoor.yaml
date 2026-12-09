@@ -9,7 +9,7 @@ variables:
   blockers:
     - input_boolean.lighting_automation_blocker_outdoor
   automations:
-    - automation.holiday_away_lighting
-  auto_text: The holiday lights follow their schedule.
-  manual_text: Automations leave the outside lights alone.
+    - automation.outdoor_holiday_lights_schedule_sync
+  auto_text: Roof and yard follow the holiday schedule (6–7:30 AM, sunset to 10 PM).
+  manual_text: The schedule leaves the roof and yard alone.
   note: Hold the config button on the porch or either deck switch to change it.

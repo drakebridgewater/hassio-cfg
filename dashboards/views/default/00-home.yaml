@@ -84,12 +84,6 @@ sections:
               - !include ../../sections/spaces-cards/30-crawl-space.yaml
               - !include ../../sections/spaces-cards/60-holiday.yaml
 
-
-  # Media and batteries (tablet and up, set on the cards)
-  - type: grid
-    cards:
-      - !include ../../cards/60-media_cards.yaml
-
   # Pop-ups, ambient glow and the navbar (render nothing in place)
   - type: grid
     cards:

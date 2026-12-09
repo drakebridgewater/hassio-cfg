@@ -195,12 +195,10 @@
     delay_off: "00:05:00"
     state: >
       {{ is_state('binary_sensor.frontdoor_package_occupancy', 'on')
-         or is_state('binary_sensor.porch_package_occupancy', 'on')
          or is_state('binary_sensor.frontdeck_package_occupancy', 'on') }}
     attributes:
       where: >
         {{ 'front door' if is_state('binary_sensor.frontdoor_package_occupancy', 'on')
-           else 'porch' if is_state('binary_sensor.porch_package_occupancy', 'on')
            else 'deck' if is_state('binary_sensor.frontdeck_package_occupancy', 'on')
            else this.attributes.get('where', 'front door') }}
 
@@ -338,81 +336,52 @@
         {% set before_alarm = t_alarm + t_start - 60 * 10 %}
         {{ before_alarm | timestamp_custom("%H:%M", true) }}
 
-    # Quarantine hours outside sensors
-    - name: "Hours Outside Per Day Shawna"
-      state: >
-        {% set value = state_attr("sensor.quarantine_meter_shawna", "value") %}
-        {% if value != None %}
-          {% set nargs = 1 + (value | length) - (value.replace(' ', '') | length) %}
-          {% if nargs < 2 %}{% set value = "0h " ~ value %}{% endif %}
-          {% if nargs < 3 %}{% set value = "0d " ~ value %}{% endif %}
-
-          {% set d, h, m = value.split() %}
-          {% set d, h, m = d[:-1] | int, h[:-1] | int, m[:-1] | int %}
-          {% set hours_outside = ((14 - d) * 86400 - h * 3600 - m * 60) / 3600 %}
-          {{ (hours_outside / 14) | round(1) }}
-        {% endif %}
-
-    - name: "Hours Outside Per Day Drake"
-      state: >
-        {% set value = state_attr("sensor.quarantine_meter_drake", "value") %}
-        {% if value != None %}
-          {% set nargs = 1 + (value | length) - (value.replace(' ', '') | length) %}
-          {% if nargs < 2 %}{% set value = "0h " ~ value %}{% endif %}
-          {% if nargs < 3 %}{% set value = "0d " ~ value %}{% endif %}
-
-          {% set d, h, m = value.split() %}
-          {% set d, h, m = d[:-1] | int, h[:-1] | int, m[:-1] | int %}
-          {% set hours_outside = ((14 - d) * 86400 - h * 3600 - m * 60) / 3600 %}
-          {{ (hours_outside / 14) | round(1) }}
-        {% endif %}
-
-    # Days until next birthday
-    - name: "Days Until Next Birthday"
-      state: >
-        {% set birthdays = [
-          ('2026-01-04', 'Ethan'),
-          ('2026-02-07', 'Drake'),
-          ('2026-10-13', 'Shawna')
-        ] %}
-        {% set today = now().date() %}
-        {% set next_birthday = namespace(date=None, name='', days=999) %}
-        {% for date_str, name in birthdays %}
-          {% set bday = strptime(date_str, '%Y-%m-%d').date() %}
-          {% set days = (bday - today).days %}
-          {% if days < 0 %}
-            {% set bday = bday.replace(year=bday.year + 1) %}
-            {% set days = (bday - today).days %}
-          {% endif %}
-          {% if days < next_birthday.days %}
-            {% set next_birthday.days = days %}
-            {% set next_birthday.name = name %}
-          {% endif %}
-        {% endfor %}
-        {{ next_birthday.days }}
-      attributes:
-        whose: >
-          {% set birthdays = [
-            ('2026-01-04', 'Ethan'),
-            ('2026-02-07', 'Drake'),
-            ('2026-10-13', 'Shawna')
-          ] %}
-          {% set today = now().date() %}
-          {% set next_birthday = namespace(name='') %}
-          {% set min_days = 999 %}
-          {% for date_str, name in birthdays %}
-            {% set bday = strptime(date_str, '%Y-%m-%d').date() %}
-            {% set days = (bday - today).days %}
-            {% if days < 0 %}
-              {% set bday = bday.replace(year=bday.year + 1) %}
-              {% set days = (bday - today).days %}
-            {% endif %}
-            {% if days < min_days %}
-              {% set min_days = days %}
-              {% set next_birthday.name = name %}
-            {% endif %}
-          {% endfor %}
-          {{ next_birthday.name }}
+    # # Days until next birthday
+    # - name: "Days Until Next Birthday"
+    #   state: >
+    #     {% set birthdays = [
+    #       ('2026-01-04', 'Ethan'),
+    #       ('2026-02-07', 'Drake'),
+    #       ('2026-10-13', 'Shawna')
+    #     ] %}
+    #     {% set today = now().date() %}
+    #     {% set next_birthday = namespace(date=None, name='', days=999) %}
+    #     {% for date_str, name in birthdays %}
+    #       {% set bday = strptime(date_str, '%Y-%m-%d').date() %}
+    #       {% set days = (bday - today).days %}
+    #       {% if days < 0 %}
+    #         {% set bday = bday.replace(year=bday.year + 1) %}
+    #         {% set days = (bday - today).days %}
+    #       {% endif %}
+    #       {% if days < next_birthday.days %}
+    #         {% set next_birthday.days = days %}
+    #         {% set next_birthday.name = name %}
+    #       {% endif %}
+    #     {% endfor %}
+    #     {{ next_birthday.days }}
+    #   attributes:
+    #     whose: >
+    #       {% set birthdays = [
+    #         ('2026-01-04', 'Ethan'),
+    #         ('2026-02-07', 'Drake'),
+    #         ('2026-10-13', 'Shawna')
+    #       ] %}
+    #       {% set today = now().date() %}
+    #       {% set next_birthday = namespace(name='') %}
+    #       {% set min_days = 999 %}
+    #       {% for date_str, name in birthdays %}
+    #         {% set bday = strptime(date_str, '%Y-%m-%d').date() %}
+    #         {% set days = (bday - today).days %}
+    #         {% if days < 0 %}
+    #           {% set bday = bday.replace(year=bday.year + 1) %}
+    #           {% set days = (bday - today).days %}
+    #         {% endif %}
+    #         {% if days < min_days %}
+    #           {% set min_days = days %}
+    #           {% set next_birthday.name = name %}
+    #         {% endif %}
+    #       {% endfor %}
+    #       {{ next_birthday.name }}
 
 
 # Disabled: the YeeSite bar controller is a Docker container that only runs sometimes.
