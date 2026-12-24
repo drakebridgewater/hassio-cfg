@@ -14,7 +14,7 @@ blueprint:
     issues\n\U0001F3AC custom action\n\U0001F92B calm & \U0001F4AA reliable\n\n**Ensure
     that you have installed the uptime integration:**\n[![Open your Home Assistant
     instance and show an integration.](https://my.home-assistant.io/badges/integration.svg)](https://my.home-assistant.io/redirect/integration/?domain=uptime)\n\n**Version**:
-    5.5.10\n**Help & FAQ**: [Advanced Heating Control](https://community.home-assistant.io/t/advanced-heating-control/469873)\n**Documentation:**
+    5.5.11\n**Help & FAQ**: [Advanced Heating Control](https://community.home-assistant.io/t/advanced-heating-control/469873)\n**Documentation:**
     [panhans.github.io/HomeAssistant/](https://panhans.github.io/HomeAssistant/)\n\n[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/Q5Q3QEH52)
     <a href=\"https://www.paypal.com/donate/?hosted_button_id=ZQ333L4BA3YLU\">\n  <img
     src='https://raw.githubusercontent.com/andreostrovsky/donate-with-paypal/refs/heads/master/blue.svg'\n
@@ -41,7 +41,6 @@ blueprint:
               - domain:
                 - climate
               multiple: true
-              reorder: false
         input_temperature_sensor:
           name: "\U0001F321️ Room Temperature Sensor"
           description: "`calibration` `aggressive mode` `optional`\n\nFor some features
@@ -61,7 +60,6 @@ blueprint:
                 device_class:
                 - temperature
               multiple: false
-              reorder: false
     comfort_temperature_section:
       name: Comfort Mode Settings
       icon: mdi:weather-sunny
@@ -133,7 +131,6 @@ blueprint:
                 device_class:
                 - temperature
               multiple: false
-              reorder: false
         input_temperature_comfort:
           name: ☀️ Comfort Temperature
           description: '`comfort temperature` `optional`
@@ -161,7 +158,6 @@ blueprint:
                 device_class:
                 - temperature
               multiple: false
-              reorder: false
         input_hvac_mode_comfort:
           name: "\U0001F39B️ Operation / HVAC Mode"
           description: '`comfort temperature` `hvac`
@@ -183,9 +179,6 @@ blueprint:
               - cool
               - auto
               - heat_cool
-              multiple: false
-              custom_value: false
-              sort: false
     eco_temperature_section:
       name: Eco Mode Settings
       icon: mdi:leaf
@@ -244,7 +237,6 @@ blueprint:
                 device_class:
                 - temperature
               multiple: false
-              reorder: false
         input_temperature_eco:
           name: "\U0001F343 Eco Temperature"
           description: '`eco temperature` `optional`
@@ -272,7 +264,6 @@ blueprint:
                 device_class:
                 - temperature
               multiple: false
-              reorder: false
         input_hvac_mode_eco:
           name: "\U0001F39B️ Operation / HVAC Mode"
           description: '`eco temperature` `hvac`
@@ -295,9 +286,6 @@ blueprint:
               - auto
               - heat_cool
               - 'off'
-              multiple: false
-              custom_value: false
-              sort: false
     scheduling_section:
       name: Scheduling
       icon: mdi:clock-outline
@@ -334,7 +322,6 @@ blueprint:
               - domain:
                 - schedule
               multiple: true
-              reorder: false
         input_scheduler_selector:
           name: "☝\U0001F3FB Schedule Selector"
           description: "`schedule` `optional`\n\nDefine an entity to choose from your
@@ -368,7 +355,6 @@ blueprint:
                 - input_number
                 - input_select
               multiple: false
-              reorder: false
     person_section:
       name: Persons & Devices
       icon: mdi:account-multiple
@@ -406,7 +392,6 @@ blueprint:
                 - person
                 - device_tracker
               multiple: true
-              reorder: false
         input_people_entering_home_duration:
           name: "\U0001F3E0 Enter Home Duration"
           description: '`person`
@@ -421,7 +406,6 @@ blueprint:
             seconds: 2
           selector:
             duration:
-              enable_second: true
         input_people_leaving_home_duration:
           name: "\U0001F4A8 Leaving Home Duration"
           description: '`person`
@@ -437,7 +421,6 @@ blueprint:
             seconds: 2
           selector:
             duration:
-              enable_second: true
         input_mode_guest:
           name: "\U0001F91D Guest Mode"
           description: "`person` `optional`\n\n\nIf an entity is specified here, it
@@ -457,7 +440,6 @@ blueprint:
                 - timer
                 - switch
               multiple: false
-              reorder: false
     proximity_section:
       name: Proximity / Geo Fencing
       icon: mdi:leak
@@ -489,7 +471,7 @@ blueprint:
           selector:
             device:
               filter:
-              - integration: proximity
+                integration: proximity
               multiple: false
         input_proximity_duration:
           name: ⏰ Proximity Duration
@@ -505,7 +487,6 @@ blueprint:
             seconds: 0
           selector:
             duration:
-              enable_second: true
         input_proximity_distance:
           name: ↔️ Proximity Distance
           description: '`proximity`
@@ -519,9 +500,9 @@ blueprint:
           default: 500
           selector:
             number:
-              min: 0.0
-              max: 999999999.0
-              step: 1.0
+              min: 0
+              max: 999999999
+              step: 1
               mode: box
     presence_section:
       name: Presence Detection
@@ -552,7 +533,6 @@ blueprint:
                 - input_boolean
                 - switch
               multiple: false
-              reorder: false
         input_scheduler_presence:
           name: ⏲️ Presence Sensor Scheduler
           description: '`presence detection` `optional`
@@ -569,7 +549,6 @@ blueprint:
               - domain:
                 - schedule
               multiple: false
-              reorder: false
         input_presence_reaction_on_time:
           name: ⏳ Presence Reaction On Time
           description: '`presence detection`
@@ -585,7 +564,6 @@ blueprint:
             seconds: 0
           selector:
             duration:
-              enable_second: true
         input_presence_reaction_off_time:
           name: ⌛ Presence Reaction Off Time
           description: '`presence detection`
@@ -601,7 +579,6 @@ blueprint:
             seconds: 0
           selector:
             duration:
-              enable_second: true
     adjustment_section:
       name: Adjustments & Overrides
       icon: mdi:sun-clock
@@ -634,7 +611,6 @@ blueprint:
             'Holidays'\n  comfort: \"24\"\n  eco: \"17\"\n```\n</details>\n"
           selector:
             object:
-              multiple: false
           default: '[]'
         input_sync_adjustments_with_entities:
           name: "\U0001F504️ Sync Adjustments with Entities"
@@ -646,7 +622,7 @@ blueprint:
 
             '
           selector:
-            boolean: {}
+            boolean:
           default: true
         input_force_max_temperature:
           name: "\U0001F975 Force Max Temperature"
@@ -670,7 +646,6 @@ blueprint:
                 - binary_sensor
                 - switch
               multiple: false
-              reorder: false
         input_force_eco_temperature:
           name: "\U0001F331 Force Eco Temperature"
           description: '`optional`
@@ -688,7 +663,6 @@ blueprint:
                 - binary_sensor
                 - switch
               multiple: false
-              reorder: false
         input_mode_party:
           name: "\U0001F388 Party mode"
           description: '`optional`
@@ -714,7 +688,6 @@ blueprint:
                 - timer
                 - switch
               multiple: true
-              reorder: false
         input_temperature_party:
           name: "\U0001F388 Party Temperature"
           description: '`party` `optional`
@@ -739,7 +712,6 @@ blueprint:
                 device_class:
                 - temperature
               multiple: false
-              reorder: false
         input_party_legacy_restore:
           name: "\U0001F504 Legacy Restore"
           description: '`party`
@@ -751,7 +723,7 @@ blueprint:
             '
           default: false
           selector:
-            boolean: {}
+            boolean:
     temperature_tweak_section:
       name: Temperature Tweaks
       icon: mdi:knob
@@ -767,7 +739,7 @@ blueprint:
             '
           default: false
           selector:
-            boolean: {}
+            boolean:
         input_fahrenheit:
           name: "\U0001F1EB Fahrenheit"
           description: '`optional` `temperature tweak`
@@ -778,7 +750,7 @@ blueprint:
             '
           default: false
           selector:
-            boolean: {}
+            boolean:
         input_reset_temperature:
           name: ↩️ Reset Temperature
           description: '`optional` `temperature tweak`
@@ -793,7 +765,7 @@ blueprint:
             '
           default: false
           selector:
-            boolean: {}
+            boolean:
         input_off_if_above_room_temperature:
           name: ↕️ Off If Above/Below Room Temperature
           description: '
@@ -805,7 +777,7 @@ blueprint:
             '
           default: false
           selector:
-            boolean: {}
+            boolean:
         input_off_if_nobody_home:
           name: "\U0001F3E0\U0001F6B6‍➡️ Off If Nobody Home"
           description: '
@@ -816,7 +788,7 @@ blueprint:
             '
           default: false
           selector:
-            boolean: {}
+            boolean:
         input_off_if_nobody_home_and_window_open_temp:
           name: "\U0001FA9F​\U0001F6B6‍➡️ Off If Nobody Home But Window Open Temperature
             Is Set"
@@ -828,7 +800,7 @@ blueprint:
             '
           default: false
           selector:
-            boolean: {}
+            boolean:
         input_ui_change:
           name: "\U0001F4F2 UI Temperature Change / Sync"
           description: "`optional` `temperature tweak` `experimental`\n\nEnable this
@@ -839,7 +811,7 @@ blueprint:
             to set entities for eco and comfort temperature for the moment.\n"
           default: false
           selector:
-            boolean: {}
+            boolean:
         input_physical_change:
           name: "\U0001F6DE Physical Temperature Change / Sync"
           description: "`optional` `temperature tweak` `experimental`\n\nEnable this
@@ -850,7 +822,7 @@ blueprint:
             for eco and comfort temperature for the moment.\n"
           default: false
           selector:
-            boolean: {}
+            boolean:
     away_section:
       name: Away Mode
       icon: mdi:walk
@@ -888,8 +860,8 @@ blueprint:
           default: 0
           selector:
             number:
-              min: 0.0
-              max: 10.0
+              min: 0
+              max: 10
               step: 0.5
               mode: slider
               unit_of_measurement: °C / °F
@@ -904,7 +876,7 @@ blueprint:
             '
           default: false
           selector:
-            boolean: {}
+            boolean:
         input_away_presence_mode:
           name: "\U0001F6B6 Presence Away Mode"
           description: '`presence` `away mode`
@@ -915,7 +887,7 @@ blueprint:
             '
           default: false
           selector:
-            boolean: {}
+            boolean:
         input_away_presence_ignor_people:
           name: "\U0001F6B6 Ignore People For Presence Away Mode"
           description: '`presence` `away mode`
@@ -928,7 +900,7 @@ blueprint:
             '
           default: false
           selector:
-            boolean: {}
+            boolean:
     window_section:
       name: Window & Door Detection
       icon: mdi:door
@@ -952,7 +924,6 @@ blueprint:
                 - binary_sensor
                 - sensor
               multiple: true
-              reorder: false
         input_windows_reaction_time_open:
           name: ⏳ Window & Door Reaction Time Open
           description: '`airing`
@@ -968,7 +939,6 @@ blueprint:
             seconds: 30
           selector:
             duration:
-              enable_second: true
         input_windows_reaction_time_close:
           name: ⌛ Window & Door Reaction Time Close
           description: '`airing`
@@ -984,7 +954,6 @@ blueprint:
             seconds: 30
           selector:
             duration:
-              enable_second: true
         input_window_open_temperature:
           name: "\U0001F321️ Window Open Temperature"
           description: '`airing`
@@ -997,9 +966,9 @@ blueprint:
           default: 0
           selector:
             number:
-              min: 0.0
-              max: 15.0
-              step: 1.0
+              min: 0
+              max: 15
+              step: 1
               mode: slider
               unit_of_measurement: °C / °F
         input_window_open_temperature_number:
@@ -1022,7 +991,6 @@ blueprint:
                 device_class:
                 - temperature
               multiple: false
-              reorder: false
         input_window_legacy_restore:
           name: "\U0001F3DA️ Legacy Restore"
           description: '`airing`
@@ -1034,7 +1002,7 @@ blueprint:
             '
           default: false
           selector:
-            boolean: {}
+            boolean:
     calibration_section:
       name: Calibration
       icon: mdi:compass
@@ -1053,7 +1021,7 @@ blueprint:
             '
           default: true
           selector:
-            boolean: {}
+            boolean:
         input_calibration_key_word:
           name: "\U0001F5DD️ Calibration Entity Key Word"
           description: "`calibration`\n\nKeyword for finding the calibration entity.
@@ -1071,8 +1039,6 @@ blueprint:
           default: calibration
           selector:
             text:
-              multiline: false
-              multiple: false
         input_calibration_timeout:
           name: ⏳ Calibration Timeout
           description: '`calibration`
@@ -1092,7 +1058,6 @@ blueprint:
             seconds: 0
           selector:
             duration:
-              enable_second: true
         input_calibration_delta:
           name: ↔️ Minimum Temperature Difference
           description: '`calibration`
@@ -1111,8 +1076,8 @@ blueprint:
           default: 0.5
           selector:
             number:
-              min: 0.0
-              max: 5.0
+              min: 0
+              max: 5
               step: 0.1
               mode: slider
               unit_of_measurement: °C / °F
@@ -1139,9 +1104,6 @@ blueprint:
                 value: '0.5'
               - label: Full Values
                 value: full
-              multiple: false
-              custom_value: false
-              sort: false
         input_calibration_generic:
           name: "\U0001F9ED Generic Calibration"
           description: '`generic` `calibration`
@@ -1156,7 +1118,7 @@ blueprint:
             '
           default: false
           selector:
-            boolean: {}
+            boolean:
         input_generic_calibration_offset:
           name: ↕️ Generic Calibration Offset
           description: '`generic` `calibration`
@@ -1177,9 +1139,9 @@ blueprint:
           default: 5
           selector:
             number:
-              min: 0.0
-              max: 20.0
-              step: 1.0
+              min: 0
+              max: 20
+              step: 1
               mode: slider
               unit_of_measurement: °C / °F
     aggressive_mode_section:
@@ -1213,8 +1175,8 @@ blueprint:
           default: 0
           selector:
             number:
-              min: 0.0
-              max: 5.0
+              min: 0
+              max: 5
               step: 0.1
               mode: slider
               unit_of_measurement: °C / °F
@@ -1233,8 +1195,8 @@ blueprint:
           default: 0
           selector:
             number:
-              min: 0.0
-              max: 5.0
+              min: 0
+              max: 5
               step: 0.5
               mode: slider
               unit_of_measurement: °C / °F
@@ -1255,7 +1217,7 @@ blueprint:
             '
           default: false
           selector:
-            boolean: {}
+            boolean:
     frostprotection_section:
       name: Frost Protection
       icon: mdi:snowflake
@@ -1306,7 +1268,6 @@ blueprint:
           selector:
             duration:
               enable_day: true
-              enable_second: true
     liming_protection_section:
       name: Liming Protection
       icon: mdi:pipe-valve
@@ -1326,7 +1287,7 @@ blueprint:
             '
           default: false
           selector:
-            boolean: {}
+            boolean:
         input_liming_protection_day:
           name: "\U0001F5D3️ Day"
           description: '`liming protection`
@@ -1366,7 +1327,7 @@ blueprint:
             '
           default: '12:00:00'
           selector:
-            time: {}
+            time:
         input_liming_protection_duration:
           name: "\U0001F556 Liming Protection Duration"
           description: '`liming protection`
@@ -1379,9 +1340,9 @@ blueprint:
           default: 1
           selector:
             number:
-              min: 1.0
-              max: 30.0
-              step: 1.0
+              min: 1
+              max: 30
+              step: 1
               mode: slider
               unit_of_measurement: min
         input_liming_in_winter:
@@ -1394,7 +1355,7 @@ blueprint:
             '
           default: false
           selector:
-            boolean: {}
+            boolean:
     toggle_section:
       name: On/Off Automation Options
       icon: mdi:light-switch
@@ -1417,7 +1378,6 @@ blueprint:
                 - binary_sensor
                 - switch
               multiple: false
-              reorder: false
         input_invert_winter_mode_value:
           name: "\U0001F504 Invert Winter Mode Value"
           description: "`activation`\n\nIf enabled the the value of the binary winter
@@ -1425,7 +1385,7 @@ blueprint:
             \ * on -> disables the automation\n"
           default: false
           selector:
-            boolean: {}
+            boolean:
         input_mode_outside_temperature:
           name: "\U0001F324️ Outside Temperature Sensor"
           description: "`activation` `optional`\n\nYou can control the switching on
@@ -1441,10 +1401,8 @@ blueprint:
                 - weather
               - domain:
                 - sensor
-                device_class:
-                - temperature
+                device_class: temperature
               multiple: false
-              reorder: false
         input_mode_outside_temperature_threshold:
           name: "\U0001F39A️ Outside Temperature Threshold"
           description: '`activation`
@@ -1460,8 +1418,8 @@ blueprint:
           default: 15
           selector:
             number:
-              min: 5.0
-              max: 68.0
+              min: 5
+              max: 68
               step: 0.5
               mode: box
               unit_of_measurement: °C / °F
@@ -1476,7 +1434,7 @@ blueprint:
             '
           default: false
           selector:
-            boolean: {}
+            boolean:
         input_temperature_off:
           name: "\U0001F331 Idle Temperature"
           description: '`idle temperature`
@@ -1510,7 +1468,7 @@ blueprint:
             '
           default: false
           selector:
-            boolean: {}
+            boolean:
         input_mode_room_temperature_threshold:
           name: "\U0001F39A️ Room Temperature Threshold"
           description: '`activation`
@@ -1522,8 +1480,8 @@ blueprint:
           default: 18
           selector:
             number:
-              min: 5.0
-              max: 68.0
+              min: 5
+              max: 68
               step: 0.5
               mode: box
               unit_of_measurement: °C / °F
@@ -1559,9 +1517,6 @@ blueprint:
                 value: optimistic
               - label: pessimistic
                 value: pessimistic
-              multiple: false
-              custom_value: false
-              sort: false
         input_fully_open_difference:
           name: ↔️ Positioning Temperature Difference
           description: '`valve positioning`
@@ -1595,7 +1550,7 @@ blueprint:
           selector:
             number:
               min: 0.5
-              max: 20.0
+              max: 20
               step: 0.5
               mode: box
               unit_of_measurement: °C / °F
@@ -1618,9 +1573,6 @@ blueprint:
                 value: '10'
               - label: 20%
                 value: '20'
-              multiple: false
-              custom_value: false
-              sort: false
         input_valve_positioning_max_opening:
           name: "\U0001F39A️ Max Opening Valve Position"
           description: '`valve positioning`
@@ -1634,9 +1586,9 @@ blueprint:
           default: 100
           selector:
             number:
-              min: 1.0
-              max: 100.0
-              step: 1.0
+              min: 1
+              max: 100
+              step: 1
               mode: slider
               unit_of_measurement: '%'
         input_valve_positioning_timeout:
@@ -1653,7 +1605,6 @@ blueprint:
             seconds: 0
           selector:
             duration:
-              enable_second: true
         input_valve_opening_keyword:
           name: "\U0001F5DD️ Positioning Entity Keyword"
           description: '`valve positioning`
@@ -1665,8 +1616,6 @@ blueprint:
           default: valve_opening_degree
           selector:
             text:
-              multiline: false
-              multiple: false
     tweak_section:
       name: Custom Settings
       icon: mdi:cog-box
@@ -1688,7 +1637,6 @@ blueprint:
             seconds: 2
           selector:
             duration:
-              enable_second: true
         input_startup_delay:
           name: ⏲ Startup Delay
           description: '`tweak`
@@ -1708,7 +1656,6 @@ blueprint:
             seconds: 0
           selector:
             duration:
-              enable_second: true
         input_custom_action:
           name: "\U0001F3AC Custom Action"
           description: '`optional`
@@ -1722,7 +1669,7 @@ blueprint:
             '
           default:
           selector:
-            action: {}
+            action:
         input_custom_condition:
           name: ☑️ Temperature Change Custom Condition
           description: '`optional`
@@ -1734,7 +1681,7 @@ blueprint:
             '
           default:
           selector:
-            condition: {}
+            condition:
         input_custom_condition_calibration:
           name: ☑️ Calibration Custom Condition
           description: '`optional`
@@ -1745,7 +1692,7 @@ blueprint:
             '
           default:
           selector:
-            condition: {}
+            condition:
         input_log_level:
           name: ✍️ Log Level
           description: ''
@@ -1758,9 +1705,6 @@ blueprint:
               - warning
               - error
               - debug
-              multiple: false
-              custom_value: false
-              sort: false
 trigger_variables:
   input_trvs: !input input_trvs
   input_temperature_sensor: !input input_temperature_sensor
@@ -1838,6 +1782,8 @@ trigger:
 - trigger: state
   entity_id: !input input_trvs
   attribute: temperature
+  not_to:
+  - null
   for:
     seconds: 5
   id: temperature_change_valve_target
@@ -2669,7 +2615,7 @@ variables:
     <= now()\n        )\n    %}\n\n      {% set opening_min = state_attr(open_valve_entity,'min')
     | int(0) %}\n      {% set opening_max = state_attr(open_valve_entity,'max') |
     int(100) %}\n\n      {% if opening_min < 0 %}\n        {% set opening_max = opening_max
-    + abs(opening_min) %}\n      {% endif %}\n\n      {% set opening_abs = opening_max
+    + opening_min | abs %}\n      {% endif %}\n\n      {% set opening_abs = opening_max
     %}\n      {% set difference = target_temp - current_temp %}\n      {% set step_size
     = input_valve_positioning_step_size | int %}\n\n      {% if input_fully_open_difference
     > 0 and not is_force_max_temperature %}\n\n        {% set opening_regular = (100
@@ -2715,26 +2661,27 @@ variables:
   rounding_mode: "{% if is_number(input_calibration_step_size) or input_calibration_step_size
     == 'full' %}\n  {{ 'manual' }}\n{% else %}\n  {{ 'auto' }}\n{% endif %}\n"
   calibration_tado: "{% set n = namespace(dict=[]) %}\n{% if is_native_calibration_trigger
-    %}\n  {% for valve in valves_tado %}\n\n    {% set offset_old = state_attr(valve,
-    'offset_celsius') | float(0) %}\n    {% set local_temperature = state_attr(valve,
-    'current_temperature') | float %}\n    {% set calibration_sensor_temperature =
-    value_temperature_sensor | float %}\n\n    {% set offset_new = (-(local_temperature
-    - calibration_sensor_temperature) + offset_old) %}\n\n    {% if is_aggressive_mode_calibration
-    %}\n      {% set temp_diff = state_attr(valve,'temperature') | float(target_temperature)
-    - calibration_sensor_temperature %}\n\n      {% if temp_diff * factor < input_aggressive_mode_range
-    * -1 %}\n        {% set offset_new = offset_new + input_aggressive_mode_offset
-    * factor %}\n      {% elif temp_diff * factor > input_aggressive_mode_range %}\n
-    \       {% set offset_new = offset_new - input_aggressive_mode_offset * factor
-    %}\n      {% endif %}\n    {% endif %}\n\n    {% set t_min = -10.9 %}\n    {%
-    set t_max = 10.9 %}\n\n    {% set offset_new = iif(offset_new > t_max, t_max,
-    offset_new) %}\n    {% set offset_new = iif(offset_new < t_min, t_min, offset_new)
-    %}\n\n    {% set offset_new = offset_new | round(1) %}\n\n    {% if (float(offset_old)
-    - float(offset_new)) | abs >= float(input_calibration_delta) %}\n      {% set
-    n.dict = n.dict + [(valve, [{'value': offset_new }])] %}\n    {% endif %}\n\n
-    \ {% endfor %}\n{% endif %}\n{{ dict.from_keys(n.dict) }}\n"
+    %}\n  {% for valve in valves_tado if state_attr(valve, 'current_temperature')
+    is number %}\n\n    {% set offset_old = state_attr(valve, 'offset_celsius') |
+    float(0) %}\n    {% set local_temperature = state_attr(valve, 'current_temperature')
+    | float %}\n    {% set calibration_sensor_temperature = value_temperature_sensor
+    | float %}\n\n    {% set offset_new = (-(local_temperature - calibration_sensor_temperature)
+    + offset_old) %}\n\n    {% if is_aggressive_mode_calibration %}\n      {% set
+    temp_diff = state_attr(valve,'temperature') | float(target_temperature) - calibration_sensor_temperature
+    %}\n\n      {% if temp_diff * factor < input_aggressive_mode_range * -1 %}\n        {%
+    set offset_new = offset_new + input_aggressive_mode_offset * factor %}\n      {%
+    elif temp_diff * factor > input_aggressive_mode_range %}\n        {% set offset_new
+    = offset_new - input_aggressive_mode_offset * factor %}\n      {% endif %}\n    {%
+    endif %}\n\n    {% set t_min = -10.9 %}\n    {% set t_max = 10.9 %}\n\n    {%
+    set offset_new = iif(offset_new > t_max, t_max, offset_new) %}\n    {% set offset_new
+    = iif(offset_new < t_min, t_min, offset_new) %}\n\n    {% set offset_new = offset_new
+    | round(1) %}\n\n    {% if (float(offset_old) - float(offset_new)) | abs >= float(input_calibration_delta)
+    %}\n      {% set n.dict = n.dict + [(valve, [{'value': offset_new }])] %}\n    {%
+    endif %}\n\n  {% endfor %}\n{% endif %}\n{{ dict.from_keys(n.dict) }}\n"
   calibration_changes: "{% set n = namespace(dict=[]) %}\n{% if is_native_calibration_trigger
-    and is_calibration_enabled %}\n  {% for valve in valves_calibration_common %}\n\n
-    \   {% set calibration_entity = device_entities(device_id(valve)) |\n                                expand
+    and is_calibration_enabled %}\n  {% for valve in valves_calibration_common if
+    state_attr(valve, 'current_temperature') is number %}\n\n    {% set calibration_entity
+    = device_entities(device_id(valve)) |\n                                expand
     | selectattr('domain','in','number') |\n                                selectattr('entity_id',
     'search', input_calibration_key_word) |\n                                map(attribute='entity_id')
     | list | first | default(none) %}\n\n    {% if calibration_entity is not none
@@ -2973,6 +2920,7 @@ actions:
                   ''options'') | default([], true) else ''remote_temperature'' }}'
           - delay: !input input_action_call_delay
         - action: number.set_value
+          continue_on_error: true
           data:
             value: '{{ float(calibration_value) }}'
           target:
@@ -3140,6 +3088,7 @@ actions:
               value_template: '{{ states(thermostat) | lower != mode | lower  }}'
             then:
             - action: climate.set_hvac_mode
+              continue_on_error: true
               data:
                 entity_id: '{{ thermostat }}'
                 hvac_mode: '{{ mode }}'
@@ -3152,6 +3101,7 @@ actions:
                 and mode != ''off'' }}'
             then:
             - action: climate.set_temperature
+              continue_on_error: true
               data:
                 entity_id: '{{ thermostat }}'
                 temperature: '{{ temp_target | float }}'

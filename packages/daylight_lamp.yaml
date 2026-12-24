@@ -1,0 +1,152 @@
+# =============================================================================
+# Entryway daylight lamp: its own schedule, with slow ramps
+# =============================================================================
+# On while all three hold: inside a window of schedule.daylight_lamp (a UI helper:
+# any number of windows per weekday), someone is home, and there was motion upstairs
+# in the last 20 minutes. The Shelly dimmer runs the ramps itself (one transition).
+# Only the first turn-on of the day ramps up; later ones take 3 seconds.
+#
+# Turned off by hand (or by arming the alarm), it stays off until the next noon or
+# midnight; turning it back on resumes the schedule. Turn the schedule automation off
+# to pause it.
+# Shown on the Entry page (dashboards/sections/rooms/entry/30-daylight-lamp.yaml), its
+# schedule also on the Scheduling page (dashboards/views/default/60-scheduling.yaml), and in
+# Shawna's section on Home while it is on and she is home (dashboards/cards/10-shawna.yaml).
+# =============================================================================
+
+daylight_lamp:
+  # No `initial:`, so edits survive a restart. HA refuses transitions over 6553 s (109 min).
+  input_number:
+    daylight_lamp_ramp_up:
+      name: Daylight lamp ramp up
+      icon: mdi:weather-sunset-up
+      min: 0
+      max: 90
+      step: 5
+      unit_of_measurement: min
+    daylight_lamp_ramp_down:
+      name: Daylight lamp ramp down
+      icon: mdi:weather-sunset-down
+      min: 0
+      max: 90
+      step: 5
+      unit_of_measurement: min
+
+  input_datetime:
+    daylight_lamp_last_ramp_up:
+      name: Daylight lamp last ramp up
+      icon: mdi:calendar-check
+      has_date: true
+
+  input_boolean:
+    daylight_lamp_dismissed:
+      name: Daylight lamp off until noon or midnight
+      icon: mdi:lightbulb-off-outline
+
+  template:
+    - binary_sensor:
+        # Room sensors only: camera motion would see the lamp's own light change.
+        - name: Upstairs motion last 20 minutes
+          unique_id: upstairs_motion_last_20_minutes
+          device_class: motion
+          state: >
+            {{ ['binary_sensor.hallway_motion',
+                'binary_sensor.entry_motion_sensor',
+                'binary_sensor.kitchen_motion_sensor_occupancy',
+                'binary_sensor.athom_presence_sensor_9bd3a3_occupancy',
+                'binary_sensor.living_room_presence_sensor_occupancy',
+                'binary_sensor.master_bedroom_motion_sensor_occupancy',
+                'binary_sensor.master_bathroom_motion_sensor_occupancy']
+               | select('is_state', 'on') | list | count > 0 }}
+          delay_off: "00:05:00"
+        - name: Daylight lamp wanted
+          unique_id: daylight_lamp_wanted
+          icon: mdi:sun-clock
+          state: >
+            {{ is_state('schedule.daylight_lamp', 'on')
+               and is_state('binary_sensor.home_occupied', 'on')
+               and is_state('binary_sensor.upstairs_motion_last_20_minutes', 'on')
+               and is_state('input_boolean.daylight_lamp_dismissed', 'off') }}
+
+  automation:
+    - id: daylight_lamp_schedule
+      alias: Lighting - Daylight lamp schedule
+      description: >-
+        Ramps the entryway daylight lamp up when it is wanted (window, home, motion
+        upstairs) and down when it no longer is. See packages/daylight_lamp.yaml.
+      mode: restart
+      triggers:
+        - trigger: state
+          entity_id: binary_sensor.daylight_lamp_wanted
+          to: "on"
+          id: up
+        - trigger: state
+          entity_id: binary_sensor.daylight_lamp_wanted
+          to: "off"
+          id: down
+      actions:
+        - if:
+            - condition: trigger
+              id: up
+          then:
+            - action: light.turn_on
+              target:
+                entity_id: light.entryway_daylight_lamp
+              data:
+                brightness_pct: 100
+                transition: >-
+                  {{ 3 if states('input_datetime.daylight_lamp_last_ramp_up') == now().date() | string
+                     else states('input_number.daylight_lamp_ramp_up') | float(0) * 60 }}
+            - action: input_datetime.set_datetime
+              target:
+                entity_id: input_datetime.daylight_lamp_last_ramp_up
+              data:
+                date: "{{ now().date() }}"
+          else:
+            - action: light.turn_off
+              target:
+                entity_id: light.entryway_daylight_lamp
+              data:
+                transition: "{{ states('input_number.daylight_lamp_ramp_down') | float(0) * 60 }}"
+
+    # The ramp down ends in "off" too, but by then the lamp is no longer wanted. The user
+    # check catches someone turning it off part way through a ramp down.
+    - id: daylight_lamp_dismiss
+      alias: Lighting - Daylight lamp turned off by hand
+      description: >-
+        Keeps the daylight lamp off until the next noon or midnight once someone turns
+        it off. Turning it back on clears that early.
+      mode: queued
+      triggers:
+        - trigger: state
+          entity_id: light.entryway_daylight_lamp
+          from: "on"
+          to: "off"
+          id: dismissed
+        - trigger: state
+          entity_id: light.entryway_daylight_lamp
+          from: "off"
+          to: "on"
+        - trigger: time
+          at: ["00:00:00", "12:00:00"]
+      actions:
+        - choose:
+            - conditions:
+                - condition: trigger
+                  id: dismissed
+                - >-
+                  {{ is_state('binary_sensor.daylight_lamp_wanted', 'on')
+                     or trigger.to_state.context.user_id is not none }}
+              sequence:
+                - action: input_boolean.turn_on
+                  target:
+                    entity_id: input_boolean.daylight_lamp_dismissed
+            - conditions:
+                - condition: not
+                  conditions:
+                    - condition: trigger
+                      id: dismissed
+              sequence:
+                - action: input_boolean.turn_off
+                  target:
+                    entity_id: input_boolean.daylight_lamp_dismissed

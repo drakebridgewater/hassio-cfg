@@ -4,7 +4,6 @@ subview: true
 back_path: /lovelace-main/home
 type: sections
 max_columns: 4
-header: !include ../../header/alert-ticker.yaml
 sections:
   - type: grid
     cards:
@@ -15,31 +14,7 @@ sections:
             heading_style: title
           - type: custom:bubble-card
             card_type: button
-            button_type: switch
-            sub_button:
-              main:
-                - entity: switch.all_grow_lights_group
-                  icon: mdi:power
-                  tap_action:
-                    action: toggle
-                  state_background: true
-              bottom: []
-            entity: switch.all_grow_lights_group
-            rows: 1
-            show_icon: true
-            scrolling_effect: true
-            show_state: true
-            force_icon: false
-            show_name: true
-            show_last_changed: false
-            show_last_updated: false
-            modules: []
-            temperature_colouring:
-              elements:
-                state_display: false
-          - type: custom:bubble-card
-            card_type: button
-            button_type: switch
+            button_type: state
             name: Left Greenhouse
             sub_button:
               bottom:
@@ -60,16 +35,11 @@ sections:
                       show_background: false
                       fill_width: false
                   justify_content: end
-              main:
-                - entity: switch.dining_room_grow_light
-                  icon: mdi:power
-                  tap_action:
-                    action: toggle
-            entity: switch.dining_room_grow_light
+            entity: sensor.dinning_room_greenhouse_temperature
             rows: 1.319
           - type: custom:bubble-card
             card_type: button
-            button_type: switch
+            button_type: state
             name: Left Greenhouse
             sub_button:
               bottom:
@@ -90,22 +60,13 @@ sections:
                       show_background: false
                       fill_width: false
                   justify_content: end
-              main:
-                - entity: switch.left_greenhouse_plug
-                  icon: mdi:power
-                  tap_action:
-                    action: toggle
-            entity: switch.left_greenhouse_plug
+            entity: sensor.living_room_greenhouse_temperature
             rows: 1.319
           - type: custom:bubble-card
             card_type: button
-            button_type: switch
+            button_type: state
             sub_button:
-              main:
-                - entity: switch.office_smart_plug
-                  icon: mdi:power
-                  tap_action:
-                    action: toggle
+              main: []
               bottom:
                 - name: Group 1
                   buttons_layout: inline
@@ -124,47 +85,13 @@ sections:
                       show_background: false
                       fill_width: false
                   justify_content: end
-            entity: switch.office_smart_plug
+            entity: sensor.office_temperature_sensor_temperature
             button_action:
               tap_action:
                 action: more-info
-            name: Office Grow Light
+            name: Office
             rows: 1.419
-          - type: custom:bubble-card
-            card_type: button
-            button_type: switch
-            name: Basement Bathroom Grow Light
-            sub_button:
-              bottom: []
-              main:
-                - entity: switch.dining_room_grow_light
-                  icon: mdi:power
-                  tap_action:
-                    action: toggle
-            entity: switch.basement_bathroom_holiday
-            rows: 1
-  - type: grid
-    cards:
-      - type: custom:stack-in-card
-        cards:
-          - type: heading
-            heading: Outdoors
-            heading_style: title
-          - type: custom:bubble-card
-            card_type: button
-            button_type: switch
-            entity: switch.unnamed_zone_zone
-            show_state: true
-            show_last_changed: true
-            show_last_updated: false
-            show_attribute: true
-            sub_button:
-              main:
-                - entity: switch.unnamed_zone_zone
-                  show_attribute: true
-                  attribute: sprinkler_type
-              bottom: []
   - type: grid
     cards:
       - !include ../../frame/footer.yaml
-      - !include ../../navigation/planning.yaml
+      - !include ../../navigation/navbar.yaml

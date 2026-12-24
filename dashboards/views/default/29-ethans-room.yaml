@@ -1,0 +1,113 @@
+# Ethan's room: only what is physically in his room, in the shared room layout
+# (dashboards/ARCHITECTURE.md, Room pages). His routines, schedules and chores are on
+# the Ethan page (20-ethan.yaml).
+title: Ethan's Room
+path: ethans-room
+icon: mdi:teddy-bear
+subview: true
+back_path: /lovelace-main/home
+type: sections
+max_columns: 4
+sections:
+  # Lighting mode first (cards/lighting-mode/), in the wall switch LED colours.
+  - type: grid
+    column_span: 4
+    cards:
+      - !include ../../sections/rooms/ethan/00-chips.yaml
+      # The lighting mode (cards/lighting-mode/), in the wall switch LED colours.
+      - type: custom:decluttering-card
+        template: block
+        variables:
+          - name: Lighting
+          - icon: mdi:motion-sensor
+          - id: block-ethans-room-lighting
+          - kind: 'mode'
+          - entities:
+              - sensor.lighting_mode_ethan_s_room
+          - cards:
+              - !include ../../cards/lighting-mode/ethan_s_room.yaml
+      - type: custom:decluttering-card
+        template: block
+        variables:
+          - name: Scenes
+          - icon: mdi:palette-outline
+          - id: block-ethans-room-scenes
+          - kind: 'scene'
+          - entities:
+              - pyscript.scene_room_ethan
+          - cards:
+              - !include ../../cards/scenes/ethan.yaml
+  - type: grid
+    cards:
+      - type: custom:decluttering-card
+        template: block
+        variables:
+          - name: Lights
+          - icon: mdi:lightbulb-group-outline
+          - id: block-ethans-room-lights
+          - kind: 'lights'
+          - area: ethan_s_bedroom
+          - exclude:
+              - light.tagreader_led
+          - cards:
+              # The tag reader's LED is an indicator, not a room light.
+              - type: area
+                area: ethan_s_bedroom
+                name: All lights
+                display_type: compact
+                sensor_classes: []
+                alert_classes: []
+                features_position: inline
+                exclude_entities:
+                  - light.tagreader_led
+                features:
+                  - type: area-controls
+                    controls:
+                      - light
+              - type: custom:decluttering-card
+                template: bubble_light
+                variables:
+                  - entity: light.ethan_s_bedroom_wall_switch
+                  - name: Wall Switch
+              - type: custom:expander-card
+                title: Individual lights
+                storage-id: ethan-lights
+                # Grid, so the gap applies: the default block layout ignores it.
+                expander-card-display: grid
+                expanded-gap: 8px
+                cards:
+                  - type: custom:decluttering-card
+                    template: bubble_light_color
+                    variables:
+                      - entity: light.toy_chest_strip
+                      - name: Bed Lights
+                      - icon: mdi:bed-empty
+
+  - type: grid
+    cards:
+      - type: custom:decluttering-card
+        template: block
+        variables:
+          - name: Media
+          - icon: mdi:play-box-multiple-outline
+          - id: block-ethans-room-media
+          - kind: 'media'
+          - entities:
+              - media_player.ethan_s_bedroom_display
+          - cards:
+              - type: tile
+                entity: media_player.ethan_s_bedroom_display
+                name: Bedroom display
+                features_position: bottom
+                features:
+                  - type: media-player-playback
+                  - type: media-player-volume-slider
+
+  # The crib-side fan (fan.ethan_s_cribside in sections/rooms/ethan/05-bedroom.yaml)
+  # no longer exists in HA (2026-12-06); add its bubble_switch here once it's back.
+  # switch.ethan_s_door_switch (White Noise) is missing from HA too (2026-12-17); its
+  # Sleep block was removed with it, re-add one with the bubble_switch once it's back.
+  - type: grid
+    cards:
+      - !include ../../frame/footer.yaml
+      - !include ../../navigation/navbar.yaml

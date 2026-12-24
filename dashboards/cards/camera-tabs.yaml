@@ -1,0 +1,64 @@
+# The one Cameras page: a tab per camera plus Events (clips). Each tab is its own
+# subview (10-cameras*.yaml, 13-camera-events.yaml), so the address says which camera
+# you're on and the tab for the current address is underlined. Same pattern as
+# climate-tabs.yaml. Three per row so the names fit on phones.
+type: grid
+columns: 3
+square: false
+grid_options:
+  columns: full
+cards:
+  - type: custom:button-card
+    template: page_tab
+    name: Driveway
+    icon: mdi:car
+    variables:
+      path: cameras
+    tap_action:
+      action: navigate
+      navigation_path: /lovelace-main/cameras
+  - type: custom:button-card
+    template: page_tab
+    name: Front door
+    icon: mdi:door
+    variables:
+      path: cameras-front-door
+    tap_action:
+      action: navigate
+      navigation_path: /lovelace-main/cameras-front-door
+  - type: custom:button-card
+    template: page_tab
+    name: Entryway
+    icon: mdi:door-open
+    variables:
+      path: cameras-entryway
+    tap_action:
+      action: navigate
+      navigation_path: /lovelace-main/cameras-entryway
+  - type: custom:button-card
+    template: page_tab
+    name: Garage
+    icon: mdi:garage
+    variables:
+      path: cameras-garage
+    tap_action:
+      action: navigate
+      navigation_path: /lovelace-main/cameras-garage
+  - type: custom:button-card
+    template: page_tab
+    name: Backyard
+    icon: mdi:tree
+    variables:
+      path: cameras-backyard
+    tap_action:
+      action: navigate
+      navigation_path: /lovelace-main/cameras-backyard
+  - type: custom:button-card
+    template: page_tab
+    name: Events
+    icon: mdi:filmstrip
+    variables:
+      path: camera-events
+    tap_action:
+      action: navigate
+      navigation_path: /lovelace-main/camera-events

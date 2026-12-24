@@ -5,11 +5,17 @@ template: lighting_mode
 entity: sensor.lighting_mode_outdoor
 grid_options:
   columns: full
+triggers_update:
+  - input_boolean.lighting_automation_blocker_all
+  - input_datetime.holiday_lights_morning_on
+  - input_datetime.holiday_lights_morning_off
+  - input_datetime.holiday_lights_night_off
+  - input_datetime.holiday_lights_morning_on_weekend
+  - input_datetime.holiday_lights_morning_off_weekend
+  - input_datetime.holiday_lights_night_off_weekend
+  - binary_sensor.workday_sensor
 variables:
   blockers:
     - input_boolean.lighting_automation_blocker_outdoor
   automations:
     - automation.outdoor_holiday_lights_schedule_sync
-  auto_text: Roof and yard follow the holiday schedule (6–7:30 AM, sunset to 10 PM).
-  manual_text: The schedule leaves the roof and yard alone.
-  note: Hold the config button on the porch or either deck switch to change it.

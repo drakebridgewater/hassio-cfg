@@ -30,5 +30,8 @@ cards:
     show_name: false
     show_state: false
   - !include ../cards/garage/room-tiles.yaml
+  - type: heading
+    heading: Lighting
+    heading_style: subtitle
   - !include ../cards/lighting-mode/garage.yaml
   - !include ../cards/garage/lights.yaml

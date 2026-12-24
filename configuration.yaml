@@ -71,7 +71,7 @@ frontend:
     - /hacsfiles/hass-hue-icons/hass-hue-icons.js
     - /local/community/custom-brand-icons/custom-brand-icons.js
     - /local/wear-icons.js
-    - /local/scene-rooms.js?v=8&panel
+    - /local/scene-rooms.js?v=10&panel
 
 browser:
 powercalc:
@@ -172,22 +172,8 @@ mqtt:
 #       - motion_detected
 
 #################################  History  ###################################
+# history's own exclude: was removed (deprecated); history follows the recorder excludes below.
 history:
-  exclude:
-    domains:
-      - automation
-      - update
-    entity_globs:
-      - sensor.sun*
-      - weather.*
-      - sensor.browser_*
-      - sensor.*uptime
-      - sensor.time*
-      - input_text.*
-    entities:
-      - sensor.date
-      - sensor.last_boot
-      - sun.sun
 #################################  Recorder  ###################################
 recorder:
   db_url: sqlite:///home-assistant_v2.db?cache=shared&journal_mode=wal&timeout=30000

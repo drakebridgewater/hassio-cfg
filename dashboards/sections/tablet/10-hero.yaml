@@ -851,7 +851,7 @@ custom_fields:
       return `<div class="up"><div class="up-title">Coming up</div>${rows}</div>
       <style>
         .up { display: flex; flex-direction: column; gap: 4px; padding: 12px 12px 8px; border-radius: 24px; text-align: start;
-          background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.3); backdrop-filter: blur(12px); }
+          background: var(--hero-glass); border: 1px solid var(--hero-glass-border); backdrop-filter: blur(12px); }
         .up-title { font-size: 18px; padding: 0 4px 4px; }
         .up-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 4px; border: none;
           border-top: 1px solid rgba(255, 255, 255, 0.25); background: none; color: white; font: inherit;
@@ -1100,8 +1100,8 @@ styles:
     - isolation: isolate
     - color: white
     - transition: background 2s ease
-    - '--hero-glass': '[[[ return variables.sky.light ? "rgba(20, 32, 52, 0.28)" : "rgba(255, 255, 255, 0.16)" ]]]'
-    - '--hero-glass-border': '[[[ return variables.sky.light ? "rgba(255, 255, 255, 0.45)" : "rgba(255, 255, 255, 0.35)" ]]]'
+    - '--hero-glass': '[[[ return variables.sky.night ? "rgba(255, 255, 255, 0.16)" : "rgba(20, 32, 52, 0.28)" ]]]'
+    - '--hero-glass-border': '[[[ return variables.sky.night ? "rgba(255, 255, 255, 0.35)" : "rgba(255, 255, 255, 0.45)" ]]]'
     - background: |
         [[[
           // With Atmo, only the plain gradient: it shows while Atmo loads and fades in.
@@ -1353,8 +1353,8 @@ extra_styles: |
   /* Today (agenda): big titles, start over end time on the right. */
   .agenda {
     display: flex; flex-direction: column; gap: 4px; width: 100%; box-sizing: border-box;
-    padding: 14px 16px 10px; border-radius: 24px; background: rgba(255, 255, 255, 0.14);
-    border: 1px solid rgba(255, 255, 255, 0.3); backdrop-filter: blur(12px); color: white;
+    padding: 14px 16px 10px; border-radius: 24px; background: var(--hero-glass);
+    border: 1px solid var(--hero-glass-border); backdrop-filter: blur(12px); color: white;
     font: inherit; text-align: start; cursor: pointer; -webkit-tap-highlight-color: transparent;
   }
   .agenda:active { background: rgba(255, 255, 255, 0.22); }

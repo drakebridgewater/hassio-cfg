@@ -1,0 +1,33 @@
+# Cameras, Garage tab (/cameras-garage): live view and recordings of camera.garage. Tabs: cards/camera-tabs.yaml.
+title: Cameras
+path: cameras-garage
+icon: mdi:cctv
+subview: true
+back_path: /lovelace-main/home
+type: sections
+max_columns: 4
+sections:
+  - type: grid
+    column_span: 4
+    cards:
+      - !include ../../cards/camera-tabs.yaml
+      - type: custom:advanced-camera-card
+        grid_options:
+          columns: full
+        cameras:
+          - camera_entity: camera.garage
+            triggers:
+              occupancy: true
+              motion: true
+        menu:
+          style: outside
+          buttons:
+            cameras:
+              enabled: false
+        status_bar:
+          style: outside
+          position: bottom
+  - type: grid
+    cards:
+      - !include ../../frame/footer.yaml
+      - !include ../../navigation/navbar.yaml

@@ -1,6 +1,6 @@
 blueprint:
   name: Manual Control Status Tracker
-  description: "# ⏹️ Manual Control Status Tracker\n**Version: 1.2**\n\n\U0001F914\U0001F51B
+  description: "# ⏹️ Manual Control Status Tracker\n**Version: 1.3**\n\n\U0001F914\U0001F51B
     Who's in Control: Track the Entity, Know the Source.\n\n**If you like my blueprints,
     and would like to show your support or just say thank you?** [Click Here](https://www.paypal.com/donate/?hosted_button_id=WAZS3QSDTPGA8)
     \U0001F642\n\n<details> <summary><b>The Automation Process:</b> \U0001F448</summary>\n\n-
@@ -47,11 +47,10 @@ blueprint:
             entity:
               multiple: true
               filter:
-              - domain:
+                domain:
                 - light
                 - switch
                 - fan
-              reorder: false
         manual_on_action:
           name: Manual ON Action
           description: 'Choose what will happen to the selected **Manual Control Tracker**
@@ -66,9 +65,6 @@ blueprint:
                 value: turn_tracker_on
               - label: Do nothing
                 value: do_nothing
-              multiple: false
-              custom_value: false
-              sort: false
         manual_off_action:
           name: Manual OFF Action
           description: 'Choose what will happen to the selected **Manual Control Tracker**
@@ -85,9 +81,6 @@ blueprint:
                 value: turn_tracker_off
               - label: Do nothing
                 value: do_nothing
-              multiple: false
-              custom_value: false
-              sort: false
         include_light_control_state_changes:
           name: Light Control State Changes Option (Optional)
           description: 'Choose whether to consider any manual light control actions,
@@ -103,9 +96,6 @@ blueprint:
                 value: enable_light_control_state_changes
               - label: Disable Light Control State Changes
                 value: disable_light_control_state_changes
-              multiple: false
-              custom_value: false
-              sort: false
         sync_target_entities_off:
           name: Sync Target Entities Off Option (Optional)
           description: 'Enable this option to automatically turn OFF all Target Entities
@@ -121,9 +111,6 @@ blueprint:
                 value: enable_sync_target_entities_off
               - label: Disable Sync Target Entities Off
                 value: disable_sync_target_entities_off
-              multiple: false
-              custom_value: false
-              sort: false
     tracker:
       name: Tracker Helper *
       icon: mdi:radar
@@ -131,8 +118,8 @@ blueprint:
       input:
         manual_tracking:
           name: Manual Control Tracker - Toggle Helper *
-          description: 'Select the entity to update when a **Target Entity** is manually
-            changed, reflecting the manual control state.
+          description: 'Select the toggle helper to update when a **Target Entity**
+            is manually changed, reflecting the manual control state.
 
 
             This is typically a toggle helper used in the bypass of one of my other
@@ -143,20 +130,20 @@ blueprint:
           selector:
             entity:
               filter:
-              - domain:
+                domain:
                 - input_boolean
-              multiple: false
-              reorder: false
         manual_tracking_time_delay:
           name: Manual Control Tracker - Toggle Helper Time Delay
           description: 'This sets how long the **Manual Control Tracker - Toggle Helper**
             will remain ON after you manually turn OFF a **Target Entity**.
 
 
-            This delay is useful when the helper is used as a bypass in one of my
-            other blueprints, giving you time to leave the room (and let the motion
-            sensor clear) before the helper turns OFF. It helps prevent the lights
-            from turning back ON unexpectedly.
+            This delay gives you time to leave the room before the helper turns OFF,
+            helping prevent lights from turning back ON unexpectedly.
+
+
+            If the **Motion Delay** option is enabled below, this time delay will
+            only start after the motion sensor has cleared.
 
 
             ⚠️ **Note** - Applies only when **Turn Manual Control Tracker OFF** is
@@ -166,11 +153,52 @@ blueprint:
           default: 0
           selector:
             number:
-              min: 0.0
-              max: 120.0
-              step: 1.0
+              min: 0
+              max: 120
+              step: 1
               unit_of_measurement: seconds
-              mode: slider
+        include_manual_tracking_motion_delay:
+          name: Manual Control Tracker - Motion Delay Option (Optional)
+          description: 'Enable this option to wait until the motion sensor clears
+            before turning OFF the **Manual Control Tracker - Toggle Helper**.
+
+
+            After manually turning OFF a **Target Entity**, the helper will remain
+            ON while motion is detected. Once the motion sensor clears, the **Toggle
+            Helper Time Delay** will start.
+
+
+            This gives you time to leave the room at your own pace without the lights
+            turning back ON while you are still there.
+
+
+            ⚠️ **Note** - Applies only when **Turn Manual Control Tracker OFF** is
+            selected in the **Manual OFF Action** input.
+
+            '
+          default: disable_manual_tracking_motion_delay
+          selector:
+            select:
+              options:
+              - label: Enable Motion Delay
+                value: enable_manual_tracking_motion_delay
+              - label: Disable Motion Delay
+                value: disable_manual_tracking_motion_delay
+        manual_tracking_motion_sensor:
+          name: Manual Control Tracker - Motion Sensor
+          description: 'Select the motion or occupancy sensor to monitor.
+
+
+            The **Manual Control Tracker - Toggle Helper** will remain ON until this
+            sensor clears.
+
+            '
+          default: []
+          selector:
+            entity:
+              filter:
+                domain:
+                - binary_sensor
     scripts:
       name: Scripts & Scenes
       icon: mdi:script-text-play-outline
@@ -193,9 +221,6 @@ blueprint:
                 value: enable_script_scene
               - label: Disable Scripts & Scenes
                 value: disable_script_scene
-              multiple: false
-              custom_value: false
-              sort: false
         script_or_scene:
           name: Script & Scenes
           description: 'Select any scripts or scenes that may change the state of
@@ -209,10 +234,9 @@ blueprint:
             entity:
               multiple: true
               filter:
-              - domain:
+                domain:
                 - script
                 - scene
-              reorder: false
     auto_off:
       name: Auto OFF
       icon: mdi:refresh-auto
@@ -234,9 +258,6 @@ blueprint:
                 value: enable_manual_tracking_auto_off
               - label: Disable Auto OFF
                 value: disable_auto_off
-              multiple: false
-              custom_value: false
-              sort: false
         time_delay:
           name: Auto OFF - Time Delay
           description: 'Determines how long the selected entities will remain ON after
@@ -248,11 +269,10 @@ blueprint:
           default: 10
           selector:
             number:
-              min: 0.0
-              max: 60.0
+              min: 0
+              max: 60
               step: 0.5
               unit_of_measurement: minutes
-              mode: slider
   source_url: https://gist.github.com/Blackshome/993beed8b1c6ea29613b67f54d592456
 mode: restart
 max_exceeded: silent
@@ -264,6 +284,8 @@ variables:
   sync_target_entities_off: !input sync_target_entities_off
   manual_tracking: !input manual_tracking
   manual_tracking_time_delay: !input manual_tracking_time_delay
+  include_manual_tracking_motion_delay: !input include_manual_tracking_motion_delay
+  manual_tracking_motion_sensor: !input manual_tracking_motion_sensor
   include_script_scene: !input include_script_scene
   script_or_scene: !input script_or_scene
   include_auto_off: !input include_auto_off
@@ -432,6 +454,17 @@ action:
             - action: homeassistant.turn_off
               target:
                 entity_id: '{{ target_entities_on }}'
+        - choose:
+          - conditions:
+            - condition: template
+              value_template: '{{ include_manual_tracking_motion_delay == ''enable_manual_tracking_motion_delay''}}'
+            sequence:
+            - alias: Wait until motion sensor is off
+              wait_for_trigger:
+              - trigger: state
+                entity_id: !input manual_tracking_motion_sensor
+                from: 'on'
+                to: 'off'
         - alias: Wait the number of seconds set in the manual tracking time delay
           delay:
             seconds: !input manual_tracking_time_delay

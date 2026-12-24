@@ -1,0 +1,72 @@
+# One lighting zone's motion facts, as up to three pills: what triggers it right now,
+# the light level, and how long the lights stay on. Used under each zone's heading in
+# the Scheduling page's motion lighting sections (views/default/60-scheduling.yaml),
+# above that zone's lighting mode card. Read-only. Variables:
+#   sensors  the binary_sensors the zone's automations trigger on
+#   kind     motion: "Occupied" while any is on, else "Clear since 3:42 PM"
+#            door:   "Open" / "Closed since ..."
+#   lux      the light sensor the automation reads ('' for none)
+#   delay    how long lights stay on, as text ("10 min")
+motion_status:
+  show_icon: false
+  show_name: false
+  show_state: false
+  tap_action:
+    action: none
+  variables:
+    sensors: []
+    kind: motion
+    lux: ''
+    delay: ''
+  triggers_update: all
+  custom_fields:
+    facts: >-
+      [[[
+        const ids = variables.sensors || [];
+        const on = ids.filter((id) => states[id]?.state === 'on');
+        const live = ids.filter((id) => states[id] && !['unavailable', 'unknown'].includes(states[id].state));
+        const door = variables.kind === 'door';
+        let trig;
+        if (!live.length) {
+          trig = { icon: 'mdi:alert-circle-outline', text: 'Sensor offline', tone: 'var(--error-color)' };
+        } else if (on.length) {
+          trig = { icon: door ? 'mdi:door-open' : 'mdi:motion-sensor', text: door ? 'Open' : 'Occupied', tone: 'var(--green-color)' };
+        } else {
+          const last = Math.max(...live.map((id) => new Date(states[id].last_changed).getTime()));
+          const t = new Date(last);
+          const today = t.toDateString() === new Date().toDateString();
+          const when = today
+            ? t.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+            : t.toLocaleDateString([], { weekday: 'short' });
+          trig = { icon: door ? 'mdi:door-closed' : 'mdi:motion-sensor-off', text: `${door ? 'Closed' : 'Clear'} since ${when}`, tone: '' };
+        }
+        const pills = [trig];
+        const lx = variables.lux && states[variables.lux];
+        if (lx) pills.push({ icon: 'mdi:brightness-6', text: `${Math.round(Number(lx.state)) || 0} lx`, tone: '' });
+        const d = variables.delay;
+        if (d) pills.push({ icon: 'mdi:timer-outline', text: `Off after ${d}`, tone: '' });
+        return pills.map((p) => `<span class="pill"${p.tone ? ` style="--tone:${p.tone}"` : ''}>`
+          + `<ha-icon icon="${p.icon}"></ha-icon>${p.text}</span>`).join('');
+      ]]]
+  styles:
+    card:
+      - background: none
+      - box-shadow: none
+      - border: none
+      - border-radius: 0
+      - padding: 0
+    grid:
+      - grid-template-areas: '"facts"'
+      - grid-template-columns: minmax(0, 1fr)
+    custom_fields:
+      facts:
+        - justify-self: stretch
+  extra_styles: |
+    #facts { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 12px;
+      font-size: 13px; color: var(--primary-text-color); white-space: nowrap;
+      background: color-mix(in srgb, var(--tone, var(--primary-text-color)) 9%, transparent);
+    }
+    .pill[style] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 55%, transparent); }
+    .pill ha-icon { --mdc-icon-size: 16px; color: var(--tone, var(--secondary-text-color)); }

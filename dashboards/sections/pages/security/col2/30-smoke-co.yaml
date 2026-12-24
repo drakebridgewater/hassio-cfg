@@ -1,5 +1,6 @@
-# Smoke and carbon monoxide: the alarms that matter at any hour. Water leaks are on
-# Maintenance (sections/pages/maintenance/col1/40-water-leaks.yaml).
+# Smoke and carbon monoxide, shown only when something is wrong (the banner says nothing
+# otherwise). binary_sensor.smoke_alarm_monitor is a connectivity sensor: off = monitor offline.
+# CO above 35 ppm (the banner uses the same number). Water leaks are on Maintenance.
 type: vertical-stack
 cards:
   - type: heading
@@ -8,9 +9,18 @@ cards:
     icon: mdi:fire-alert
   - type: tile
     entity: binary_sensor.smoke_alarm_monitor
-    name: Smoke alarm
+    name: Smoke alarm monitor
     color: red
   - type: tile
     entity: sensor.apollo_air_1_f8b340_carbon_monoxide
     name: Carbon monoxide
     color: orange
+visibility:
+  - condition: or
+    conditions:
+      - condition: state
+        entity: binary_sensor.smoke_alarm_monitor
+        state_not: 'on'
+      - condition: numeric_state
+        entity: sensor.apollo_air_1_f8b340_carbon_monoxide
+        above: 35

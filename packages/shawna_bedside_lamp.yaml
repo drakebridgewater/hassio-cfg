@@ -1,0 +1,51 @@
+# =============================================================================
+# Shawna's bedside lamp: colour-temperature-only wrapper
+# =============================================================================
+# The bulb (IKEA KAJPLATS WS, Matter) is white spectrum only, but it reports an
+# xy colour mode, so HA's UI offered a colour wheel. This template light exposes
+# only brightness + colour temperature and passes everything to the real bulb,
+# light.shawna_s_bedside_lamp_matter (hidden). Everything else (motion light,
+# manual override, cube, scenes, dashboards, remote) uses this entity.
+# =============================================================================
+
+shawna_bedside_lamp:
+  template:
+    - light:
+        - unique_id: shawna_bedside_lamp_ct
+          default_entity_id: light.shawna_s_bedside_lamp
+          name: Shawna's Bedside Lamp
+          icon: mdi:lamp
+          availability: "{{ has_value('light.shawna_s_bedside_lamp_matter') }}"
+          state: "{{ is_state('light.shawna_s_bedside_lamp_matter', 'on') }}"
+          level: "{{ state_attr('light.shawna_s_bedside_lamp_matter', 'brightness') | int(0) }}"
+          temperature_kelvin: "{{ state_attr('light.shawna_s_bedside_lamp_matter', 'color_temp_kelvin') }}"
+          min_kelvin: "{{ state_attr('light.shawna_s_bedside_lamp_matter', 'min_color_temp_kelvin') | int(2202) }}"
+          max_kelvin: "{{ state_attr('light.shawna_s_bedside_lamp_matter', 'max_color_temp_kelvin') | int(6535) }}"
+          supports_transition: "{{ true }}"
+          turn_on:
+            - action: light.turn_on
+              target:
+                entity_id: light.shawna_s_bedside_lamp_matter
+              data: "{{ {'transition': transition} if transition is defined else {} }}"
+          turn_off:
+            - action: light.turn_off
+              target:
+                entity_id: light.shawna_s_bedside_lamp_matter
+              data: "{{ {'transition': transition} if transition is defined else {} }}"
+          set_level:
+            - action: light.turn_on
+              target:
+                entity_id: light.shawna_s_bedside_lamp_matter
+              data: >-
+                {% set d = {'brightness': brightness} %}
+                {% if transition is defined %}{% set d = dict(d, transition=transition) %}{% endif %}
+                {{ d }}
+          set_temperature:
+            - action: light.turn_on
+              target:
+                entity_id: light.shawna_s_bedside_lamp_matter
+              data: >-
+                {% set d = {'color_temp_kelvin': color_temp_kelvin} %}
+                {% if brightness is defined %}{% set d = dict(d, brightness=brightness) %}{% endif %}
+                {% if transition is defined %}{% set d = dict(d, transition=transition) %}{% endif %}
+                {{ d }}

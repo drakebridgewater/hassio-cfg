@@ -1,27 +1,25 @@
-# Entry page: the front door, its lock and the stairs light it turns on.
-type: vertical-stack
-cards:
-  - type: custom:bubble-card
-    card_type: separator
-    name: Front door
-    icon: mdi:door
-  - !include ../../../cards/lighting-mode/stairs.yaml
-  - type: custom:bubble-card
-    card_type: button
-    button_type: state
-    entity: binary_sensor.front_door
-    name: Front door
-    show_state: true
-    show_last_changed: true
-  - type: custom:bubble-card
-    card_type: button
-    button_type: state
-    entity: lock.front_door
-    name: Front lock
-    show_state: true
-    show_last_changed: true
-  - type: custom:decluttering-card
-    template: bubble_light
-    variables:
-      - entity: light.stairs_wall_switch
-      - name: Stairs
+# Entry page, front door: its doorbell camera, the lock and door, then the lighting
+# mode and the stairs light the door turns on. A card list (the view's section cards).
+# The doorbell notification opens this page (automation "Notification - Doorbell rang").
+- type: custom:advanced-camera-card
+  cameras:
+    - camera_entity: camera.frontdoor
+- type: tile
+  entity: lock.front_door
+  name: Lock
+  grid_options:
+    columns: 12
+  features_position: inline
+  features:
+    - type: lock-commands
+- type: tile
+  entity: binary_sensor.front_door
+  name: Door
+  grid_options:
+    columns: 12
+- !include ../../../cards/lighting-mode/stairs.yaml
+- type: custom:decluttering-card
+  template: bubble_light
+  variables:
+    - entity: light.stairs_wall_switch
+    - name: Stairs

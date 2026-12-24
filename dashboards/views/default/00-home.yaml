@@ -88,4 +88,4 @@ sections:
   - type: grid
     cards:
       - !include ../../frame/footer-home.yaml
-      - !include ../../navigation/home.yaml
+      - !include ../../navigation/navbar.yaml

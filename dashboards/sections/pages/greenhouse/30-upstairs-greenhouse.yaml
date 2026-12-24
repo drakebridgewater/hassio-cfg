@@ -1,12 +1,12 @@
 type: vertical-stack
 cards:
-  - type: heading
-    heading_style: title
-    heading: Upstairs Greenhouse
+  - type: custom:bubble-card
+    card_type: separator
+    name: Upstairs Greenhouse
     icon: mdi:greenhouse
   - type: custom:bubble-card
     card_type: button
-    button_type: switch
+    button_type: state
     name: Left Greenhouse
     sub_button:
       main:
@@ -18,11 +18,7 @@ cards:
           show_state: true
           show_background: false
           fill_width: false
-        - entity: switch.left_greenhouse_plug
-          icon: mdi:power
-          tap_action:
-            action: toggle
-    entity: switch.left_greenhouse_plug
+    entity: sensor.dinning_room_greenhouse_temperature
   - type: custom:mini-graph-card
     name: Temperature
     icon: mdi:temperature-fahrenheit

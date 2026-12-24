@@ -1,0 +1,43 @@
+# Entry page, daylight lamp: the lamp, its schedule on/off, the three things that must
+# hold for it to be on, and the ramps. Logic in packages/daylight_lamp.yaml. Edit the
+# windows from the Windows tile: tap it, then the settings gear (admins only).
+- type: custom:decluttering-card
+  template: bubble_light
+  variables:
+    - entity: light.entryway_daylight_lamp
+    - name: Daylight lamp
+- type: tile
+  entity: automation.lighting_daylight_lamp_schedule
+  name: Follow the schedule
+  icon: mdi:calendar-clock
+  features_position: inline
+  features:
+    - type: toggle
+- type: tile
+  entity: schedule.daylight_lamp
+  name: Windows
+  state_content:
+    - state
+    - next_event
+- type: grid
+  columns: 2
+  square: false
+  cards:
+    - type: tile
+      entity: binary_sensor.home_occupied
+      name: Someone home
+    - type: tile
+      entity: binary_sensor.upstairs_motion_last_20_minutes
+      name: Upstairs, last 20 min
+    - type: tile
+      entity: input_number.daylight_lamp_ramp_up
+      name: First ramp up
+      features:
+        - type: numeric-input
+          style: buttons
+    - type: tile
+      entity: input_number.daylight_lamp_ramp_down
+      name: Ramp down
+      features:
+        - type: numeric-input
+          style: buttons

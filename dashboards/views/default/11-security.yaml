@@ -7,7 +7,6 @@ subview: true
 back_path: /lovelace-main/home
 type: sections
 max_columns: 2
-header: !include ../../header/alert-ticker.yaml
 sections:
   - type: grid
     cards: !include_dir_list ../../sections/pages/security/col1
@@ -16,4 +15,4 @@ sections:
   - type: grid
     cards:
       - !include ../../frame/footer.yaml
-      - !include ../../navigation/security.yaml
+      - !include ../../navigation/navbar.yaml

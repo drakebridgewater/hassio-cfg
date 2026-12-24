@@ -1,0 +1,65 @@
+# =============================================================================
+# Motion lighting hours: when a room's motion lighting runs, on a weekly schedule
+# =============================================================================
+# Each schedule.motion_lighting_* (a UI helper, edited as a weekly grid) is on while
+# that room's motion lighting should be Automatic. Outside it the room goes to Manual,
+# through script.lighting_set_zone_mode like every other mode change. A mode picked by
+# hand holds until the next start or end. Midnight and Home Assistant starting apply the
+# hours again: lighting_manual_override.yaml puts a room back to Automatic once it has
+# been empty for 20 min, and the bedroom must be Manual overnight. Turn a room's
+# automation off to ignore its schedule.
+#
+# Replaced the Scheduler entries tagged Auto-Automation on 2026-12-20 (switched off,
+# not deleted). Shown on the Scheduling page (60-scheduling.yaml), Ethan's also on his
+# page (20-ethan.yaml).
+# =============================================================================
+
+motion_lighting_hours:
+  automation:
+    - id: motion_lighting_hours_master_bedroom
+      alias: Lighting - Motion hours, master bedroom
+      triggers:
+        - trigger: state
+          entity_id: schedule.motion_lighting_master_bedroom
+          to: ["on", "off"]
+        - trigger: homeassistant
+          event: start
+        - trigger: time
+          at: "00:00:00"
+      actions:
+        - action: script.lighting_set_zone_mode
+          data:
+            mode: "{{ 'auto' if is_state('schedule.motion_lighting_master_bedroom', 'on') else 'manual' }}"
+            blockers: input_boolean.lighting_automation_blocker_master_bedroom
+
+    - id: motion_lighting_hours_master_bathroom
+      alias: Lighting - Motion hours, master bathroom
+      triggers:
+        - trigger: state
+          entity_id: schedule.motion_lighting_master_bathroom
+          to: ["on", "off"]
+        - trigger: homeassistant
+          event: start
+        - trigger: time
+          at: "00:00:00"
+      actions:
+        - action: script.lighting_set_zone_mode
+          data:
+            mode: "{{ 'auto' if is_state('schedule.motion_lighting_master_bathroom', 'on') else 'manual' }}"
+            blockers: input_boolean.lighting_automation_blocker_master_bathroom
+
+    - id: motion_lighting_hours_ethan_s_room
+      alias: Lighting - Motion hours, Ethan's room
+      triggers:
+        - trigger: state
+          entity_id: schedule.motion_lighting_ethan_s_room
+          to: ["on", "off"]
+        - trigger: homeassistant
+          event: start
+        - trigger: time
+          at: "00:00:00"
+      actions:
+        - action: script.lighting_set_zone_mode
+          data:
+            mode: "{{ 'auto' if is_state('schedule.motion_lighting_ethan_s_room', 'on') else 'manual' }}"
+            blockers: input_boolean.lighting_automation_blocker_ethan_s_room

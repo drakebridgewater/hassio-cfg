@@ -1,4 +1,4 @@
-# Room pages, shared by the Home and Rooms bars.
+# Room pages: the navbar's Rooms button (navbar.yaml).
 - label: Living Room
   icon: mdi:sofa
   tap_action:
@@ -18,7 +18,7 @@
   icon: mdi:bed
   tap_action:
     action: navigate
-    navigation_path: /lovelace-main/ethan
+    navigation_path: /lovelace-main/ethans-room
 - label: Master
   icon: mdi:bed-king-outline
   tap_action:
@@ -33,7 +33,7 @@
   icon: mdi:greenhouse
   tap_action:
     action: navigate
-    url: /lovelace-main/greenhouse
+    navigation_path: /lovelace-main/greenhouse
 - label: Outdoors
   icon: hue:room-outdoors
   tap_action:
@@ -44,9 +44,9 @@
   tap_action:
     action: navigate
     navigation_path: /lovelace-main/entry
-- url: /lovelace-main/bathrooms
-  icon: mdi:toilet
-  label: Bathrooms
-  tap_action:
-    action: navigate
-    navigation_path: /lovelace-main/bathrooms
+# - url: /lovelace-main/bathrooms
+#   icon: mdi:toilet
+#   label: Bathrooms
+#   tap_action:
+#     action: navigate
+#     navigation_path: /lovelace-main/bathrooms

@@ -35,7 +35,8 @@ cards:
           grid-template-columns: repeat(3, minmax(0, 1fr))
     cards: !include status-tiles.yaml
 
-  # A package Frigate has seen for 2 minutes; tap for the front door camera.
+  # A package Frigate has seen for 2 minutes, or one in the porch bin; tap for the
+  # front door camera, hold to clear the porch bin flag (packages/package_bin.yaml).
   - type: custom:button-card
     entity: binary_sensor.package_delivered
     visibility:
@@ -53,6 +54,13 @@ cards:
     tap_action:
       action: more-info
       entity: camera.frontdoor
+    hold_action:
+      action: perform-action
+      perform_action: input_boolean.turn_off
+      target:
+        entity_id: input_boolean.package_in_bin
+      confirmation:
+        text: Mark the porch bin as empty?
     styles:
       card:
         - background: none

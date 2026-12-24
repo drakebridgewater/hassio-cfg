@@ -1,96 +1,46 @@
-# Music: one script that starts a playlist in a room, used by the Quick play row on
-# both Music page tabs (dashboards/views/default/80-music.yaml, 81-music-echo.yaml)
-# and the wall switches' config-button taps (automations.yaml, "Inovelli - ...").
-#
-# Playlists and rooms are named here once. To add one, add it to the dict in
-# music_play_playlist and the same name to the matching dropdown.
-# Two kinds of room, and the script picks the route:
-#   ma_rooms    Music Assistant players (media_player.* with a mass_player_type
-#               attribute), not the cast/Apple TV entities, which don't play MA playlists.
-#               Dropdown: input_select.music_room (Music Assistant tab).
-#   echo_rooms  Echos, through Spotify Connect: the value is the Echo's name exactly as
-#               media_player.spotify_thedrake lists it in source_list. Music Assistant
-#               can't reach the Echos, and they only play Spotify playlists.
-#               Dropdown: input_select.music_echo_room (Echo tab).
-#
-# Music Assistant and the Echos share one Spotify account, and Spotify plays one stream
-# per account. While MA plays a Spotify playlist, media_player.spotify_thedrake's source
-# is "Music Assistant Playback", so Spotify controls there act on MA's player (the
-# living room Apple TV on 2026-11-17), and MA takes the stream back from an Echo at the
-# next track. So the Echo tab only shows Spotify controls while Spotify is on an Echo
-# (binary_sensor.spotify_on_an_echo), and moving Spotify to an Echo first stops any MA
-# player that is playing from Spotify (music_spotify_transfer).
+# Music: one script that starts a playlist in a room, used by the wall switches'
+# config-button taps (automations.yaml, "Inovelli - ...") and Ethan's school mornings
+# (packages/ethan_school_morning.yaml). Every room is a Music Assistant player
+# (media_player.* with a mass_player_type attribute); the Echos and their Spotify
+# Connect route went on 2026-12-18. To add a playlist or room, add it to the dicts in
+# music_play_playlist.
 
 music:
   template:
-    # On while Spotify plays and for 30 minutes after it stops or pauses, so the
-    # Music page keeps its Spotify controls up between songs and short breaks.
-    - binary_sensor:
-        - name: Spotify recently active
-          unique_id: music_spotify_recently_active
-          icon: mdi:spotify
-          state: "{{ is_state('media_player.spotify_thedrake', 'playing') }}"
-          delay_off: "00:30:00"
-
-        # On while Spotify's device is an Echo (the echo_rooms values below), off while
-        # it's Music Assistant, the Apple TV or anything else. The Echo tab shows its
-        # Spotify controls only while this is on; its "source" attribute is where
-        # Spotify is now.
-        - name: Spotify on an Echo
-          unique_id: music_spotify_on_echo
-          icon: mdi:speaker
-          state: >-
-            {{ state_attr('media_player.spotify_thedrake', 'source')
-               in ['Living Room Echo', 'Family Room Echo', 'Garage echo', 'All echo devices'] }}
+    # The playlists starred in Music Assistant, for the Music page's playlist grid
+    # (sections/pages/music/right/50-playlists.yaml). Star or unstar one in MA and the
+    # grid follows within 15 minutes. State: how many; attribute playlists: name, uri, image.
+    - triggers:
+        - trigger: homeassistant
+          event: start
+        - trigger: event
+          event_type: event_template_reloaded
+        - trigger: time_pattern
+          minutes: /15
+      actions:
+        - action: music_assistant.get_library
+          data:
+            config_entry_id: "{{ config_entry_id('media_player.entryway_speaker') }}"
+            media_type: playlist
+            favorite: true
+            limit: 100
+          response_variable: library
+          continue_on_error: true
+      sensor:
+        - name: Music favorite playlists
+          unique_id: music_favorite_playlists
+          icon: mdi:playlist-star
+          # Keeps the last list if MA was down for this refresh.
+          state: "{{ library['items'] | count if 'items' in (library | default({})) else this.state }}"
           attributes:
-            source: "{{ state_attr('media_player.spotify_thedrake', 'source') or '' }}"
-
-  input_select:
-    music_playlist:
-      name: Playlist
-      icon: mdi:playlist-music
-      options:
-        - Engagement Party
-        - Daily Mix 1
-        - Daily Mix 2
-        - Daily Mix 3
-        - Discover Weekly
-        - Release Radar
-        - On Repeat
-        - daylist
-        - Morning Wake Up
-        - Your Favorite Coffeehouse
-        - Peaceful Piano
-        - Totally Stress Free
-        - Classic Road Trip Songs
-        - Ethan's Playlist
-        - Ethan's Pre-Bedtime Mix
-        - Toddler Songs that Don't Suck
-        - Disney Hits
-        - Nursery Rhymes
-        - Baby Sleep
-        - Christmas
-
-    # Music Assistant tab: ma_rooms only.
-    music_room:
-      name: Room
-      icon: mdi:speaker
-      options:
-        - Kitchen
-        - Living room
-        - Family room
-        - Ethan's room
-        - Garage
-
-    # Echo tab: echo_rooms only.
-    music_echo_room:
-      name: Echo
-      icon: mdi:speaker-wireless
-      options:
-        - Living room Echo
-        - Family room Echo
-        - Master bedroom Echo
-        - Every Echo
+            playlists: >-
+              {% if 'items' in (library | default({})) %}
+                {% set ns = namespace(list=[]) %}
+                {% for p in library['items'] %}
+                  {% set ns.list = ns.list + [{'name': p.name, 'uri': p.uri, 'image': p.image}] %}
+                {% endfor %}
+                {{ ns.list }}
+              {% else %}{{ this.attributes.get('playlists', []) }}{% endif %}
 
   script:
     music_play_playlist:
@@ -134,182 +84,26 @@ music:
           Nursery Rhymes: spotify:playlist:37i9dQZF1DXbwjaKZ52hOt
           Baby Sleep: spotify:playlist:37i9dQZF1DX0DxcHtn4Hwo
           Christmas: spotify:playlist:6PerOYnIYBTdZ2mD5vFHoz
-        ma_rooms: &music_ma_rooms
+        ma_rooms:
           Kitchen: media_player.kitchen_google
           Living room: media_player.living_room_2
           Family room: media_player.family_room_2
           Ethan's room: media_player.ethan_s_bedroom_display
           Garage: media_player.garage_2
-        echo_rooms: &music_echo_rooms
-          Living room Echo: Living Room Echo
-          Family room Echo: Family Room Echo
-          # Spotify still calls it "Garage echo" (its name in the Alexa app); it has
-          # lived in the master bedroom since 2026-11.
-          Master bedroom Echo: Garage echo
-          Every Echo: All echo devices
+          Entryway: media_player.entryway_speaker
+          # The master bedroom speaker isn't set up yet (2026-12-18): name it "Master
+          # Bedroom Speaker" in Music Assistant so its entity matches.
+          Master bedroom: media_player.master_bedroom_speaker
         uri: "{{ playlists.get(playlist, '') }}"
       sequence:
-        - if: "{{ uri == '' or (room not in ma_rooms and room not in echo_rooms) }}"
+        - if: "{{ uri == '' or room not in ma_rooms }}"
           then:
             - stop: "Unknown playlist or room: {{ playlist }} in {{ room }}"
               error: true
-        - if: "{{ room in echo_rooms }}"
-          then:
-            # Move Spotify to the Echo first: HA refreshes Spotify after this, so the
-            # play below lands on the Echo instead of Spotify's first device.
-            # First thing in the morning Spotify can answer "Resource not found:
-            # v1/me/player" to that move while the Echos are dormant (Ethan's 6:30 music,
-            # 2026-11-16 and 17); the same request a few seconds later works. That error
-            # isn't one continue_on_error catches, so the move runs in its own script,
-            # started without waiting (script.turn_on), and this loop checks whether
-            # Spotify arrived: up to 4 tries, the 3rd after reloading Spotify so HA
-            # fetches its device list again (it only does every 5 minutes).
-            - variables:
-                echo: "{{ echo_rooms[room] }}"
-            - repeat:
-                sequence:
-                  - if: "{{ repeat.index == 3 }}"
-                    then:
-                      - action: homeassistant.reload_config_entry
-                        target:
-                          entity_id: media_player.spotify_thedrake
-                      - wait_template: "{{ states('media_player.spotify_thedrake') not in ['unavailable', 'unknown'] }}"
-                        timeout: 30
-                      - delay: 3
-                  - action: script.turn_on
-                    target:
-                      entity_id: script.music_spotify_transfer
-                    data:
-                      variables:
-                        source: "{{ echo }}"
-                  - wait_template: "{{ state_attr('media_player.spotify_thedrake', 'source') == echo }}"
-                    timeout: 8
-                  - if: "{{ state_attr('media_player.spotify_thedrake', 'source') != echo and repeat.index < 4 }}"
-                    then:
-                      - delay: 5
-                until: "{{ state_attr('media_player.spotify_thedrake', 'source') == echo or repeat.index >= 4 }}"
-            - if: "{{ state_attr('media_player.spotify_thedrake', 'source') != echo }}"
-              then:
-                - action: persistent_notification.create
-                  data:
-                    notification_id: music_spotify_echo
-                    title: Music didn't start
-                    message: >-
-                      Spotify wouldn't play on the {{ room }} after 4 tries
-                      ({{ playlist }}, {{ now().strftime('%-I:%M %p') }}).
-                - stop: "Spotify couldn't reach {{ echo }}"
-                  error: true
-            - action: media_player.play_media
-              target:
-                entity_id: media_player.spotify_thedrake
-              data:
-                media_content_id: "{{ uri }}"
-                media_content_type: playlist
-          else:
-            - action: music_assistant.play_media
-              target:
-                entity_id: "{{ ma_rooms[room] }}"
-              data:
-                media_id: "{{ uri }}"
-                media_type: playlist
-                enqueue: replace
-
-    # Moves Spotify playback to a Spotify Connect device (an Echo). Its own script so
-    # music_play_playlist can start it with script.turn_on and survive the error
-    # Spotify sometimes gives (see the Echo branch there). Also the Echo tab's
-    # "Play on" tiles.
-    music_spotify_transfer:
-      alias: Music - Move Spotify to a device
-      icon: mdi:cast-audio
-      mode: parallel
-      max: 5
-      fields:
-        source:
-          name: Device
-          description: A name from media_player.spotify_thedrake's source_list.
-          required: true
-          selector:
-            text:
-      variables:
-        # Music Assistant players playing from Spotify (their media_content_id starts
-        # "spotify"). Left playing, MA takes the Spotify stream back from the Echo at
-        # the next track (2026-11-17, 5:46 PM). MA players playing radio or other
-        # sources are left alone.
-        ma_spotify_players: >-
-          {{ states.media_player
-             | selectattr('attributes.mass_player_type', 'defined')
-             | selectattr('state', 'eq', 'playing')
-             | selectattr('attributes.media_content_id', 'defined')
-             | selectattr('attributes.media_content_id', 'match', 'spotify')
-             | map(attribute='entity_id') | list }}
-      sequence:
-        - if: "{{ ma_spotify_players | count > 0 }}"
-          then:
-            - action: media_player.media_stop
-              target:
-                entity_id: "{{ ma_spotify_players }}"
-              continue_on_error: true
-        - action: media_player.select_source
+        - action: music_assistant.play_media
           target:
-            entity_id: media_player.spotify_thedrake
+            entity_id: "{{ ma_rooms[room] }}"
           data:
-            source: "{{ source }}"
-
-    # The Music page's Play buttons: the playlist dropdown and a room dropdown,
-    # input_select.music_room (Music Assistant tab, the default) or
-    # input_select.music_echo_room (Echo tab).
-    music_play_picked:
-      alias: Music - Play the picked playlist
-      icon: mdi:play
-      mode: parallel
-      fields:
-        room_entity:
-          name: Room dropdown
-          description: input_select.music_room (default) or input_select.music_echo_room.
-          example: input_select.music_echo_room
-          selector:
-            entity:
-              domain: input_select
-      variables:
-        picker: "{{ room_entity | default('input_select.music_room', true) }}"
-      sequence:
-        - action: script.music_play_playlist
-          data:
-            playlist: "{{ states('input_select.music_playlist') }}"
-            room: "{{ states(picker) }}"
-
-    # The Music page's Stop buttons: stops the room picked in room_entity's dropdown
-    # (as music_play_picked). An Echo room pauses Spotify, but only while Spotify is
-    # on an Echo: otherwise Spotify's player is Music Assistant or the Apple TV, and
-    # the Echo tab mustn't pause those.
-    music_stop_picked:
-      alias: Music - Stop the picked room
-      icon: mdi:stop
-      mode: parallel
-      fields:
-        room_entity:
-          name: Room dropdown
-          description: input_select.music_room (default) or input_select.music_echo_room.
-          example: input_select.music_echo_room
-          selector:
-            entity:
-              domain: input_select
-      variables:
-        ma_rooms: *music_ma_rooms
-        echo_rooms: *music_echo_rooms
-        room: "{{ states(room_entity | default('input_select.music_room', true)) }}"
-      sequence:
-        - if: "{{ room in echo_rooms }}"
-          then:
-            - if:
-                - condition: state
-                  entity_id: binary_sensor.spotify_on_an_echo
-                  state: "on"
-              then:
-                - action: media_player.media_pause
-                  target:
-                    entity_id: media_player.spotify_thedrake
-          else:
-            - action: media_player.media_stop
-              target:
-                entity_id: "{{ ma_rooms.get(room, 'media_player.kitchen_google') }}"
+            media_id: "{{ uri }}"
+            media_type: playlist
+            enqueue: replace

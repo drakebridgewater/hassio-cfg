@@ -7,8 +7,8 @@ variables:
   - color: 255, 193, 7
   - popup: /lovelace-main/dining
   - entity: binary_sensor.kitchen_motion_sensor_occupancy
-  - temp: sensor.dining_room_temperature_sensor_temperature
-  - humid: sensor.dining_room_temperature_sensor_humidity
+  - temp: sensor.living_room_temperature_sensor_temperature
+  - humid: sensor.thermostat_humidity
   - zone: main_area
   - badges:
       - name: Window open
@@ -27,7 +27,7 @@ variables:
         animation: glow
         condition:
           - condition: numeric_state
-            entity_id: sensor.dining_room_temperature_sensor_temperature
+            entity_id: sensor.living_room_temperature_sensor_temperature
             above: 74
       - name: Too cold
         target: main_icon
@@ -36,7 +36,7 @@ variables:
         animation: glow
         condition:
           - condition: numeric_state
-            entity_id: sensor.dining_room_temperature_sensor_temperature
+            entity_id: sensor.living_room_temperature_sensor_temperature
             below: 67
       - name: Occupied
         target: main_icon

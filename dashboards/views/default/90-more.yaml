@@ -1,0 +1,24 @@
+# More: the navbar's More button. A landing page for every page that isn't on the bar
+# (Home, Rooms, TV, Music), one section per group (sections/pages/more/).
+title: More
+path: more
+icon: mdi:dots-horizontal-circle-outline
+subview: true
+back_path: /lovelace-main/home
+type: sections
+max_columns: 3
+sections:
+  - type: grid
+    cards: !include ../../sections/pages/more/10-places.yaml
+  - type: grid
+    cards: !include ../../sections/pages/more/20-security.yaml
+  - type: grid
+    cards: !include ../../sections/pages/more/30-house.yaml
+  - type: grid
+    cards: !include ../../sections/pages/more/40-planning.yaml
+  - type: grid
+    cards: !include ../../sections/pages/more/50-other.yaml
+  - type: grid
+    cards:
+      - !include ../../frame/footer.yaml
+      - !include ../../navigation/navbar.yaml

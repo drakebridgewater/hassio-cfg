@@ -10,5 +10,4 @@ variables:
     - input_boolean.lighting_automation_blocker_ethan_s_room
   automations:
     - automation.lighting_automation_sensor_light_ethan
-    - automation.ethan_motion_light
     - automation.lighting_auto_off_ethan_s_bedroom_lights_off_after_30_minutes

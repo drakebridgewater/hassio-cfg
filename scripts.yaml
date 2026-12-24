@@ -232,14 +232,14 @@ abode_security_alert_notifications:
       dismiss_text: Send Warning TTS
       dismiss_option_mode: action
       dismiss_action:
-      - action: media_player.play_media
-        data:
-          media:
-            media_content_id: amzn_sfx_sirens_01
-            media_content_type: sound
-            metadata: {}
+      - action: tts.speak
         target:
-          entity_id: media_player.drake_s_echo
+          entity_id: tts.home_assistant_cloud
+        data:
+          media_player_entity_id: media_player.entryway_speaker
+          message: Warning. The alarm has been triggered and the homeowners have been
+            alerted.
+          cache: true
       dismiss_icon: exclamationmark.bubble
       message: 'Security Incident '
       icon: mdi:shield-search
@@ -578,27 +578,20 @@ panic_police:
       data:
         brightness_pct: 100
       continue_on_error: true
-    - action: switch.turn_on
-      target:
-        entity_id: switch.drivewaycam_dahua_siren
-      continue_on_error: true
-    - action: light.turn_on
-      target:
-        entity_id: light.drivewaycam_dahua_security_light
-      continue_on_error: true
     - action: lock.lock
       target:
-        entity_id: lock.og_u_bolt_pro
+        entity_id: lock.front_door
       continue_on_error: true
   - action: tts.speak
+    alias: Say it on the Entryway speaker too
+    continue_on_error: true
     target:
       entity_id: tts.home_assistant_cloud
     data:
-      media_player_entity_id: media_player.all_echo_devices
+      media_player_entity_id: media_player.entryway_speaker
       message: Police have been called. Police have been called. Police have been
         called.
       cache: true
-    continue_on_error: true
   - action: ticker.notify
     data:
       category: Safety
@@ -646,7 +639,7 @@ panic_fire:
     - action: lock.unlock
       continue_on_error: true
       target:
-        entity_id: lock.og_u_bolt_pro
+        entity_id: lock.front_door
     - action: cover.open_cover
       continue_on_error: true
       target:
@@ -666,10 +659,16 @@ panic_fire:
         floor_id:
         - main
         - basement
-  - action: notify.alexa_media_all_echo_devices
+  - action: tts.speak
+    alias: Say it on the Entryway speaker too
+    continue_on_error: true
+    target:
+      entity_id: tts.home_assistant_cloud
     data:
+      media_player_entity_id: media_player.entryway_speaker
       message: Fire alarm. Evacuate the house. Fire alarm. Evacuate the house. Fire
         alarm. Evacuate the house.
+      cache: true
   - action: ticker.notify
     continue_on_error: true
     data:
@@ -708,7 +707,7 @@ panic_medical:
     - action: lock.unlock
       continue_on_error: true
       target:
-        entity_id: lock.og_u_bolt_pro
+        entity_id: lock.front_door
     - action: light.turn_on
       continue_on_error: true
       data:
@@ -719,20 +718,22 @@ panic_medical:
         - living_room
         - kitchen
         - outdoors
-    - action: light.turn_on
-      continue_on_error: true
-      target:
-        entity_id: light.drivewaycam_dahua_security_light
     - action: media_player.media_stop
       continue_on_error: true
       target:
         floor_id:
         - main
         - basement
-  - action: notify.alexa_media_all_echo_devices
+  - action: tts.speak
+    alias: Say it on the Entryway speaker too
+    continue_on_error: true
+    target:
+      entity_id: tts.home_assistant_cloud
     data:
+      media_player_entity_id: media_player.entryway_speaker
       message: Medical assistance requested. Medical assistance requested. Help is
         needed in the house.
+      cache: true
   - action: ticker.notify
     continue_on_error: true
     data:
@@ -749,19 +750,10 @@ panic_stand_down:
   icon: mdi:check-decagram
   mode: restart
   sequence:
-  - parallel:
-    - action: switch.turn_off
-      continue_on_error: true
-      target:
-        entity_id: switch.drivewaycam_dahua_siren
-    - action: light.turn_off
-      continue_on_error: true
-      target:
-        entity_id: light.drivewaycam_dahua_security_light
-    - action: media_player.media_stop
-      continue_on_error: true
-      target:
-        entity_id: media_player.all_echo_devices
+  - action: media_player.media_stop
+    continue_on_error: true
+    target:
+      entity_id: media_player.entryway_speaker
   - if:
     - condition: template
       value_template: '{{ states(''scene.pre_panic_lights'') not in [''unavailable'',
@@ -1257,7 +1249,7 @@ jellyha_play_on_apple_tv_airplay_stream:
   variables:
     JELLYFIN_URL: http://192.168.1.100:8096
     JELLYFIN_API_KEY: YOUR_JELLYFIN_API_KEY_HERE
-    APPLE_TV_ENTITY: media_player.living_room_apple_tv
+    APPLE_TV_ENTITY: media_player.living_room
   fields:
     item_id:
       name: Item ID
@@ -1924,9 +1916,9 @@ holiday_lights_look:
           - 100
           brightness_pct: 80
 ethan_chore_announce:
-  alias: Ethan - Chore announcement (Echos)
-  description: Says a message on the Living Room and Family Room Echos at a louder
-    volume, then puts their volume back.
+  alias: Ethan - Chore announcement
+  description: Says a message on the Entryway speaker at a louder volume, then puts
+    its volume back.
   fields:
     message:
       name: Message
@@ -1936,39 +1928,37 @@ ethan_chore_announce:
   mode: queued
   sequence:
   - action: scene.create
-    alias: Snapshot Echo volumes
+    alias: Snapshot speaker volumes
     data:
-      scene_id: ethan_chore_echo_snapshot
+      scene_id: ethan_chore_speaker_snapshot
       snapshot_entities:
-      - media_player.drake_s_echo
-      - media_player.family_room_echo
+      - media_player.entryway_speaker
   - action: media_player.volume_set
     alias: Raise volume so it carries through the house
     continue_on_error: true
     data:
       volume_level: 0.55
     target:
-      entity_id:
-      - media_player.drake_s_echo
-      - media_player.family_room_echo
+      entity_id: media_player.entryway_speaker
   - delay:
       seconds: 2
-  - action: notify.alexa_media_drake_s_echo
+  - action: tts.speak
+    alias: Say it on the Entryway speaker
     continue_on_error: true
+    target:
+      entity_id: tts.home_assistant_cloud
     data:
+      media_player_entity_id: media_player.entryway_speaker
       message: '{{ message }}'
-  - action: notify.alexa_media_family_room_echo
-    continue_on_error: true
-    data:
-      message: '{{ message }}'
+      cache: false
   - alias: Let the announcement finish
     delay:
       seconds: 15
   - action: scene.turn_on
-    alias: Restore Echo volumes
+    alias: Restore speaker volumes
     continue_on_error: true
     target:
-      entity_id: scene.ethan_chore_echo_snapshot
+      entity_id: scene.ethan_chore_speaker_snapshot
 lighting_toggle_room_manual:
   alias: Lighting - Toggle a room Manual/Auto
   description: Dashboard tap for a room. Auto -> Manual uses the room's own manual
@@ -2012,3 +2002,240 @@ lighting_toggle_room_manual:
       blockers: '{{ ([cfg.blocker, cfg.manual] + cfg.extra) | unique | list if is_blocked
         else [cfg.manual] }}'
       mode: '{{ ''auto'' if is_blocked else ''manual'' }}'
+harmony_entryway_christmas:
+  alias: Entryway - Christmas
+  description: Harmony remote button. Playlists and rooms live in script.music_play_playlist
+    (packages/music.yaml).
+  icon: mdi:pine-tree
+  mode: single
+  sequence:
+  - action: script.music_play_playlist
+    data:
+      playlist: Christmas
+      room: Entryway
+harmony_entryway_daily_mix_1:
+  alias: Entryway - Daily Mix 1
+  description: Harmony remote button. Playlists and rooms live in script.music_play_playlist
+    (packages/music.yaml).
+  icon: mdi:playlist-music
+  mode: single
+  sequence:
+  - action: script.music_play_playlist
+    data:
+      playlist: Daily Mix 1
+      room: Entryway
+harmony_entryway_daily_mix_2:
+  alias: Entryway - Daily Mix 2
+  description: Harmony remote button. Playlists and rooms live in script.music_play_playlist
+    (packages/music.yaml).
+  icon: mdi:playlist-music
+  mode: single
+  sequence:
+  - action: script.music_play_playlist
+    data:
+      playlist: Daily Mix 2
+      room: Entryway
+harmony_entryway_disney_hits:
+  alias: Entryway - Disney Hits
+  description: Harmony remote button. Playlists and rooms live in script.music_play_playlist
+    (packages/music.yaml).
+  icon: mdi:castle
+  mode: single
+  sequence:
+  - action: script.music_play_playlist
+    data:
+      playlist: Disney Hits
+      room: Entryway
+harmony_entryway_ethans_playlist:
+  alias: Entryway - Ethan's Playlist
+  description: Harmony remote button. Playlists and rooms live in script.music_play_playlist
+    (packages/music.yaml).
+  icon: mdi:playlist-star
+  mode: single
+  sequence:
+  - action: script.music_play_playlist
+    data:
+      playlist: Ethan's Playlist
+      room: Entryway
+harmony_entryway_morning_wake_up:
+  alias: Entryway - Morning Wake Up
+  description: Harmony remote button. Playlists and rooms live in script.music_play_playlist
+    (packages/music.yaml).
+  icon: mdi:weather-sunset-up
+  mode: single
+  sequence:
+  - action: script.music_play_playlist
+    data:
+      playlist: Morning Wake Up
+      room: Entryway
+harmony_speaker_kitchen:
+  alias: Speaker - Kitchen
+  description: 'Harmony remote: adds the Kitchen speaker to the Entryway music, or
+    removes it if it is already in.'
+  icon: mdi:speaker-multiple
+  mode: single
+  sequence:
+  - if: '{{ ''media_player.kitchen_google'' in (state_attr(''media_player.entryway_speaker'',
+      ''group_members'') or []) }}'
+    then:
+    - action: media_player.unjoin
+      target:
+        entity_id: media_player.kitchen_google
+    else:
+    - action: media_player.join
+      target:
+        entity_id: media_player.entryway_speaker
+      data:
+        group_members:
+        - media_player.kitchen_google
+harmony_speaker_living_room:
+  alias: Speaker - Living Room
+  description: 'Harmony remote: adds the Living Room Apple TV to the Entryway music,
+    or removes it if it is already in.'
+  icon: mdi:speaker-multiple
+  mode: single
+  sequence:
+  - if: '{{ ''media_player.living_room_2'' in (state_attr(''media_player.entryway_speaker'',
+      ''group_members'') or []) }}'
+    then:
+    - action: media_player.unjoin
+      target:
+        entity_id: media_player.living_room_2
+    else:
+    - action: media_player.join
+      target:
+        entity_id: media_player.entryway_speaker
+      data:
+        group_members:
+        - media_player.living_room_2
+harmony_speaker_family_room:
+  alias: Speaker - Family Room
+  description: 'Harmony remote: adds the Family Room Apple TV to the Entryway music,
+    or removes it if it is already in.'
+  icon: mdi:speaker-multiple
+  mode: single
+  sequence:
+  - if: '{{ ''media_player.family_room_2'' in (state_attr(''media_player.entryway_speaker'',
+      ''group_members'') or []) }}'
+    then:
+    - action: media_player.unjoin
+      target:
+        entity_id: media_player.family_room_2
+    else:
+    - action: media_player.join
+      target:
+        entity_id: media_player.entryway_speaker
+      data:
+        group_members:
+        - media_player.family_room_2
+harmony_speaker_master_bedroom:
+  alias: Speaker - Master Bedroom
+  description: 'Harmony remote: adds the Master Bedroom speaker to the Entryway music,
+    or removes it if it is already in.'
+  icon: mdi:speaker-multiple
+  mode: single
+  sequence:
+  - if: '{{ ''media_player.master_bedroom_speaker'' in (state_attr(''media_player.entryway_speaker'',
+      ''group_members'') or []) }}'
+    then:
+    - action: media_player.unjoin
+      target:
+        entity_id: media_player.master_bedroom_speaker
+    else:
+    - action: media_player.join
+      target:
+        entity_id: media_player.entryway_speaker
+      data:
+        group_members:
+        - media_player.master_bedroom_speaker
+harmony_speakers_whole_house:
+  alias: Speakers - Whole House
+  description: 'Harmony remote: adds the Kitchen, Living Room, Family Room and Master
+    Bedroom to the Entryway music.'
+  icon: mdi:home-sound-in
+  mode: single
+  sequence:
+  - action: media_player.join
+    target:
+      entity_id: media_player.entryway_speaker
+    data:
+      group_members:
+      - media_player.kitchen_google
+      - media_player.living_room_2
+      - media_player.family_room_2
+      - media_player.master_bedroom_speaker
+harmony_speakers_entryway_only:
+  alias: Speakers - Entryway Only
+  description: 'Harmony remote: removes every other speaker from the Entryway music.
+    Speakers playing something else are left alone.'
+  icon: mdi:speaker
+  mode: single
+  sequence:
+  - variables:
+      others: '{{ (state_attr(''media_player.entryway_speaker'', ''group_members'')
+        or []) | reject(''eq'', ''media_player.entryway_speaker'') | list }}'
+  - if: '{{ others | count > 0 }}'
+    then:
+    - action: media_player.unjoin
+      target:
+        entity_id: '{{ others }}'
+harmony_group_volume_up:
+  alias: Group Volume Up
+  description: 'Harmony remote: one volume step up on the Entryway speaker and every
+    speaker joined to it.'
+  icon: mdi:volume-plus
+  mode: queued
+  max: 10
+  sequence:
+  - action: media_player.volume_up
+    target:
+      entity_id: '{{ ([''media_player.entryway_speaker''] + (state_attr(''media_player.entryway_speaker'',
+        ''group_members'') or [])) | unique | list }}'
+harmony_group_volume_down:
+  alias: Group Volume Down
+  description: 'Harmony remote: one volume step down on the Entryway speaker and every
+    speaker joined to it.'
+  icon: mdi:volume-minus
+  mode: queued
+  max: 10
+  sequence:
+  - action: media_player.volume_down
+    target:
+      entity_id: '{{ ([''media_player.entryway_speaker''] + (state_attr(''media_player.entryway_speaker'',
+        ''group_members'') or [])) | unique | list }}'
+harmony_group_mute:
+  alias: Group Mute
+  description: 'Harmony remote: mutes or unmutes the Entryway speaker and every speaker
+    joined to it.'
+  icon: mdi:volume-mute
+  mode: single
+  sequence:
+  - action: media_player.volume_mute
+    target:
+      entity_id: '{{ ([''media_player.entryway_speaker''] + (state_attr(''media_player.entryway_speaker'',
+        ''group_members'') or [])) | unique | list }}'
+    data:
+      is_volume_muted: '{{ not is_state_attr(''media_player.entryway_speaker'', ''is_volume_muted'',
+        true) }}'
+harmony_speakers_stop_all:
+  alias: Speakers - Stop All
+  description: 'Harmony remote, when Music ends: stops the music, removes every joined
+    speaker, then turns the Entryway speaker off. Turning the Entryway speaker off
+    first makes Music Assistant carry on in a joined room.'
+  icon: mdi:speaker-off
+  mode: single
+  sequence:
+  - variables:
+      others: '{{ (state_attr(''media_player.entryway_speaker'', ''group_members'')
+        or []) | reject(''eq'', ''media_player.entryway_speaker'') | list }}'
+  - action: media_player.media_stop
+    target:
+      entity_id: media_player.entryway_speaker
+  - if: '{{ others | count > 0 }}'
+    then:
+    - action: media_player.unjoin
+      target:
+        entity_id: '{{ others }}'
+  - action: media_player.turn_off
+    target:
+      entity_id: media_player.entryway_speaker

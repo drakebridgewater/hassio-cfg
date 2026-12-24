@@ -1,6 +1,6 @@
 # Ethan dashboard bar (dashboards/lovelace-ethan.yaml): back to the house, this
-# morning page, then the four pages of his tab row on lovelace-main
-# (decluttering-templates/person_tabs.yaml): room, automations, schedules, chores.
+# morning page, then his pages on lovelace-main: his room, the Ethan page (routines
+# and schedules) and his chores.
 type: custom:decluttering-card
 template: navbar
 variables:
@@ -18,15 +18,12 @@ variables:
       - url: /dashboard-ethan/morning
         icon: mdi:weather-sunset-up
         label: Morning
-      - url: /lovelace-main/ethan
+      - url: /lovelace-main/ethans-room
         icon: mdi:bed
         label: Room
-      - url: /lovelace-main/ethan-automations
-        icon: mdi:robot-outline
-        label: Automations
-      - url: /lovelace-main/ethan-schedules
+      - url: /lovelace-main/ethan
         icon: mdi:calendar-clock
-        label: Schedules
+        label: Routines
       - url: /choreops/kid/ethan/chores
         icon: mdi:checkbox-marked-circle-auto-outline
         label: Chores

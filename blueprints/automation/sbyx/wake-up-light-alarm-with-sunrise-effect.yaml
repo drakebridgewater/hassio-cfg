@@ -10,10 +10,7 @@ blueprint:
         it off. Color temperature range is auto-detected.
       selector:
         entity:
-          domain:
-          - light
-          multiple: false
-          reorder: false
+          domain: light
     timestamp_sensor:
       name: Alarm timestamp sensor
       description: 'Sensor with timestamp of next alarm with device_class: timestamp
@@ -21,10 +18,7 @@ blueprint:
       default: none
       selector:
         entity:
-          device_class:
-          - timestamp
-          multiple: false
-          reorder: false
+          device_class: timestamp
     manual_time:
       name: Manual alarm time
       description: Time to trigger alarm every day if timestamp sensor is not set.
@@ -38,9 +32,7 @@ blueprint:
         e.g. a (workday) sensor, device_tracker or person entity.
       default: none
       selector:
-        entity:
-          multiple: false
-          reorder: false
+        entity: {}
     sunrise_duration:
       name: Sunrise duration
       description: The sunrise will start the configured number of minutes before

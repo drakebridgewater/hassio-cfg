@@ -1,5 +1,6 @@
 
 # Shawna's section on Home. Each card shows only when she needs it:
+#   while the entryway daylight lamp is on and she's home: the lamp
 #   afternoons on a workday while she's out: where the kids are, for the drive home
 #   from 6:45 PM: master bedroom controls
 #   from 9 PM while the alarm is disarmed: the Goodnight scene and what to check first
@@ -10,16 +11,26 @@ visibility:
     users:
       - 79f6891d0d1b40a798e2407ca48889aa  # Shawna
 cards:
+  # Turning it off keeps it off until noon or midnight (packages/daylight_lamp.yaml)
+  - type: custom:decluttering-card
+    template: bubble_light
+    variables:
+      - entity: light.entryway_daylight_lamp
+      - name: Daylight lamp
+    visibility:
+      - condition: state
+        entity: light.entryway_daylight_lamp
+        state: 'on'
+      - condition: state
+        entity: person.shawna
+        state: home
+
   # Where the kids are, for the drive home from work
   - type: markdown
     content: |
       {% set abby = is_state('binary_sensor.abby_at_daycare', 'on') %}
-      {% set ethan = is_state('binary_sensor.ethan_at_daycare', 'on') %}
-      {% if abby and ethan %}
-        {% set message = "Abby and Ethan are at daycare" %}
-      {% else %}
-        {% set message = "Abby is at " ~ ("daycare" if abby else "home") ~ " and Ethan is at " ~ ("daycare" if ethan else "home") %}
-      {% endif %}
+      {% set ethan = is_state('binary_sensor.ethan_at_school', 'on') %}
+      {% set message = "Abby is at " ~ ("daycare" if abby else "home") ~ " and Ethan is at " ~ ("school" if ethan else "home") %}
       <h3><ha-alert alert-type="info">{{ message }}</ha-alert></h3>
     text_only: true
     visibility:

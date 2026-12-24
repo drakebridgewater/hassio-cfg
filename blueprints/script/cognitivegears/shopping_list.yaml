@@ -2,6 +2,7 @@ blueprint:
   name: ESC/POS — Shopping List
   description: 'Print all open items from a Home Assistant todo entity as a receipt-style
     shopping list. Drops a bordered title at the top and an itemised table below.
+    Item descriptions can be printed indented below each item.
 
     '
   domain: script
@@ -13,24 +14,33 @@ blueprint:
       selector:
         device:
           integration: escpos_printer
-          multiple: false
     todo_entity:
       name: Todo entity
       description: Which todo list to print.
       selector:
         entity:
-          domain:
-          - todo
-          multiple: false
-          reorder: false
+          domain: todo
     title:
       name: List title
       description: Heading printed at the top of the list.
       default: Shopping List
       selector:
-        text:
-          multiline: false
-          multiple: false
+        text: {}
+    show_descriptions:
+      name: Print descriptions
+      description: 'Print the item description (if any) indented below the item. A
+        list can have up to 200 rows, and each description line counts as one.
+
+        '
+      default: false
+      selector:
+        boolean: {}
+    description_prefix:
+      name: Description indent
+      description: Prefix placed in front of each description line.
+      default: '  - '
+      selector:
+        text: {}
     style:
       name: Border style
       description: Border-glyph family for the title + items table.
@@ -45,9 +55,6 @@ blueprint:
           - asterisk
           - hash
           - none
-          multiple: false
-          custom_value: false
-          sort: false
 mode: queued
 max_exceeded: silent
 sequence:
@@ -58,14 +65,21 @@ sequence:
     status: needs_action
   response_variable: todo_response
 - variables:
+    show_desc: !input show_descriptions
+    desc_prefix: !input description_prefix
     raw_items: '{{ (((todo_response | default({})).values() | list | first) or {}).get(''items'',
       []) }}
 
       '
     rows: "{% set ns = namespace(out=[]) %} {% for item in raw_items %}\n  {% set
-      summary = (item.summary | default('') | string).replace('\\n', ' ').replace('\\r',
+      summary = (item.summary | default('', true) | string).replace('\\n', ' ').replace('\\r',
       ' ').replace('|', '/').replace('\\t', ' ') | trim %}\n  {% set ns.out = ns.out
-      + [[summary]] %}\n{% endfor %} {{ ns.out }}\n"
+      + [[summary]] %}\n  {% if show_desc %}\n    {% set desc = item.description |
+      default('', true) | string %}\n    {% for line in desc.replace('\\r', '').split('\\n')
+      %}\n      {% set l = line.replace('|', '/').replace('\\t', ' ') | trim %}\n
+      \     {% if l %}\n        {% set ns.out = ns.out + [[(desc_prefix ~ l)[:1000]]]
+      %}\n      {% endif %}\n    {% endfor %}\n  {% endif %}\n{% endfor %} {{ ns.out
+      }}\n"
 - service: escpos_printer.print_box
   target:
     device_id: !input printer

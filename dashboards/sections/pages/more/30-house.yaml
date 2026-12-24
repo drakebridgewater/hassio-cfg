@@ -1,0 +1,70 @@
+# More page: running the house. Maintenance is Drake only and lights up while
+# something needs attention (sensor.maintenance_issues, packages/maintenance.yaml).
+- type: custom:bubble-card
+  card_type: separator
+  name: House
+  icon: mdi:home-outline
+- type: custom:button-card
+  template: action_tile
+  entity: climate.thermostat
+  name: Climate
+  icon: mdi:thermometer
+  label: >-
+    [[[ const t = entity.attributes.current_temperature;
+        return (t != null ? Math.round(t) + '° · ' : '') + hass.formatEntityAttributeValue(entity, 'hvac_action') ]]]
+  grid_options:
+    columns: 6
+  tap_action:
+    action: navigate
+    navigation_path: /lovelace-main/climate
+- type: custom:button-card
+  template: action_tile
+  entity: vacuum.roborock_q5
+  name: Cleaning
+  icon: mdi:vacuum-outline
+  label: '[[[ return hass.formatEntityState(entity) ]]]'
+  grid_options:
+    columns: 6
+  tap_action:
+    action: navigate
+    navigation_path: /lovelace-main/cleaning
+- type: custom:button-card
+  template: action_tile
+  name: Chores
+  icon: mdi:checkbox-marked-circle-auto-outline
+  label: Everyone's chores
+  grid_options:
+    columns: 6
+  tap_action:
+    action: navigate
+    navigation_path: /choreops
+- type: custom:button-card
+  template: action_tile
+  entity: sensor.maintenance_issues
+  name: Maintenance
+  icon: mdi:wrench-outline
+  variables:
+    tone: attention
+    'on': '[[[ return Number(entity.state) > 0 ]]]'
+  label: >-
+    [[[ const n = Number(entity.state);
+        return n > 0 ? n + (n === 1 ? ' thing needs' : ' things need') + ' attention' : 'All good' ]]]
+  grid_options:
+    columns: 6
+  visibility:
+    - condition: user
+      users:
+        - 9edc32828f114914baabce7b9ae21eb3
+  tap_action:
+    action: navigate
+    navigation_path: /lovelace-main/maintenance
+- type: custom:button-card
+  template: action_tile
+  name: Here
+  icon: mdi:map-marker-radius-outline
+  label: The room you're in (test)
+  grid_options:
+    columns: 6
+  tap_action:
+    action: navigate
+    navigation_path: /lovelace-main/here

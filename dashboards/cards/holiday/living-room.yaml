@@ -1,7 +1,10 @@
-# WLED strip around the living room (10.0.1.107). Used by the #holiday pop-up and the
-# Living Room page.
+# The living room front window lights (around the tree): WLED device "Front Window Pixel Lights" (10.0.1.107),
+# light.living_room_wled. Follows motion through 'Sensor Light - Living Room Christmas Tree'. The tree itself is
+# light.wled_christmas_tree (10.0.15.180), run by 'Holiday - Tree & Stairs Lights'.
+# Used by the #holiday pop-up and the Living Room page.
 type: custom:decluttering-card
 template: tile_wled
 variables:
   - device: living_room_wled
-  - name: Living room strip
+  - name: Front window
+  - icon: mdi:window-closed-variant

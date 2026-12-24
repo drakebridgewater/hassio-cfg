@@ -1,0 +1,55 @@
+# Every door and lock as one tile: green when shut/locked, amber when open/unlocked.
+# Tap for its controls. Keep this list in step with col1/05-status.yaml.
+type: vertical-stack
+cards:
+  - type: heading
+    heading: Doors and locks
+    heading_style: title
+    icon: mdi:door
+  - type: grid
+    columns: 2
+    square: false
+    cards:
+      - type: custom:button-card
+        template: status_tile
+        entity: lock.front_door
+        name: Front lock
+        icon: '[[[ return entity?.state === "locked" ? "mdi:lock" : "mdi:lock-open-variant" ]]]'
+        variables:
+          tone: '[[[ return entity?.state === "locked" ? "ok" : "attention" ]]]'
+        label: '[[[ const t = entity?.state === "locked" ? "Locked" : "Unlocked"; return `<span class="phone">${t}</span><span class="more">${t}</span>` ]]]'
+        tap_action:
+          action: more-info
+      - type: custom:button-card
+        template: status_tile
+        entity: cover.garage_door
+        name: Garage door
+        icon: '[[[ return entity?.state === "closed" ? "mdi:garage" : "mdi:garage-open" ]]]'
+        variables:
+          tone: '[[[ return entity?.state === "closed" ? "ok" : "attention" ]]]'
+        label: '[[[ const t = (entity?.state ?? "unknown").replace(/^./, (c) => c.toUpperCase()); return `<span class="phone">${t}</span><span class="more">${t}</span>` ]]]'
+        tap_action:
+          action: more-info
+      - &door
+        type: custom:button-card
+        template: status_tile
+        entity: binary_sensor.front_door
+        name: Front door
+        icon: '[[[ return entity?.state === "on" ? "mdi:door-open" : "mdi:door-closed" ]]]'
+        variables:
+          tone: '[[[ return entity?.state === "on" ? "attention" : "ok" ]]]'
+        label: '[[[ const t = entity?.state === "on" ? "Open" : "Closed"; return `<span class="phone">${t}</span><span class="more">${t}</span>` ]]]'
+        tap_action:
+          action: more-info
+      - <<: *door
+        entity: binary_sensor.kitchen_door
+        name: Kitchen door
+      - <<: *door
+        entity: binary_sensor.basement_sliding_door
+        name: Basement door
+      - <<: *door
+        entity: binary_sensor.garage_portal
+        name: Garage entry
+      - <<: *door
+        entity: binary_sensor.crawl_space_door
+        name: Crawl space

@@ -1,0 +1,42 @@
+# =============================================================================
+# Outdoor holiday light schedule times
+# =============================================================================
+# Used by the automation 'Outdoor Holiday Lights - Schedule & Sync' (automations.yaml):
+# on at morning_on, off at morning_off, on at sunset, off at night_off. The plain ids
+# are the weekday times, *_weekend the times used while binary_sensor.workday_sensor
+# is off (weekends and holidays). Set from the Schedule card in the #holiday pop-up
+# (dashboards/cards/holiday/schedule.yaml). No `initial:`, so the times survive restarts.
+# =============================================================================
+
+holiday_lights:
+  input_datetime:
+    holiday_lights_morning_on:
+      name: Holiday lights morning on (weekday)
+      icon: mdi:weather-sunset-up
+      has_date: false
+      has_time: true
+    holiday_lights_morning_off:
+      name: Holiday lights morning off (weekday)
+      icon: mdi:weather-sunny
+      has_date: false
+      has_time: true
+    holiday_lights_night_off:
+      name: Holiday lights night off (weekday)
+      icon: mdi:weather-night
+      has_date: false
+      has_time: true
+    holiday_lights_morning_on_weekend:
+      name: Holiday lights morning on (weekend)
+      icon: mdi:weather-sunset-up
+      has_date: false
+      has_time: true
+    holiday_lights_morning_off_weekend:
+      name: Holiday lights morning off (weekend)
+      icon: mdi:weather-sunny
+      has_date: false
+      has_time: true
+    holiday_lights_night_off_weekend:
+      name: Holiday lights night off (weekend)
+      icon: mdi:weather-night
+      has_date: false
+      has_time: true

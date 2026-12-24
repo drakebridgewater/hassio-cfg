@@ -3,7 +3,6 @@
 # builds the pop-ups it can open.
 type: vertical-stack
 cards:
-  - !include ../cards/ambient-glow.yaml
   - !include ../sections/footer/popups.yaml
   - type: vertical-stack
     cards: !include_dir_list ../popup_home

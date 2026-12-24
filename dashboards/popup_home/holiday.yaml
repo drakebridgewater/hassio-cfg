@@ -1,8 +1,8 @@
 # Holiday pop-up, opened by the Holiday Lights room card on Home and Tablet
 # (sections/spaces-cards/60-holiday.yaml). Opened to adjust the lights, so: one small
-# countdown line (tap for #birthdays, which lists what's coming up), then the schedule
-# the way room pages show it (lighting mode first, then the Holiday season switch), then
-# the lights (all at once, a one-tap look, then each light).
+# countdown line (tap for #birthdays, which lists what's coming up), the Holiday season
+# switch, then the lights (all at once, a one-tap look, then each light), and last the
+# outdoor schedule (Automatic/Manual and the weekday/weekend times).
 type: custom:bubble-card
 card_type: pop-up
 # Bubble Card 3.4.3 on HA 2026.11 draws its dark backdrop over the pop-up on phones.
@@ -92,12 +92,10 @@ cards:
       .w { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
       .d { color: var(--secondary-text-color); white-space: nowrap; flex: none; }
 
-  # Schedule first, like the lighting mode on every room page: Automatic runs the
-  # outdoor holiday schedule (automation 'Outdoor Holiday Lights - Schedule & Sync'),
-  # Manual leaves the roof and yard alone. Same card as the Outdoors page.
-  - !include ../cards/lighting-mode/outdoor.yaml
-  # The season switch: off, none of the holiday automations run (outdoor schedule,
-  # roof theme, indoor holiday lights).
+  # The season switch, first because it's the one Shawna reaches for: off stops the outdoor
+  # schedule and the roof themes. The tree's motion automation follows
+  # binary_sensor.christmas_season (Thanksgiving to Jan 3) instead, so the label names only
+  # the roof and yard.
   - type: custom:button-card
     template: action_tile
     entity: input_boolean.holiday_mode
@@ -105,8 +103,8 @@ cards:
     icon: mdi:string-lights
     label: >-
       [[[ return entity?.state === 'on'
-            ? 'On: the holiday schedules and roof themes run. Tap to end the season.'
-            : 'Off: no holiday automations run. Tap to start the season.' ]]]
+            ? 'On: the roof and yard follow the schedule below. Tap to end the season.'
+            : 'Off: the roof and yard stay as they are. Tap to start the season.' ]]]
     variables:
       tone: ok
       'on': '[[[ return entity?.state === "on" ]]]'
@@ -130,3 +128,13 @@ cards:
     heading_style: subtitle
   - !include ../cards/holiday/living-room.yaml
   - !include ../cards/holiday/mirror.yaml
+
+  # The schedule last (changed once a season): Automatic runs the outdoor holiday
+  # schedule (automation 'Outdoor Holiday Lights - Schedule & Sync'), Manual leaves the
+  # roof and yard alone; then its times. Same mode card as the Outdoors page.
+  - type: heading
+    heading: Outdoor schedule
+    heading_style: subtitle
+  - !include ../cards/lighting-mode/outdoor.yaml
+  # The schedule's times (morning on/off, night off; on at sunset is fixed).
+  - !include ../cards/holiday/schedule.yaml

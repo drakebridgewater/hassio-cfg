@@ -5,24 +5,21 @@ subview: true
 back_path: /lovelace-main/home
 type: sections
 max_columns: 3
-# Music, Music Assistant tab, no header or badges. The tabs across the top switch to
-# Echo (81-music-echo.yaml, Spotify on the Echos). Left (one column): the player +
-# queue. Right (two columns): one Quick play row (playlist, room, Play, Stop) over
-# the library. On a large screen it all fits and scrolling is locked
+# Music (Music Assistant), no header or badges. Left (one column): the player +
+# queue + library. Right (two columns): the playlists starred in Music
+# Assistant, as tap-to-play covers. On a large screen it all fits and scrolling is locked
 # (cards/scroll-lock.yaml); narrower, the sections stack and the page scrolls.
+# The Echo tab and its tabs row went on 2026-12-18 (the Echos are gone).
 sections:
-  - type: grid
-    column_span: 3
-    cards:
-      - !include ../../cards/music-tabs.yaml
   - type: grid
     cards:
       - !include ../../sections/pages/music/10-player.yaml
   - type: grid
     column_span: 2
-    cards: !include_dir_list ../../sections/pages/music/right
+    cards:
+      - !include ../../sections/pages/music/right/50-playlists.yaml
   - type: grid
     cards:
       - !include ../../frame/footer.yaml
-      - !include ../../navigation/house.yaml
+      - !include ../../navigation/navbar.yaml
       - !include ../../cards/scroll-lock.yaml

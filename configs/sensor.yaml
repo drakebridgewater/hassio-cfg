@@ -45,18 +45,6 @@
         - "veterans day"
 
 ###########################################
-# Power usage
-###########################################
-- platform: min_max
-  name: Current Power Hog
-  entity_ids:
-    - sensor.always_on_usage
-    - sensor.dryer_usage
-    - sensor.fridge_usage
-    - sensor.oven_usage
-    - sensor.stove_usage
-
-###########################################
 # Indoor Temperatures
 ###########################################
 - platform: min_max
@@ -68,9 +56,8 @@
     - sensor.thermostat_temperature
     - sensor.outdoor_sensor_display_in_office_temperature
     - sensor.living_room_temperature_sensor_temperature
-    - sensor.wirelesstag_main_freezer_temperature
-    - sensor.master_bedroom_temperature_temperature
-    - sensor.ethans_bedroom_temperature_sensor_temperature
+    - sensor.master_bedroom_temperature
+    - sensor.ethan_bedroom_temperature
     - sensor.family_room_smartsensor_temperature
 
 - platform: min_max
@@ -82,9 +69,8 @@
     - sensor.thermostat_temperature
     - sensor.outdoor_sensor_display_in_office_temperature
     - sensor.living_room_temperature_sensor_temperature
-    - sensor.wirelesstag_main_freezer_temperature
-    - sensor.master_bedroom_temperature_temperature
-    - sensor.ethans_bedroom_temperature_sensor_temperature
+    - sensor.master_bedroom_temperature
+    - sensor.ethan_bedroom_temperature
     - sensor.family_room_smartsensor_temperature
 
 ###########################################
@@ -348,14 +334,6 @@
   end: "{{ now() }}"
 
 - platform: history_stats
-  name: Visited school JK
-  entity_id: person.john_byles
-  state: School
-  type: count
-  start: "{{ today_at() }}"
-  end: "{{ now() }}"
-
-- platform: history_stats
   name: "Ethan school Visits Counter"
   entity_id: binary_sensor.ethan_at_school
   state: "on"
@@ -448,45 +426,5 @@
   entity_id: binary_sensor.ethan_at_school
   state: "on"
   type: time
-  start: "{{ today_at() }}"
-  end: "{{ now() }}"
-
-##############################################################################
-# 🏠 Home Life Patterns
-##############################################################################
-
-# How many times the fridge was opened today
-- platform: history_stats
-  name: "Fridge Opens Today"
-  entity_id: binary_sensor.fridge_door
-  state: "on"
-  type: count
-  start: "{{ today_at() }}"
-  end: "{{ now() }}"
-
-# Total time spent in the bathroom (if you have motion sensors)
-- platform: history_stats
-  name: "Bathroom Time This Week"
-  entity_id: binary_sensor.bathroom_motion
-  state: "on"
-  type: time
-  start: "{{ today_at() - timedelta(days=now().weekday()) }}"
-  end: "{{ now() }}"
-
-# How long the TV has been on today
-- platform: history_stats
-  name: "TV Time Today"
-  entity_id: media_player.living_room_tv
-  state: "playing"
-  type: time
-  start: "{{ today_at() }}"
-  end: "{{ now() }}"
-
-# How many times someone checked the front door camera
-- platform: history_stats
-  name: "Front Door Camera Views Today"
-  entity_id: camera.front_door
-  state: "streaming"
-  type: count
   start: "{{ today_at() }}"
   end: "{{ now() }}"

@@ -1,5 +1,6 @@
-# Sections-view header on every view: the alert ticker across the very top.
-# It hides itself when nothing needs attention. The status card is the first
+# Home's sections-view header: the alert ticker across the very top. Only Home has it
+# (Tablet shows it inside the hero); every other page starts with its own content.
+# It hides itself when nothing needs attention. The status card is Home's first
 # section (frame/status-section.yaml): headers cap their card at 700px.
 card: !include ../sections/banner/01-alert-ticker.yaml
 layout: center

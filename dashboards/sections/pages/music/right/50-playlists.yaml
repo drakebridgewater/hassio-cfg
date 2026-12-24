@@ -1,0 +1,146 @@
+# Music page, right panel: every playlist starred in Music Assistant, as covers
+# (sensor.music_favorite_playlists, packages/music.yaml; star one in MA and it shows up
+# within 15 minutes). A tap plays it on the speaker picked in the pills (see pick).
+# Only the covers scroll; the title, Party and the pills stay put.
+type: custom:button-card
+entity: sensor.music_favorite_playlists
+triggers_update: !include ../players.yaml
+show_icon: false
+show_state: false
+variables:
+  players: !include ../players.yaml
+name: Playlists
+tap_action:
+  action: none
+custom_fields:
+  # Where taps play, per browser: the speaker pill picked here or the player picked in
+  # the left card (they share the mass-player-card "mpc-player-sync" event), else the
+  # first one playing, else the entryway speaker. Picking here also switches the left
+  # card. Offline speakers are hidden.
+  pick: |
+    [[[
+      const key = 'music-page-player';
+      const card = this;
+      const win = document.defaultView;  // templates get a proxied window
+      // Light the picked pill without waiting for a re-render.
+      const mark = (id) => {
+        card._target = id;
+        card.shadowRoot?.querySelectorAll('.pill[data-id]').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === id));
+      };
+      const sync = (id) => win.dispatchEvent(new CustomEvent('mpc-player-sync', { detail: { player: id } }));
+      if (!card._mpcSync) {
+        card._mpcSync = true;
+        win.addEventListener('mpc-player-sync', (e) => {
+          const id = e.detail?.player;
+          if (!id) return;
+          win.localStorage.setItem(key, id);
+          mark(id);
+        });
+        // The left card starts listening 5 s after it loads; then show it this player.
+        setTimeout(() => card._target && sync(card._target), 6000);
+      }
+      const pick = (id) => { win.localStorage.setItem(key, id); mark(id); sync(id); };
+      const house = 'media_player.whole_house';  // its pill sits next to Party
+      const shown = variables.players.filter(id => states[id] && states[id].state !== 'unavailable');
+      // Short names for the pills; Apple TVs get the Apple logo instead of "AppleTV".
+      const names = { 'media_player.kitchen_google': 'Tablet', 'media_player.ethan_s_bedroom_display': "Ethan's room" };
+      const label = (id) => {
+        const full = states[id].attributes.friendly_name ?? id;
+        const apple = /apple ?tv/i.test(full);
+        return html`${apple ? html`<ha-icon icon="mdi:apple"></ha-icon>` : ''}${names[id] ?? full.replace(/\s*apple ?tv/i, '')}`;
+      };
+      card._pill = (id) => html`<button type="button" class="pill" data-id=${id}
+          aria-pressed=${id === card._target} @click=${() => pick(id)}>${label(id)}</button>`;
+      const saved = win.localStorage.getItem(key);
+      const current = shown.includes(saved) ? saved
+        : shown.find(id => states[id].state === 'playing') ?? 'media_player.entryway_speaker';
+      card._target = current;
+      return html`<style>
+          .pills { display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; padding:2px 0 }
+          .pills::-webkit-scrollbar { display:none }
+          .pill { flex:none; display:flex; align-items:center; gap:6px; font:inherit; font-size:14px; padding:10px 14px; min-height:44px; border-radius:22px;
+                  border:none; cursor:pointer; white-space:nowrap; color:var(--primary-text-color);
+                  background:color-mix(in srgb, var(--primary-text-color) 10%, transparent) }
+          .pill[aria-pressed="true"] { background:color-mix(in srgb, var(--accent-color) 40%, transparent); font-weight:500 }
+          .pill:active { transform:scale(.96) }
+          .pill ha-icon { --mdc-icon-size:18px }
+        </style>
+        <div class="pills" role="group" aria-label="Play on">
+          ${shown.filter(id => id !== house).map(id => card._pill(id))}
+        </div>`;
+    ]]]
+  # Whole House (a speaker pill, from pick) and Party: LedFx (lights to the music) joins
+  # or leaves the Whole House group; lit while in.
+  party: |
+    [[[
+      const house = 'media_player.whole_house', ledfx = 'media_player.ledfx_2';
+      const on = (states[house]?.attributes.group_members ?? []).includes(ledfx);
+      const toggle = () => on
+        ? hass.callService('media_player', 'unjoin', { entity_id: ledfx })
+        : hass.callService('media_player', 'join', { entity_id: house, group_members: [ledfx] });
+      // Party is not a speaker, so no data-id: picking a speaker never lights or dims it.
+      return html`<div style="display:flex; gap:8px">
+        ${states[house] && states[house].state !== 'unavailable' && this._pill ? this._pill(house) : ''}
+        <button type="button" class="pill" aria-pressed=${on} @click=${toggle}
+          title=${on ? 'LedFx is in Whole House: tap to take it out' : 'Add LedFx to Whole House'}>
+          <ha-icon icon="mdi:party-popper"></ha-icon>Party</button></div>`;
+    ]]]
+  grid: |
+    [[[
+      const list = entity?.attributes.playlists ?? [];
+      const play = (p) => hass.callService('music_assistant', 'play_media', {
+        entity_id: this._target ?? 'media_player.entryway_speaker',
+        media_id: p.uri, media_type: 'playlist', enqueue: 'replace' });
+      // padding-bottom: room for the floating navbar under the last row.
+      return html`<div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:12px;
+                              padding-bottom:96px">
+        ${list.map(p => html`
+          <div role="button" tabindex="0" title=${p.name} @click=${() => play(p)}
+               @keydown=${(e) => e.key === 'Enter' && play(p)}
+               style="position:relative; aspect-ratio:1; border-radius:16px; overflow:hidden; cursor:pointer;
+                      background:${p.image ? `center / cover no-repeat url("${p.image}")`
+                        : 'color-mix(in srgb, var(--primary-text-color) 10%, transparent)'}">
+            <div style="position:absolute; inset:auto 0 0 0; padding:18px 10px 8px; font-size:13px;
+                        font-weight:500; text-align:left; color:white; white-space:nowrap; overflow:hidden;
+                        text-overflow:ellipsis; background:linear-gradient(transparent, rgba(0,0,0,.75))">${p.name}</div>
+          </div>`)}
+      </div>`;
+    ]]]
+styles:
+  card:
+    - background: none
+    - border: none
+    - box-shadow: none
+    - padding: 4px
+    - cursor: default
+    # button-card turns off clicks on a card with no tap action; the pills,
+    # Party and the covers inside need them.
+    - pointer-events: auto
+  grid:
+    - grid-template-areas: '"n party" "pick pick" "grid grid"'
+    - grid-template-columns: minmax(0, 1fr) auto
+    - grid-template-rows: auto auto minmax(0, 1fr)
+    - row-gap: 12px
+  name:
+    - font-size: 20px
+    - font-weight: 500
+    - justify-self: start
+  custom_fields:
+    pick:
+      - width: 100%
+      - min-width: 0
+    party:
+      - justify-self: end
+    grid:
+      - width: 100%
+# Wide screens (scrolling locked, cards/scroll-lock.yaml): one window tall below the
+# page header, so only the covers scroll. Narrower, the covers flow into the page so a
+# swipe on them scrolls the page instead of trapping the finger in a box.
+extra_styles: |
+  @media (min-width: 1300px) {
+    ha-card { height: calc(var(--page-vh, 100vh) - 96px); }
+    #container { height: 100%; }
+    #grid { height: 100%; overflow-y: auto; overscroll-behavior: contain; }
+  }
+grid_options:
+  columns: full

@@ -235,11 +235,9 @@
   - at: '22:00:00'
     trigger: time
   conditions:
-  - condition: device
-    device_id: e94d22613669e78bee07420de5fa3490
-    domain: cover
-    entity_id: 7a7029efc5f0dd27b37916e9e77f7a5b
-    type: is_open
+  - condition: state
+    entity_id: cover.garage_door
+    state: open
   actions:
   - data:
       entity_id: media_player.kitchen_display
@@ -511,37 +509,38 @@
         data: {}
 - id: '1678677773928'
   alias: Inovelli - Master Bedroom Wall Switch
-  description: Config-button taps (2-5) play Spotify playlists on the master bedroom
-    Echo ("Garage echo" in Spotify) through script.music_play_playlist.
+  description: 'Config-button taps (2-5) play playlists on the master bedroom speaker
+    (Music Assistant, not set up yet) through script.music_play_playlist. Paddle up/down/hold
+    also drive Shawna''s bedside lamp (Matter, not in the Zigbee binding): it copies
+    the dresser lamp''s on/off and brightness.'
   use_blueprint:
     path: starbuck93/z2m-inovelli-blue-series-2-in-1-switch-dimmer.yaml
     input:
       switch: fe33892f63436bdeb8c9497b8fd25fb8
       config_single:
-      - data: {}
-        target:
-          device_id: 1c57b1909d22a458e23e606a7c9ffd66
+      - target:
+          entity_id: media_player.master_bedroom_speaker
         action: media_player.media_stop
       config_double:
       - action: script.music_play_playlist
         data:
           playlist: Engagement Party
-          room: Master bedroom Echo
+          room: Master bedroom
       config_triple:
       - action: script.music_play_playlist
         data:
           playlist: Daily Mix 1
-          room: Master bedroom Echo
+          room: Master bedroom
       config_quadruple:
       - action: script.music_play_playlist
         data:
           playlist: Daily Mix 2
-          room: Master bedroom Echo
+          room: Master bedroom
       config_quintuple:
       - action: script.music_play_playlist
         data:
           playlist: Toddler Songs that Don't Suck
-          room: Master bedroom Echo
+          room: Master bedroom
       down_double:
       - action: light.turn_off
         metadata: {}
@@ -559,6 +558,126 @@
             if is_state(''binary_sensor.lighting_blocked_master_bedroom'', ''off'')
             else [''input_boolean.lighting_automation_blocker_master_bedroom'', ''input_boolean.lighting_manual_override_master_bedroom'']
             }}'
+      up_single:
+      - alias: 'Shawna''s lamp is Matter, so it cannot join the paddle''s Zigbee binding:
+          copy the dresser lamp once the bound lamps settle (4 s: after "Wall switches
+          - Binding fallback" has fixed a missed binding at 2 s)'
+        delay:
+          seconds: 4
+      - if:
+        - condition: state
+          entity_id: light.master_bedroom_dresser_lamp
+          state: 'on'
+        then:
+        - action: light.turn_on
+          target:
+            entity_id: light.shawna_s_bedside_lamp
+          data:
+            brightness: '{{ state_attr(''light.master_bedroom_dresser_lamp'', ''brightness'')
+              | int(255) }}'
+        else:
+        - action: light.turn_off
+          target:
+            entity_id: light.shawna_s_bedside_lamp
+      up_release:
+      - alias: 'Shawna''s lamp is Matter, so it cannot join the paddle''s Zigbee binding:
+          copy the dresser lamp once the bound lamps settle'
+        delay:
+          seconds: 2
+      - if:
+        - condition: state
+          entity_id: light.master_bedroom_dresser_lamp
+          state: 'on'
+        then:
+        - action: light.turn_on
+          target:
+            entity_id: light.shawna_s_bedside_lamp
+          data:
+            brightness: '{{ state_attr(''light.master_bedroom_dresser_lamp'', ''brightness'')
+              | int(255) }}'
+        else:
+        - action: light.turn_off
+          target:
+            entity_id: light.shawna_s_bedside_lamp
+      down_release:
+      - alias: 'Shawna''s lamp is Matter, so it cannot join the paddle''s Zigbee binding:
+          copy the dresser lamp once the bound lamps settle'
+        delay:
+          seconds: 2
+      - if:
+        - condition: state
+          entity_id: light.master_bedroom_dresser_lamp
+          state: 'on'
+        then:
+        - action: light.turn_on
+          target:
+            entity_id: light.shawna_s_bedside_lamp
+          data:
+            brightness: '{{ state_attr(''light.master_bedroom_dresser_lamp'', ''brightness'')
+              | int(255) }}'
+        else:
+        - action: light.turn_off
+          target:
+            entity_id: light.shawna_s_bedside_lamp
+      down_single:
+      - action: light.turn_off
+        target:
+          entity_id: light.shawna_s_bedside_lamp
+- id: '1797902400001'
+  alias: Wall switches - Binding fallback
+  description: These switches drive their lamps through a direct Zigbee binding, which
+    is sent once and lost silently when the mesh is unsettled (Master Bedroom, 2026-12-21).
+    Two seconds after an up or down tap, HA turns on or off any bound lamp that missed
+    it. A new bound switch needs a trigger pair and an entry in the lamps map.
+  mode: parallel
+  triggers:
+  - trigger: mqtt
+    topic: zigbee2mqtt/Master Bedroom Wall Switch/action
+    id: Master Bedroom Wall Switch
+  - trigger: mqtt
+    topic: zigbee2mqtt/Master Bathroom Wall Switch/action
+    id: Master Bathroom Wall Switch
+  - trigger: mqtt
+    topic: zigbee2mqtt/Family Room Wall Switch/action
+    id: Family Room Wall Switch
+  - trigger: mqtt
+    topic: zigbee2mqtt/Awning Wall Switch/action
+    id: Awning Wall Switch
+  - trigger: mqtt
+    topic: zigbee2mqtt/Basement Hallway Wall Switch/action
+    id: Basement Hallway Wall Switch
+  conditions:
+  - condition: template
+    value_template: '{{ trigger.payload in [''up_single'', ''down_single''] }}'
+  actions:
+  - variables:
+      lamps_by_switch:
+        Master Bedroom Wall Switch:
+        - light.master_bedroom_dresser_lamp
+        Master Bathroom Wall Switch:
+        - light.master_bathroom_lamp_01
+        - light.master_bathroom_lamp_02
+        - light.master_bathroom_lamp_03
+        Family Room Wall Switch:
+        - light.family_room_ceiling_lamp_01
+        - light.family_room_ceiling_lamp_02
+        - light.family_room_ceiling_lamp_03
+        Awning Wall Switch:
+        - light.awning_left_lamp
+        - light.awning_right_lamp
+        Basement Hallway Wall Switch:
+        - light.basement_hallway_lamp
+      want: '{{ ''on'' if trigger.payload == ''up_single'' else ''off'' }}'
+  - delay:
+      seconds: 2
+  - variables:
+      missed: '{{ lamps_by_switch[trigger.id] | reject(''is_state'', want) | list
+        }}'
+  - condition: template
+    value_template: '{{ missed | count > 0 }}'
+  - action: light.turn_{{ want }}
+    target:
+      entity_id: '{{ missed }}'
 - id: '1678713705633'
   alias: Inovelli - Upstairs Wall Switch
   description: Config-button music taps are off until there's an upstairs Music Assistant
@@ -574,11 +693,9 @@
           - input_boolean.lighting_automation_blocker_stairs
         action: input_boolean.toggle
       config_single:
-      - action: media_player.toggle
-        metadata: {}
+      - action: media_player.media_play_pause
         target:
-          entity_id: media_player.drake_s_echo
-        data: {}
+          entity_id: media_player.entryway_speaker
       config_double:
       - action: script.music_play_playlist
         data:
@@ -725,152 +842,6 @@
     input:
       switch: c8d90d418ff1048266a66863b81ddf34
       config_single: []
-- id: '1687452680690'
-  alias: HVAC Automation
-  description: ''
-  triggers:
-  - id: AutoHVAC-ON
-    entity_id:
-    - binary_sensor.any_door_open_group
-    - binary_sensor.window_open_group
-    from: 'on'
-    to: 'off'
-    for:
-      hours: 0
-      minutes: 20
-      seconds: 0
-    trigger: state
-  - id: AutoHVAC-OFF
-    entity_id:
-    - binary_sensor.window_open_group
-    from: 'off'
-    to: 'on'
-    for:
-      hours: 0
-      minutes: 2
-      seconds: 0
-    trigger: state
-  - id: AutoHVAC-OFF
-    entity_id:
-    - binary_sensor.any_door_open_group
-    for:
-      hours: 0
-      minutes: 10
-      seconds: 0
-    from: 'off'
-    to: 'on'
-    trigger: state
-  - id: climateTriggerWithOpen
-    device_id: f80a8033b99b82d21b310a3a201f77d2
-    domain: climate
-    entity_id: 65f2bbe30d299d07c13fd20af182b4f5
-    type: hvac_mode_changed
-    to: auto
-    trigger: device
-  - id: climateTriggerWithOpen
-    device_id: f80a8033b99b82d21b310a3a201f77d2
-    domain: climate
-    entity_id: 65f2bbe30d299d07c13fd20af182b4f5
-    type: hvac_mode_changed
-    to: cool
-    trigger: device
-  - id: climateTriggerWithOpen
-    device_id: f80a8033b99b82d21b310a3a201f77d2
-    domain: climate
-    entity_id: 65f2bbe30d299d07c13fd20af182b4f5
-    type: hvac_mode_changed
-    to: heat_cool
-    trigger: device
-  - id: climateTriggerWithOpen
-    device_id: f80a8033b99b82d21b310a3a201f77d2
-    domain: climate
-    entity_id: 65f2bbe30d299d07c13fd20af182b4f5
-    type: hvac_mode_changed
-    to: heat
-    trigger: device
-  conditions:
-  actions:
-  - choose:
-    - conditions:
-      - condition: trigger
-        id: AutoHVAC-ON
-      - condition: and
-        conditions:
-        - condition: state
-          entity_id: binary_sensor.any_door_open_group
-          state: 'off'
-        - condition: state
-          entity_id: binary_sensor.window_open_group
-          state: 'off'
-        - condition: state
-          entity_id: climate.thermostat
-          state: 'off'
-      sequence:
-      - data:
-          hvac_mode: '{{ states(''input_text.hvac_previous_active_state'') }}'
-        target:
-          entity_id: climate.thermostat
-        action: climate.set_hvac_mode
-      - service: ticker.notify
-        data:
-          category: HVAC Events
-          title: Notification
-          message: HVAC Turned ON to {{ states('input_text.hvac_previous_active_state')
-            }}
-    - conditions:
-      - condition: trigger
-        id: climateTriggerWithOpen
-      - condition: or
-        conditions:
-        - condition: state
-          entity_id: binary_sensor.window_open_group
-          state: 'on'
-        - condition: state
-          entity_id: binary_sensor.any_door_open_group
-          state: 'on'
-      sequence:
-      - data:
-          value: 'A door or window is still open while the HVAC was activated. Check
-            the app to see which windows or doors are open. '
-        target:
-          entity_id: input_text.broadcast_message
-        action: input_text.set_value
-    - conditions:
-      - condition: not
-        conditions:
-        - condition: device
-          device_id: f80a8033b99b82d21b310a3a201f77d2
-          domain: climate
-          entity_id: 65f2bbe30d299d07c13fd20af182b4f5
-          type: is_hvac_mode
-          hvac_mode: 'off'
-      - condition: trigger
-        id: AutoHVAC-OFF
-      - condition: or
-        conditions:
-        - condition: state
-          entity_id: binary_sensor.window_open_group
-          state: 'on'
-        - condition: state
-          entity_id: binary_sensor.any_door_open_group
-          state: 'on'
-      sequence:
-      - data:
-          value: '{{ states(''climate.thermostat'') }}'
-        target:
-          entity_id: input_text.hvac_previous_active_state
-        action: input_text.set_value
-      - data: {}
-        target:
-          entity_id: climate.thermostat
-        action: climate.turn_off
-      - service: ticker.notify
-        data:
-          category: HVAC Events
-          title: Notification
-          message: HVAC Turned Off (Previously {{     states('input_text.hvac_previous_active_state')
-            }} )"
-  mode: single
 - id: '1687527752158'
   alias: Notification - Garbage (ridwell) reminder
   description: ''
@@ -924,7 +895,7 @@
       title: "\U0001F514 Front Door"
       message: Someone is at the front door
       critical: '{{ now().hour >= 21 or now().hour < 7 }}'
-      navigate_to: /lovelace
+      navigate_to: /lovelace-main/entry
       data:
         tag: doorbell-{{ now().strftime('%Y%m%d%H%M%S') }}
         group: doorbell
@@ -935,6 +906,7 @@
         actions:
         - action: DOORBELL_VIEW
           title: "\U0001F441 View Live"
+          uri: /lovelace-main/entry
           icon: sfsymbols:eye
           destructive: false
         - action: DOORBELL_TALK
@@ -977,16 +949,6 @@
       metadata: {}
       data:
         message: '{{ states(''input_text.broadcast_message'') }}'
-  - metadata: {}
-    data:
-      message: '{{ states(''input_text.broadcast_message'') }}'
-    action: notify.alexa_media_drake_s_echo
-    continue_on_error: true
-  - metadata: {}
-    data:
-      message: '{{ states(''input_text.broadcast_message'') }}'
-    action: notify.alexa_media_family_room_echo
-    continue_on_error: true
   - alias: Flash all switches yellow fast-blink for 20s (broadcast notification visual)
     action: script.led_set
     data:
@@ -1014,7 +976,7 @@
   - action: tts.cloud_say
     data:
       cache: false
-      entity_id: media_player.kitchen_amped_esp32
+      entity_id: media_player.entryway_speaker
       message: '{{ states(''input_text.broadcast_message'') }}'
   - data:
       value: ''
@@ -1456,113 +1418,6 @@
           - 6adc68e0e9f5f7898dd5c3d70d445621
         action: light.turn_on
   mode: single
-- id: '1695094547671'
-  alias: Security Automations
-  description: ''
-  triggers:
-  - id: entry-doors
-    entity_id:
-    - binary_sensor.front_door
-    - binary_sensor.garage_portal
-    to:
-    - 'on'
-    trigger: state
-  - id: doors
-    entity_id:
-    - binary_sensor.basement_sliding_door
-    - binary_sensor.kitchen_door
-    to:
-    - 'on'
-    trigger: state
-  - entity_id:
-    - binary_sensor.kitchen_window
-    - binary_sensor.dinning_room_window
-    - binary_sensor.master_bedroom_window
-    - binary_sensor.master_bathroom_window
-    - binary_sensor.office_window
-    - binary_sensor.awning_left_window
-    - binary_sensor.awning_right_window
-    - binary_sensor.ethan_s_bedroom_window_sensor_contact
-    - binary_sensor.basement_bathroom_window_contact
-    id: window
-    to:
-    - 'on'
-    trigger: state
-  - entity_id:
-    - cover.garage_door
-    id: garage
-    to:
-    - open
-    trigger: state
-  conditions:
-  actions:
-  - choose:
-    - conditions:
-      - condition: trigger
-        id:
-        - doors
-        - entry-doors
-      - condition: or
-        conditions:
-        - condition: device
-          device_id: 2e352ec054b810b88b5af3a785913c4c
-          entity_id: c4544c671c613b57ec10d88f99678c2a
-          domain: alarm_control_panel
-          type: is_armed_home
-        - condition: device
-          device_id: 2e352ec054b810b88b5af3a785913c4c
-          entity_id: c4544c671c613b57ec10d88f99678c2a
-          domain: alarm_control_panel
-          type: is_armed_away
-      sequence:
-      - data:
-          category: Security
-          title: Abode Triggered
-          message: '{{ trigger.to_state.attributes.friendly_name }} opened'
-        action: ticker.notify
-    - conditions:
-      - condition: trigger
-        id: window
-      - condition: or
-        conditions:
-        - condition: device
-          device_id: 2e352ec054b810b88b5af3a785913c4c
-          entity_id: c4544c671c613b57ec10d88f99678c2a
-          domain: alarm_control_panel
-          type: is_armed_home
-        - condition: device
-          device_id: 2e352ec054b810b88b5af3a785913c4c
-          entity_id: c4544c671c613b57ec10d88f99678c2a
-          domain: alarm_control_panel
-          type: is_armed_away
-      sequence:
-      - data:
-          category: Security
-          title: Abode Triggered
-          message: '{{ trigger.to_state.attributes.friendly_name }} opened'
-        action: ticker.notify
-    - conditions:
-      - condition: trigger
-        id: garage
-      - condition: or
-        conditions:
-        - condition: device
-          device_id: 2e352ec054b810b88b5af3a785913c4c
-          entity_id: c4544c671c613b57ec10d88f99678c2a
-          domain: alarm_control_panel
-          type: is_armed_home
-        - condition: device
-          device_id: 2e352ec054b810b88b5af3a785913c4c
-          entity_id: c4544c671c613b57ec10d88f99678c2a
-          domain: alarm_control_panel
-          type: is_armed_away
-      sequence:
-      - data:
-          category: Security
-          title: Abode Triggered
-          message: '{{ trigger.to_state.attributes.friendly_name }} opened'
-        action: ticker.notify
-  mode: single
 - id: '1695133842578'
   alias: Time - Every 10 minutes
   description: Triggers every 10 minutes and executes actions conditionally
@@ -1581,6 +1436,7 @@
     then:
     - action: system_log.write
       data:
+        level: debug
         message: 20-minute interval actions executing.
   - alias: Every 30 minutes
     if:
@@ -1590,6 +1446,7 @@
     then:
     - action: system_log.write
       data:
+        level: debug
         message: 30-minute interval actions executing.
   - alias: Every 1 hour (Sun Up)
     if:
@@ -2132,22 +1989,6 @@
             priority: 0
     enabled: true
   mode: single
-- id: '1696868562528'
-  alias: Lighting - Ethan Motion Light
-  description: ''
-  use_blueprint:
-    path: self/my_motion_sensetive_entities.yaml
-    input:
-      motion_sensor:
-      - binary_sensor.ethans_bedroom_presence_sensor_pir_sensor
-      presence_sensor:
-      - binary_sensor.ethans_bedroom_presence_sensor_occupancy
-      target_entity: light.ethan_s_bedroom_wall_switch
-      illuminance_sensor: sensor.ethans_bedroom_presence_sensor_light_sensor
-      illuminance_cutoff: input_number.ethan_s_bedroom_lighting_illuminance_cutoff
-      blocker_entity: binary_sensor.lighting_blocked_ethan_s_room
-      no_motion_wait: input_number.ethan_s_bedroom_lights_auto_off_durations
-      target_off_entity: light.ethan_s_bedroom_wall_switch
 - id: '1697044645224'
   alias: Lutron Aurora - Living Room Dimmer Control
   description: ''
@@ -2161,16 +2002,20 @@
         - 421897fee7da5ba66a1b1714796c50dc
 - id: '1697586855968'
   alias: Lighting - Family Room Auto
-  description: ''
+  description: Family room ambiance lights on with presence, off 5 minutes after it
+    clears. Paused while the family room blocker is on. (Blackshome since 2026-12-18;
+    the off time was a slider before.)
   use_blueprint:
-    path: freakshock88/motion_illuminance_activated_entity.yaml
+    path: Blackshome/sensor-light.yaml
     input:
-      motion_sensor: binary_sensor.athom_family_room_presence_sensor_occupancy
-      blocker_entity: input_boolean.lighting_automation_blocker_family_room
-      no_motion_wait: input_number.family_room_lighting_auto_off_duration
-      target_off_entity: light.family_room_ambiance_lights_group
-      turn_off_blocker_entity: input_boolean.lighting_automation_blocker_family_room
-      target_entity: light.family_room_ambiance_lights_group
+      motion_trigger:
+      - binary_sensor.athom_family_room_presence_sensor_occupancy
+      light_switch:
+        entity_id: light.family_room_ambiance_lights_group
+      time_delay: 5
+      include_state_control: state_control_enabled
+      state_control_entity: input_boolean.lighting_automation_blocker_family_room
+      state_control_activation_state: 'off'
 - id: '1702588565375'
   alias: Lighting - auto off - Ethan's Bedroom Lights off after 30 minutes
   description: ''
@@ -2281,122 +2126,6 @@
       selected_action_medical:
       - action: script.panic_medical
         data: {}
-- id: '1728395631624'
-  alias: Ethan's Morning Routine
-  initial_state: false
-  description: This is a morning routine that takes place over 30 minutes.
-  triggers:
-  - at: input_datetime.ethan_s_alarm_clock
-    trigger: time
-  conditions:
-  - condition: state
-    entity_id: binary_sensor.workday_sensor
-    state: 'on'
-  actions:
-  - alias: Announce time
-    action: input_text.set_value
-    target:
-      entity_id: input_text.broadcast_message
-    data:
-      value: 'Good morning! The time is {{ now().strftime("%R") }}; 30 minutes until
-        it''s time to leave '
-    enabled: true
-  - delay:
-      hours: 0
-      minutes: 5
-      seconds: 0
-      milliseconds: 0
-  - action: input_text.set_value
-    target:
-      entity_id: input_text.broadcast_message
-    data:
-      value: Good morning, Ethan, let's get dressed and brush our teeth. Then we can
-        enjoy some TV with breakfast
-    enabled: true
-    alias: Dressed, Teeth
-  - delay:
-      hours: 0
-      minutes: 5
-      seconds: 0
-      milliseconds: 0
-  - action: input_text.set_value
-    target:
-      entity_id: input_text.broadcast_message
-    data:
-      value: Ethan, the time is {{ now().strftime("%R") }}. Let's finish our breakfast
-        and enjoy a little TV
-    alias: Breakfast and TV
-  - alias: Stop when everyone leaves
-    if:
-    - condition: state
-      entity_id: binary_sensor.home_occupied
-      state: 'off'
-    then:
-    - stop: ''
-  - delay:
-      hours: 0
-      minutes: 10
-      seconds: 0
-      milliseconds: 0
-  - alias: 10m of breakfast time
-    action: input_text.set_value
-    target:
-      entity_id: input_text.broadcast_message
-    data:
-      value: Ethan, the time is {{ now().strftime("%R") }}. 10 more minutes of Breakfast
-        time
-  - delay:
-      hours: 0
-      minutes: 5
-      seconds: 0
-      milliseconds: 0
-  - alias: Stop when everyone leaves
-    if:
-    - condition: state
-      entity_id: binary_sensor.home_occupied
-      state: 'off'
-    then:
-    - stop: No one is home to hear the alerts
-  - alias: 'Turning off TV Announcement '
-    action: input_text.set_value
-    target:
-      entity_id: input_text.broadcast_message
-    data:
-      value: Let's turn off the TV and get ready to leave
-  - delay:
-      hours: 0
-      minutes: 0
-      seconds: 20
-      milliseconds: 0
-  - action: media_player.turn_off
-    metadata: {}
-    data: {}
-    target:
-      device_id:
-      - e3266970b27cc3c57e132b80a8ccb99b
-      - 8b27845dce57d10e18cab1d75eaed237
-      - 7faf1cd1556b1f9b6c25075f6469ac97
-      entity_id: media_player.kitchen_display
-    continue_on_error: true
-  - delay:
-      hours: 0
-      minutes: 4
-      seconds: 0
-      milliseconds: 0
-  - if:
-    - condition: state
-      entity_id: binary_sensor.home_occupied
-      state: 'off'
-    then:
-    - stop: ''
-    alias: Stop when everyone leaves
-  - alias: Goodbye
-    action: input_text.set_value
-    target:
-      entity_id: input_text.broadcast_message
-    data:
-      value: Goodbye and have a great day!
-  mode: single
 - id: '1734626932667'
   alias: Battery Low Notification
   description: Battery Low Notification with auto dismiss
@@ -2448,312 +2177,6 @@
       device_id: '{{ trigger.event.data.device_id }}'
       source_entity_id: '{{ trigger.event.data.source_entity_id }}'
   mode: queued
-- id: '1734639046187'
-  alias: Lighting - Indoor Holiday
-  description: ''
-  triggers:
-  - trigger: state
-    entity_id:
-    - binary_sensor.entry_motion_sensor
-    - binary_sensor.hallway_motion_sensor
-    - binary_sensor.kitchen_motion_sensor_occupancy
-    - binary_sensor.living_room_presence_sensor_occupancy
-    to:
-    - 'on'
-    id: Detected
-  - trigger: state
-    entity_id:
-    - binary_sensor.entry_motion_sensor
-    - binary_sensor.hallway_motion_sensor
-    - binary_sensor.kitchen_motion_sensor_occupancy
-    to:
-    - 'off'
-    id: Clear
-    for:
-      hours: 0
-      minutes: 30
-      seconds: 0
-  conditions: []
-  actions:
-  - choose:
-    - conditions:
-      - condition: trigger
-        id:
-        - Detected
-      sequence:
-      - action: light.turn_on
-        metadata: {}
-        data: {}
-        target:
-          entity_id: light.wled_candles
-          device_id: 09b3d9e047c030019ca0063f3c6ca67e
-    - conditions:
-      - condition: trigger
-        id:
-        - Clear
-      sequence:
-      - action: light.turn_off
-        metadata: {}
-        data: {}
-        target:
-          device_id:
-          - 09b3d9e047c030019ca0063f3c6ca67e
-          - cee4a8a280c38cd49afde9aa74269fdc
-  mode: single
-- id: '1736262664324'
-  alias: Ethan's Bedtime Routine
-  initial_state: false
-  description: "This automation is set to start at a specific time we've chosen for
-    Ethan's bedtime. It only runs if our alarm system is disarmed and Ethan's bedroom
-    light is off.\nHere's the step-by-step flow:\n1. Initial Warning (5 min before
-    cleanup): It broadcasts a message saying, \"Ethan bedtime is soon. Let's have
-    5 more minutes of play then we can clean up.\" \n2. Cleanup Prompt: After 5 minutes,
-    it broadcasts, \"Time to clean up. Let's make sure all our toys are put in our
-    room or in the bins.\" \n3. Bath Decision Point: After another 5 minutes, it asks,
-    \"Ethan, did you get everything cleaned up. Do you want to take a bath?\"\n    \n
-    \   a. If the bath light is turned on within 5 minutes: The automation assumes
-    a\n    bath is happening. It will then announce, \"Looks like we're taking a bath!\",\n
-    \   give a 15-minute warning (after 3 min delay), a 10-minute warning (after\n
-    \   another 5 min delay), and then repeatedly prompt \"Ethan, time to get out
-    of\n    the bath\" every 5 minutes until the bath light is turned off.\n  \n    b.
-    If the bath light remains off: The automation assumes no bath. It\n    broadcasts,
-    \"Ethan, let's skip bath tonight and read a book! Let's go\n    downstairs, get
-    ready for bed, and pick out a book.\" It then waits for the\n    downstairs light
-    to turn on, announces \"So many book choices...\", and waits\n    for that light
-    to turn off. \n\n4. Final Wind-down: Regardless of the bath choice, it then broadcasts,
-    \"Don't forget to brush your teeth. Goodnight Ethan.\" \n5. Optional Snack/Milk:
-    After a 5-minute delay, if Ethan's bedroom light is still off, it offers, \"Would
-    you like one last snack or milk before bed?\"\nThis routine aims to provide gentle,
-    timed prompts to help Ethan transition smoothly through his evening activities."
-  triggers:
-  - at: input_datetime.ethan_s_bedtime
-    platform: time
-  conditions:
-  - condition: state
-    entity_id: alarm_control_panel.default
-    state: disarmed
-  - condition: device
-    type: is_off
-    device_id: c8d90d418ff1048266a66863b81ddf34
-    entity_id: 45210a8d951016e08349e3759de2023e
-    domain: light
-  actions:
-  - action: input_text.set_value
-    target:
-      entity_id: input_text.broadcast_message
-    data:
-      value: 'Ethan bedtime is soon. Let''s have 5 more minutes of play then we can
-        clean up. '
-    enabled: false
-    alias: 5m warning
-  - delay:
-      hours: 0
-      minutes: 5
-      seconds: 0
-      milliseconds: 0
-    enabled: false
-  - action: input_text.set_value
-    target:
-      entity_id: input_text.broadcast_message
-    data:
-      value: Time to clean up. Let's make sure all our toys are put in our room or
-        in the bins.  Then we can decide if we'll take a bath today
-    enabled: true
-    alias: clean up -> 5m-> bath
-  - delay:
-      hours: 0
-      minutes: 5
-      seconds: 0
-      milliseconds: 0
-  - action: input_text.set_value
-    target:
-      entity_id: input_text.broadcast_message
-    data:
-      value: It's now bath time if you'd like to take a bath.
-    enabled: true
-    alias: Bath time
-  - delay:
-      hours: 0
-      minutes: 10
-      seconds: 0
-      milliseconds: 0
-  - action: input_text.set_value
-    target:
-      entity_id: input_text.broadcast_message
-    data:
-      value: Ethan, 10 minutes until it's pajamas and a book time! Would you like
-        a snack while we read?
-    enabled: true
-    alias: 10->book
-  - delay:
-      hours: 0
-      minutes: 10
-      seconds: 0
-      milliseconds: 0
-  - action: input_text.set_value
-    target:
-      entity_id: input_text.broadcast_message
-    data:
-      value: Ethan, Let's get ready for bed with a book
-    enabled: true
-    alias: book time
-  - delay:
-      hours: 0
-      minutes: 13
-      seconds: 0
-      milliseconds: 0
-  - action: input_text.set_value
-    target:
-      entity_id: input_text.broadcast_message
-    data:
-      value: '2 more minutes of books until we head to bed. '
-    enabled: true
-    alias: book time
-  - delay:
-      hours: 0
-      minutes: 2
-      seconds: 0
-      milliseconds: 0
-  - alias: Goodnight
-    action: input_text.set_value
-    target:
-      entity_id: input_text.broadcast_message
-    data:
-      value: Goodnight Ethan! Don't forget to brush your teeth
-    enabled: true
-  - if:
-    - condition: device
-      type: is_off
-      device_id: c8d90d418ff1048266a66863b81ddf34
-      entity_id: 45210a8d951016e08349e3759de2023e
-      domain: light
-    then:
-    - wait_for_trigger:
-      - type: turned_on
-        device_id: c8d90d418ff1048266a66863b81ddf34
-        entity_id: 45210a8d951016e08349e3759de2023e
-        domain: light
-        trigger: device
-        for:
-          hours: 0
-          minutes: 0
-          seconds: 0
-      timeout:
-        hours: 0
-        minutes: 5
-        seconds: 0
-        milliseconds: 0
-    enabled: false
-  - choose:
-    - conditions:
-      - condition: device
-        type: is_on
-        device_id: c8d90d418ff1048266a66863b81ddf34
-        entity_id: 45210a8d951016e08349e3759de2023e
-        domain: light
-      sequence:
-      - action: input_text.set_value
-        target:
-          entity_id: input_text.broadcast_message
-        data:
-          value: Looks like we're taking a bath!
-      - delay:
-          hours: 0
-          minutes: 3
-          seconds: 0
-          milliseconds: 0
-      - action: input_text.set_value
-        target:
-          entity_id: input_text.broadcast_message
-        data:
-          value: Ethan, 15 more minutes of bathtime
-      - delay:
-          hours: 0
-          minutes: 5
-          seconds: 0
-          milliseconds: 0
-      - action: input_text.set_value
-        target:
-          entity_id: input_text.broadcast_message
-        data:
-          value: Ethan, 10 minutes of bathtime
-      - delay:
-          hours: 0
-          minutes: 5
-          seconds: 0
-          milliseconds: 0
-      - repeat:
-          until:
-          - condition: device
-            type: is_off
-            device_id: c8d90d418ff1048266a66863b81ddf34
-            entity_id: 45210a8d951016e08349e3759de2023e
-            domain: light
-          sequence:
-          - delay:
-              hours: 0
-              minutes: 5
-              seconds: 0
-              milliseconds: 0
-          - action: input_text.set_value
-            target:
-              entity_id: input_text.broadcast_message
-            data:
-              value: 'Ethan, time to get out of the bath. '
-    - conditions:
-      - condition: device
-        type: is_off
-        device_id: c8d90d418ff1048266a66863b81ddf34
-        entity_id: 45210a8d951016e08349e3759de2023e
-        domain: light
-      sequence:
-      - action: input_text.set_value
-        target:
-          entity_id: input_text.broadcast_message
-        data:
-          value: Ethan, let's skip bath tonight and read a book! Let's go downstairs,
-            get ready for bed, and pick out a book.
-      - wait_for_trigger:
-        - type: turned_on
-          device_id: 3e9a9933634c5a379e9d694574f55695
-          entity_id: 3b70fdf99e17508232a9e8d4b3eca2c3
-          domain: light
-          trigger: device
-        timeout:
-          hours: 0
-          minutes: 5
-          seconds: 0
-          milliseconds: 0
-      - action: input_text.set_value
-        target:
-          entity_id: input_text.broadcast_message
-        data:
-          value: So many book choices. What are you going to choose tonight?
-      - wait_for_trigger:
-        - type: turned_off
-          device_id: 3e9a9933634c5a379e9d694574f55695
-          entity_id: 3b70fdf99e17508232a9e8d4b3eca2c3
-          domain: light
-          trigger: device
-        timeout:
-          hours: 0
-          minutes: 5
-          seconds: 0
-          milliseconds: 0
-    enabled: false
-  - action: input_text.set_value
-    target:
-      entity_id: input_text.broadcast_message
-    data:
-      value: Don't forget to brush your teeth. Goodnight Ethan
-    enabled: false
-  - delay:
-      hours: 0
-      minutes: 5
-      seconds: 0
-      milliseconds: 0
-    enabled: false
-  mode: single
 - id: '1738336178350'
   alias: Inovelli - Garage Wall Switch
   description: ''
@@ -2922,18 +2345,6 @@
         target:
           entity_id: input_boolean.garbage_taken_out
   mode: single
-- id: '1745510385798'
-  alias: Doorbell - Notify Alexa
-  description: ''
-  use_blueprint:
-    path: gist.githubusercontent.com/doorbell_notify_alexa.yaml
-    input:
-      doorbell: binary_sensor.front_door_doorbell
-      echo_device1: media_player.ethan_s_echo_show_5
-      echo_device2: media_player.family_room_echo
-      echo_device3: media_player.drake_s_echo
-      sound: amzn_sfx_doorbell_chime_02
-      repeat_after: 5
 - id: '1746506798429'
   alias: Frigate Notifications - Driveway
   description: ''
@@ -2978,7 +2389,7 @@
       calendar: calendar.guest_mode_2
       include_start_notify: enable_start_notify_options
       start_notify_device:
-      - c81abbe819dc7801f6f7146dd4fe2a92
+      - f87e98664a5f03c90dedd2c778462731
       include_start_auto_actions:
       - enable_start_action_1
       start_action_1:
@@ -2989,7 +2400,7 @@
           entity_id: input_boolean.guest_mode
       include_end_notify: enable_end_notify_options
       end_notify_device:
-      - c81abbe819dc7801f6f7146dd4fe2a92
+      - f87e98664a5f03c90dedd2c778462731
       include_end_action_buttons: []
       include_end_auto_actions:
       - enable_end_action_1
@@ -3139,17 +2550,18 @@
   use_blueprint:
     path: sbyx/wake-up-light-alarm-with-sunrise-effect.yaml
     input:
-      manual_time: 06:37:00
+      timestamp_sensor: sensor.wake_up_alarm
       light_entity: light.master_bedroom_dresser_lamp
       check_entity: binary_sensor.workday_sensor
       post_sunrise_actions: []
       sunrise_duration: 20
 - id: '1759157176744'
   alias: Vacuum Schedule
-  description: ''
+  description: Presses Roborock's Full Cleaning routine, or starts a plain clean if
+    that has not begun within 2 minutes. The time is on the Scheduling page.
   triggers:
   - trigger: time
-    at: 08:00:00
+    at: input_datetime.vacuum_start_time
     weekday:
     - mon
     - tue
@@ -3158,34 +2570,18 @@
     - fri
   conditions: []
   actions:
-  - device_id: 585fba217718ed7e1e721d1e0e3f1a29
-    domain: button
-    entity_id: 467885452416a45eb871c30781c2d609
-    type: press
+  - action: button.press
+    target:
+      entity_id: button.roborock_q5_full_cleaning
+    continue_on_error: true
+  - wait_template: '{{ is_state(''vacuum.roborock_q5'', ''cleaning'') }}'
+    timeout: 00:02:00
+  - condition: template
+    value_template: '{{ not wait.completed }}'
+  - action: vacuum.start
+    target:
+      entity_id: vacuum.roborock_q5
   mode: single
-- id: '1759446382061'
-  alias: Holiday & Away Lighting
-  description: 'Outdoor holiday lights: the Twinkly roof and the yard QuinLED (Yard
-    Lights). Part of the Outdoor zone, so it stays off while the outdoor (or whole-house)
-    blocker is on; the porch and deck switch config hold toggles it.'
-  use_blueprint:
-    path: Blackshome/holiday-away-lighting.yaml
-    input:
-      automation_control: enable_entity_state
-      automation_control_entity: input_boolean.holiday_mode
-      trigger_selection: sun_elevation
-      on_time_delay: 10
-      entity_1: light.roof_lights
-      entity_2: light.outdoors_dig_octa_32_8l
-      time_off_selection: earliest_latest_time_range
-      start_time_range: '22:00:00'
-      end_time_range: '23:00:00'
-      global_conditions:
-      - condition: state
-        entity_id:
-        - input_boolean.lighting_automation_blocker_outdoor
-        - input_boolean.lighting_automation_blocker_all
-        state: 'off'
 - id: '1759595636520'
   alias: Turn Off Devices When Area Unoccupied - Ethan
   description: ''
@@ -3432,7 +2828,8 @@
       - binary_sensor.flo_laundry_water_detected
       - binary_sensor.flo_under_kitchen_sink_water_detected
       ticker_category: Safety
-      announce_service: notify.alexa_media_all_echo_devices
+      announce_speakers:
+      - media_player.entryway_speaker
 - id: '1760112655504'
   alias: Sync - Kitchen = Dining Room
   description: 'One-way on/off follow: kitchen wall switch on turns the dining room
@@ -3494,7 +2891,6 @@
       - binary_sensor.master_bedroom_occupancy
       light_switch:
         entity_id:
-        - light.drake_s_bedside_lamp
         - light.shawna_s_bedside_lamp
         - light.master_bedroom_dresser_lamp
       include_light_control: []
@@ -3972,6 +3368,7 @@
     input:
       motion_trigger:
       - binary_sensor.ethans_bedroom_presence_sensor_pir_sensor
+      - binary_sensor.ethans_bedroom_presence_sensor_occupancy
       - binary_sensor.ethan_bedroom_occupancy
       light_switch:
         entity_id: light.ethan_s_bedroom_wall_switch
@@ -3986,6 +3383,10 @@
       include_state_control: state_control_enabled
       state_control_entity: binary_sensor.lighting_blocked_ethan_s_room
       state_control_activation_state: 'off'
+      time_delay: 15
+      include_ambient: ambient_enabled
+      ambient_light_sensor: sensor.ethans_bedroom_presence_sensor_light_sensor
+      ambient_light_value: 30
 - id: '1769100015802'
   alias: Sensor Light - Cabinet Lights
   description: ''
@@ -4015,7 +3416,9 @@
   description: 'Living room tree (light.living_room_wled) is on while there is motion
     in the kitchen, dining room, entry or living room, and turns off 10 minutes after
     all of them clear. Only runs during binary_sensor.christmas_season. Camera motion
-    sensors are left out on purpose: the tree''s own twinkle would keep them on.'
+    sensors are left out on purpose: the tree''s own twinkle would keep them on. WLED
+    UDP sync send/receive is off on the tree (Dec 12): with it on, the yard schedule
+    switched the tree off while people were in the kitchen.'
   use_blueprint:
     path: Blackshome/sensor-light.yaml
     input:
@@ -4710,59 +4113,37 @@
 - id: '1777849960816'
   alias: Doorbell - Action Handler
   description: Handles button taps from the doorbell actionable notification. Routes
-    DOORBELL_VIEW / DOORBELL_TALK / DOORBELL_REPLY / DOORBELL_UNLOCK to the right
-    service. The announce target is read from input_select.doorbell_announce_target
-    so it can be changed in the UI without editing YAML.
+    DOORBELL_TALK / DOORBELL_REPLY / DOORBELL_UNLOCK to the right (View Live opens
+    /lovelace-main/entry itself) service. Replies are spoken on the Entryway Speaker.
   triggers:
   - event_type: mobile_app_notification_action
     platform: event
   actions:
   - choose:
-    - alias: View Live Camera
-      conditions:
-      - condition: template
-        value_template: '{{ trigger.event.data.action == ''DOORBELL_VIEW'' }}'
-      sequence:
-      - service: ticker.notify
-        data:
-          category: WIP
-          title: "\U0001F514 Front Door - Live"
-          message: Live view from front door
-          data:
-            entity_id: camera.frontdoor
-            group: doorbell
-            push:
-              interruption-level: active
-            tag: doorbell-live
     - alias: Talk - Be Right There
       conditions:
       - condition: template
         value_template: '{{ trigger.event.data.action == ''DOORBELL_TALK'' }}'
       sequence:
-      - action: media_player.play_media
-        data:
-          announce: true
-          media_content_id: Hello! Someone will be right there.
-          media_content_type: music
-          extra:
-            type: tts
+      - action: tts.speak
         target:
-          entity_id: '{{ echo_target }}'
+          entity_id: tts.home_assistant_cloud
+        data:
+          media_player_entity_id: media_player.entryway_speaker
+          message: Hello! Someone will be right there.
+          cache: true
     - alias: Quick Reply - Package on porch
       conditions:
       - condition: template
         value_template: '{{ trigger.event.data.action == ''DOORBELL_REPLY'' }}'
       sequence:
-      - action: media_player.play_media
-        data:
-          announce: true
-          media_content_id: Thanks for stopping by. Please leave any package on the
-            porch.
-          media_content_type: music
-          extra:
-            type: tts
+      - action: tts.speak
         target:
-          entity_id: '{{ echo_target }}'
+          entity_id: tts.home_assistant_cloud
+        data:
+          media_player_entity_id: media_player.entryway_speaker
+          message: Thanks for stopping by. Please leave any package on the porch.
+          cache: true
     - alias: Unlock Front Door
       conditions:
       - condition: template
@@ -4770,9 +4151,8 @@
       sequence:
       - action: lock.unlock
         target:
-          entity_id: lock.og_u_bolt_pro
-      - service: ticker.notify
-        data:
+          entity_id: lock.front_door
+      - data:
           category: SecurityInfo
           title: "\U0001F513 Door Unlocked"
           message: Front door has been unlocked.
@@ -4781,14 +4161,8 @@
             push:
               interruption-level: active
             tag: doorbell-unlocked
+        action: ticker.notify
   mode: parallel
-  variables:
-    announce_target_map:
-      All Echo Devices: media_player.all_echo_devices
-      Family Room Echo: media_player.family_room_echo
-      Living Room Echo: media_player.drake_s_echo
-    echo_target: '{{ announce_target_map[states(''input_select.doorbell_announce_target'')]
-      | default(''media_player.drake_s_echo'') }}'
 - id: '1777854761693'
   alias: Panic - Stand Down on Disarm
   description: Fires when Alarmo is disarmed during an active panic event. The disarm
@@ -5237,120 +4611,6 @@
         target:
           entity_id: binary_sensor.openuv_protection_window
   mode: single
-- id: '1791471918911'
-  alias: Notification - Frigate Camera Health
-  description: Alerts when a Frigate camera stream or Frigate itself goes down, with
-    a hint at the cause, confirms recovery with the outage length, and reminds every
-    morning about anything still down.
-  triggers:
-  - trigger: state
-    entity_id:
-    - binary_sensor.frigate_service_problem
-    - binary_sensor.frigate_backyard_stream_problem
-    - binary_sensor.frigate_driveway_stream_problem
-    - binary_sensor.frigate_garage_stream_problem
-    - binary_sensor.frigate_entryway_stream_problem
-    - binary_sensor.frigate_frontdoor_stream_problem
-    from:
-    - 'off'
-    - unknown
-    to: 'on'
-    id: down
-  - trigger: state
-    entity_id:
-    - binary_sensor.frigate_service_problem
-    - binary_sensor.frigate_backyard_stream_problem
-    - binary_sensor.frigate_driveway_stream_problem
-    - binary_sensor.frigate_garage_stream_problem
-    - binary_sensor.frigate_entryway_stream_problem
-    - binary_sensor.frigate_frontdoor_stream_problem
-    from: 'on'
-    to: 'off'
-    id: up
-  - trigger: time
-    at: 09:00:00
-    id: reminder
-  conditions: []
-  actions:
-  - choose:
-    - conditions:
-      - condition: trigger
-        id: down
-      sequence:
-      - variables:
-          camera: '{{ state_attr(trigger.entity_id, ''camera'') or ''Frigate'' }}'
-          ping_entity: '{{ state_attr(trigger.entity_id, ''ping_entity'') }}'
-          since: '{{ (now() - timedelta(minutes=2)).strftime(''%-I:%M%p'') }}'
-          cause: '{% if not ping_entity %} Frigate is unavailable. Check the container
-            logs (Coral unplugged? NGINX cert mount?). {% elif is_state(ping_entity,
-            ''off'') %} Camera does not answer ping: power, PoE, Wi-Fi or IP change.
-            {% elif not is_state(ping_entity, ''on'') %} Camera reachability unknown
-            (ping sensor unavailable). {% else %} Camera answers ping but Frigate
-            gets no frames. The camera''s RTSP server is probably hung (reboot the
-            camera); if a reboot doesn''t help, restart Frigate. {% endif %}'
-      - action: persistent_notification.create
-        data:
-          notification_id: frigate_health_{{ camera }}
-          title: Camera down - {{ camera | title }}
-          message: No frames since about {{ since }}. {{ cause | trim }}
-      - action: logbook.log
-        data:
-          name: Frigate {{ camera }}
-          message: went down ({{ cause | trim }})
-          entity_id: '{{ trigger.entity_id }}'
-      - action: ticker.notify
-        continue_on_error: true
-        data:
-          category: Camera Health
-          title: Camera down - {{ camera | title }}
-          message: No frames since about {{ since }}. {{ cause | trim }}
-    - conditions:
-      - condition: trigger
-        id: up
-      sequence:
-      - variables:
-          camera: '{{ state_attr(trigger.entity_id, ''camera'') or ''Frigate'' }}'
-          minutes: '{{ ((now() - trigger.from_state.last_changed).total_seconds()
-            / 60) | round(0) | int + 2 }}'
-          duration: '{% if minutes >= 120 %}{{ (minutes / 60) | round(1) }} hours{%
-            else %}{{ minutes }} minutes{% endif %}'
-      - action: persistent_notification.dismiss
-        data:
-          notification_id: frigate_health_{{ camera }}
-      - action: logbook.log
-        data:
-          name: Frigate {{ camera }}
-          message: recovered after about {{ duration }}
-          entity_id: '{{ trigger.entity_id }}'
-      - action: ticker.notify
-        continue_on_error: true
-        data:
-          category: Camera Health
-          title: Camera recovered - {{ camera | title }}
-          message: Back after about {{ duration }}.
-    - conditions:
-      - condition: trigger
-        id: reminder
-      - condition: template
-        value_template: '{{ problem_sensors | select(''is_state'', ''on'') | list
-          | count > 0 }}'
-      sequence:
-      - action: ticker.notify
-        data:
-          category: Camera Health
-          title: Cameras still down
-          message: '{% for s in problem_sensors | select(''is_state'', ''on'') %}
-            {{ state_attr(s, ''camera'') or ''Frigate'' }}: down {{ relative_time(states[s].last_changed)
-            }} {% endfor %}'
-  mode: queued
-  variables:
-    problem_sensors:
-    - binary_sensor.frigate_service_problem
-    - binary_sensor.frigate_backyard_stream_problem
-    - binary_sensor.frigate_driveway_stream_problem
-    - binary_sensor.frigate_garage_stream_problem
-    - binary_sensor.frigate_entryway_stream_problem
-    - binary_sensor.frigate_frontdoor_stream_problem
 - id: '1792119374697'
   alias: Kiosk - Tablet screen follows motion
   triggers:
@@ -5995,9 +5255,9 @@
 - id: '1796130858579'
   alias: Ethan - Chore reminder announcement
   description: '7:01 AM and 6 PM: if Ethan has unclaimed chores for that part of the
-    day, a random reminder plays on the Living Room and Family Room Echos. Repeats
-    once after 15 minutes if nothing gets claimed. Skips when either alarm is armed
-    or Ethan is at school. Leaves out No Accidents and Dry Pullup Overnight.'
+    day, a random reminder plays on the Entryway Speaker. Repeats once after 15 minutes
+    if nothing gets claimed. Skips when either alarm is armed or Ethan is at school.
+    Leaves out No Accidents and Dry Pullup Overnight.'
   triggers:
   - at: 07:05:00
     id: am
@@ -6084,24 +5344,35 @@
 - id: '1796138803382'
   alias: Outdoor Holiday Lights - Schedule & Sync
   description: 'The one on/off control for the outdoor holiday lights (Twinkly roof
-    + Yard Lights WLED). Schedule: on 6:00-7:30 AM, on at sunset, off at 10 PM. Christmas:
-    stays on from 6 AM Dec 24 until 10 PM Dec 25. If one outdoor light is switched
-    on or off by hand, the others follow. Runs only while Holiday Mode is on and the
-    outdoor/all lighting blockers are off. To add a light, add it to every target
-    and to the two sync triggers. Replaces ''Holiday & Away Lighting'' (disabled,
-    kept for rollback). Roof colors still come from ''Roof Lights - Holiday & Seasonal
-    Theme''.'
+    + Yard Lights WLED). Schedule: on from morning-on to morning-off, on at sunset,
+    off at night-off (input_datetime.holiday_lights_*, packages/holiday_lights.yaml;
+    set in the #holiday pop-up). Weekend times (*_weekend) apply while binary_sensor.workday_sensor
+    is off. Christmas: stays on from 6 AM Dec 24 until 10 PM Dec 25. If one outdoor
+    light is switched on or off by hand, the others follow. Runs only while Holiday
+    Mode is on and the outdoor/all lighting blockers are off. To add a light, add
+    it to every target and to the two sync triggers. Replaces ''Holiday & Away Lighting''
+    (disabled, kept for rollback). Roof colors still come from ''Roof Lights - Holiday
+    & Seasonal Theme''.'
   triggers:
-  - at: 06:00:00
-    id: 'on'
+  - at: input_datetime.holiday_lights_morning_on
+    id: on_weekday
+    trigger: time
+  - at: input_datetime.holiday_lights_morning_on_weekend
+    id: on_weekend
     trigger: time
   - id: 'on'
     trigger: sun.sunset
-  - at: 07:30:00
-    id: 'off'
+  - at: input_datetime.holiday_lights_morning_off
+    id: off_weekday
     trigger: time
-  - at: '22:00:00'
-    id: 'off'
+  - at: input_datetime.holiday_lights_night_off
+    id: off_weekday
+    trigger: time
+  - at: input_datetime.holiday_lights_morning_off_weekend
+    id: off_weekend
+    trigger: time
+  - at: input_datetime.holiday_lights_night_off_weekend
+    id: off_weekend
     trigger: time
   - event: start
     id: resync
@@ -6140,16 +5411,24 @@
     - input_boolean.lighting_automation_blocker_all
     state: 'off'
   actions:
+  - alias: Weekday times only on workdays, weekend times only when the workday sensor
+      is off
+    condition: template
+    value_template: '{{ trigger.id not in [''on_weekday'', ''off_weekday'', ''on_weekend'',
+      ''off_weekend''] or trigger.id.endswith(''_weekend'') == is_state(''binary_sensor.workday_sensor'',
+      ''off'') }}'
   - alias: 'Christmas window: 6 AM Dec 24 to 10 PM Dec 25 (no native date condition)'
     variables:
       christmas: '{% set n = now() %}{{ n.month == 12 and ((n.day == 24 and n.hour
         >= 6) or (n.day == 25 and n.hour < 22)) }}'
   - choose:
-    - alias: 'On: 6 AM, sunset, or a light turned on by hand'
+    - alias: 'On: morning-on, sunset, or a light turned on by hand'
       conditions:
       - condition: trigger
         id:
         - 'on'
+        - on_weekday
+        - on_weekend
         - mirror_on
       sequence:
       - action: light.turn_on
@@ -6157,10 +5436,12 @@
           entity_id:
           - light.roof_lights
           - light.outdoors_dig_octa_32_8l
-    - alias: 'Off: 7:30 AM or 10 PM, skipped over Christmas'
+    - alias: 'Off: morning-off or night-off, skipped over Christmas'
       conditions:
       - condition: trigger
-        id: 'off'
+        id:
+        - off_weekday
+        - off_weekend
       - condition: template
         value_template: '{{ not christmas }}'
       sequence:
@@ -6186,15 +5467,38 @@
         id: resync
       - condition: or
         conditions:
-        - after: 06:00:00
-          before: 07:30:00
-          condition: time
         - condition: and
           conditions:
-          - after: sunset
-            condition: sun
-          - before: '22:00:00'
-            condition: time
+          - condition: state
+            entity_id: binary_sensor.workday_sensor
+            state: 'on'
+          - condition: or
+            conditions:
+            - after: input_datetime.holiday_lights_morning_on
+              before: input_datetime.holiday_lights_morning_off
+              condition: time
+            - condition: and
+              conditions:
+              - after: sunset
+                condition: sun
+              - before: input_datetime.holiday_lights_night_off
+                condition: time
+        - condition: and
+          conditions:
+          - condition: state
+            entity_id: binary_sensor.workday_sensor
+            state: 'off'
+          - condition: or
+            conditions:
+            - after: input_datetime.holiday_lights_morning_on_weekend
+              before: input_datetime.holiday_lights_morning_off_weekend
+              condition: time
+            - condition: and
+              conditions:
+              - after: sunset
+                condition: sun
+              - before: input_datetime.holiday_lights_night_off_weekend
+                condition: time
         - condition: template
           value_template: '{{ christmas }}'
       sequence:
@@ -6245,23 +5549,21 @@
   mode: single
 - id: lighting_manual_override_flags
   alias: Lighting - Manual override (own switch)
-  description: A hand-made change to a room's lights turns on that room's own manual
+  description: 'A hand-made change to a room''s lights turns on that room''s own manual
     switch (input_boolean.lighting_manual_override_*); it turns off after the room
     has been empty 20 minutes. Schedules, Goodnight, alarm and guest mode keep using
     the room blocker, which this never clears. Replaces package automation.lighting_manual_override
-    (disabled Dec 7).
+    (disabled Dec 7). Dec 10: kitchen removed on Drake''s ask; motion turning on the
+    kitchen ambiance lamps was being read as a hand-made change and switched the kitchen
+    to Manual.'
   triggers:
   - entity_id:
     - light.ethan_s_bedroom_wall_switch
-    - light.drake_s_bedside_lamp
     - light.shawna_s_bedside_lamp
     - light.master_bedroom_dresser_lamp
     - light.master_bathroom_lamp_01
     - light.master_bathroom_lamp_02
     - light.master_bathroom_lamp_03
-    - light.kitchen_sink_lamp
-    - light.pantry_left_lamp
-    - light.pantry_right_lamp
     - light.office_behind_monitor_lamp
     - light.office_desk_right_lamp
     - light.office_wall_right
@@ -6289,12 +5591,6 @@
     id: empty_master_bathroom
     to: 'off'
     trigger: state
-  - entity_id: binary_sensor.athom_presence_sensor_9bd3a3_occupancy
-    for:
-      minutes: 20
-    id: empty_kitchen
-    to: 'off'
-    trigger: state
   - entity_id: binary_sensor.sensy_one_f81080_any_presence
     for:
       minutes: 20
@@ -6302,18 +5598,29 @@
     to: 'off'
     trigger: state
   conditions:
-  - '{{ room != '''' }}'
+  - condition: template
+    value_template: '{{ room != '''' }}'
   actions:
   - choose:
     - alias: 'Hand-made change: room goes Manual (own switch only)'
       conditions:
-      - '{{ trigger.id == ''light'' }}'
-      - '{{ trigger.to_state.context.parent_id is none }}'
-      - '{{ trigger.to_state.state == ''on'' }}'
-      - '{{ trigger.from_state.state in [''on'', ''off''] }}'
-      - "{{ trigger.from_state.state == 'off'\n   or trigger.from_state.attributes.brightness\n
-        \     != trigger.to_state.attributes.brightness }}"
-      - '{{ is_state(rooms[room].blocked, ''off'') }}'
+      - condition: template
+        value_template: '{{ trigger.id == ''light'' }}'
+      - condition: template
+        value_template: '{{ trigger.to_state.context.parent_id is none }}'
+      - condition: template
+        value_template: '{{ trigger.to_state.state == ''on'' }}'
+      - condition: template
+        value_template: '{{ trigger.from_state.state in [''on'', ''off''] }}'
+      - condition: template
+        value_template: "{{ trigger.from_state.state == 'off'\n   or trigger.from_state.attributes.brightness\n
+          \     != trigger.to_state.attributes.brightness }}"
+      - alias: Not the brightness report that follows an automated turn-on
+        condition: template
+        value_template: '{{ trigger.from_state.state == ''off'' or (now() - trigger.from_state.last_changed).total_seconds()
+          > 10 }}'
+      - condition: template
+        value_template: '{{ is_state(rooms[room].blocked, ''off'') }}'
       sequence:
       - action: script.lighting_set_zone_mode
         data:
@@ -6321,10 +5628,13 @@
           mode: manual
     - alias: 'Room empty 20 min: clear only the manual switch'
       conditions:
-      - '{{ trigger.id.startswith(''empty_'') }}'
-      - '{{ is_state(rooms[room].manual, ''on'') }}'
-      - '{{ rooms[room].occupancy | select(''is_state'', ''on'') | list | count ==
-        0 }}'
+      - condition: template
+        value_template: '{{ trigger.id.startswith(''empty_'') }}'
+      - condition: template
+        value_template: '{{ is_state(rooms[room].manual, ''on'') }}'
+      - condition: template
+        value_template: '{{ rooms[room].occupancy | select(''is_state'', ''on'') |
+          list | count == 0 }}'
       sequence:
       - action: script.lighting_set_zone_mode
         data:
@@ -6345,15 +5655,6 @@
         manual: input_boolean.lighting_manual_override_ethan_s_room
         occupancy:
         - binary_sensor.ethans_bedroom_presence_sensor_occupancy
-      kitchen:
-        blocked: binary_sensor.lighting_blocked_kitchen
-        lights:
-        - light.kitchen_sink_lamp
-        - light.pantry_left_lamp
-        - light.pantry_right_lamp
-        manual: input_boolean.lighting_manual_override_kitchen
-        occupancy:
-        - binary_sensor.athom_presence_sensor_9bd3a3_occupancy
       master_bathroom:
         blocked: binary_sensor.lighting_blocked_master_bathroom
         lights:
@@ -6384,6 +5685,40 @@
         manual: input_boolean.lighting_manual_override_office_room
         occupancy:
         - binary_sensor.sensy_one_f81080_any_presence
+- id: lighting_master_bathroom_dimmer_hold
+  alias: Lighting - Master bathroom dimmer holds brightness
+  description: The master bathroom wall dimmer is Zigbee-bound to the three lamps,
+    so dimming at the paddle changes them without going through HA. The sensor light's
+    dynamic-lighting loop (started when the wall switch turns on, even while the room
+    is blocked) then re-sent its own brightness every 60 s. A paddle level change
+    stops that loop (its helper off is how the blueprint itself stops it) and puts
+    the room in Manual if it is not already blocked. Added Dec 11 after Shawna's setting
+    kept drifting at Ethan's bedtime.
+  triggers:
+  - trigger: state
+    entity_id: light.master_bathroom_wall_switch
+    attribute: brightness
+  conditions:
+  - '{{ trigger.from_state.state == ''on'' and trigger.to_state.state == ''on'' }}'
+  - alias: Not the level report that comes with turning on
+    condition: template
+    value_template: '{{ (now() - trigger.from_state.last_changed).total_seconds()
+      > 3 }}'
+  actions:
+  - action: input_boolean.turn_off
+    target:
+      entity_id: input_boolean.dynamic_lighting_toggle_helper_master_bathroom
+  - if:
+    - condition: state
+      entity_id: binary_sensor.lighting_blocked_master_bathroom
+      state: 'off'
+    then:
+    - action: script.lighting_set_zone_mode
+      data:
+        mode: manual
+        blockers:
+        - input_boolean.lighting_manual_override_master_bathroom
+  mode: single
 - id: lighting_help_clear_manual_switches
   alias: Lighting - Help also clears manual switches
   description: When the Help 'Put every room back on automatic' script runs, also
@@ -6403,3 +5738,698 @@
       - input_boolean.lighting_manual_override_kitchen
       - input_boolean.lighting_manual_override_office_room
   mode: single
+- id: shawna_bedside_remote
+  alias: Lighting - Shawna's bedside remote
+  description: 'IKEA BILRESA scroll wheel (Matter) on Shawna''s side. All three zones
+    do the same thing, so it does not matter which zone the remote is on. Per zone
+    the endpoints are clockwise, counter-clockwise, button.
+
+    Wheel = one dial for her lamp, 3 steps/click on a 0-100 scale: 0-50 is brightness
+    1-100% at the warmest colour, 50-100 is full brightness getting cooler. Scrolling
+    down past 0 turns the lamp off; scrolling up from off starts dim and warm. If
+    the lamp is below full brightness, the dial treats it as the warm half.
+
+    Press = toggle. Double press = stop the sunrise alarm (turns off her lamp and
+    the dresser lamp; the blueprint keeps a light off once it is turned off mid-sunrise).
+
+    Lamp changes put the master bedroom in Manual so the motion light leaves the lamp
+    alone; that clears after the room is empty 20 min.'
+  triggers:
+  - trigger: event.received
+    target:
+      entity_id:
+      - event.master_bedroom_shawna_s_bedside_remote_button_1
+      - event.master_bedroom_shawna_s_bedside_remote_button_4
+      - event.master_bedroom_shawna_s_bedside_remote_button_7
+    options:
+      event_type:
+      - multi_press_1
+      - multi_press_2
+      - multi_press_3
+      - multi_press_4
+      - multi_press_5
+      - multi_press_6
+      - multi_press_7
+      - multi_press_8
+    id: dial_up
+  - trigger: event.received
+    target:
+      entity_id:
+      - event.master_bedroom_shawna_s_bedside_remote_button_2
+      - event.master_bedroom_shawna_s_bedside_remote_button_5
+      - event.master_bedroom_shawna_s_bedside_remote_button_8
+    options:
+      event_type:
+      - multi_press_1
+      - multi_press_2
+      - multi_press_3
+      - multi_press_4
+      - multi_press_5
+      - multi_press_6
+      - multi_press_7
+      - multi_press_8
+    id: dial_down
+  - trigger: event.received
+    target:
+      entity_id:
+      - event.master_bedroom_shawna_s_bedside_remote_button_3
+      - event.master_bedroom_shawna_s_bedside_remote_button_6
+      - event.master_bedroom_shawna_s_bedside_remote_button_9
+    options:
+      event_type:
+      - multi_press_1
+    id: lamp_press
+  - trigger: event.received
+    target:
+      entity_id:
+      - event.master_bedroom_shawna_s_bedside_remote_button_3
+      - event.master_bedroom_shawna_s_bedside_remote_button_6
+      - event.master_bedroom_shawna_s_bedside_remote_button_9
+    options:
+      event_type:
+      - multi_press_2
+    id: alarm_off
+  actions:
+  - variables:
+      lamp: light.shawna_s_bedside_lamp
+  - choose:
+    - conditions:
+      - condition: trigger
+        id: lamp_press
+      sequence:
+      - action: light.toggle
+        target:
+          entity_id: light.shawna_s_bedside_lamp
+    - conditions:
+      - condition: trigger
+        id: alarm_off
+      sequence:
+      - action: light.turn_off
+        target:
+          entity_id:
+          - light.shawna_s_bedside_lamp
+          - light.master_bedroom_dresser_lamp
+    - conditions:
+      - condition: trigger
+        id:
+        - dial_up
+        - dial_down
+      sequence:
+      - variables:
+          lo: '{{ state_attr(lamp, ''min_color_temp_kelvin'') | int(2202) }}'
+          hi: '{{ state_attr(lamp, ''max_color_temp_kelvin'') | int(6535) }}'
+          bri: '{{ (state_attr(lamp, ''brightness'') | int(0)) * 100 / 255 if is_state(lamp,
+            ''on'') else 0 }}'
+          kelvin: '{{ state_attr(lamp, ''color_temp_kelvin'') | int(lo) }}'
+          pos: '{{ bri / 2 if bri < 99 else 50 + 50 * ([0, kelvin - lo] | max) / (hi
+            - lo) }}'
+          clicks: '{{ trigger.to_state.attributes.event_type[-1] | int(1) }}'
+          new: '{{ [0, [100, pos + (3 if trigger.id == ''dial_up'' else -3) * clicks]
+            | min] | max }}'
+      - if:
+        - condition: template
+          value_template: '{{ new <= 0 }}'
+        then:
+        - action: light.turn_off
+          target:
+            entity_id: light.shawna_s_bedside_lamp
+        else:
+        - action: light.turn_on
+          target:
+            entity_id: light.shawna_s_bedside_lamp
+          data:
+            brightness_pct: '{{ [1, [100, (new * 2) | round] | min] | max }}'
+            color_temp_kelvin: '{{ lo if new <= 50 else (lo + (new - 50) / 50 * (hi
+              - lo)) | round }}'
+  - if:
+    - condition: trigger
+      id:
+      - lamp_press
+      - dial_up
+      - dial_down
+    then:
+    - action: script.lighting_set_zone_mode
+      data:
+        mode: manual
+        blockers:
+        - input_boolean.lighting_manual_override_master_bedroom
+  mode: queued
+  max: 10
+  max_exceeded: silent
+- id: shawna_sunrise_alarm_lamp
+  alias: Alarm Clock - Wake-up light alarm with sunrise effect (Shawna's lamp)
+  description: 'Same alarm as the dresser lamp one (the blueprint takes only one light).
+    Keep timestamp_sensor and check_entity in step with it. Turning the lamp off during
+    the sunrise keeps it off (Shawna''s remote: double press).'
+  use_blueprint:
+    path: sbyx/wake-up-light-alarm-with-sunrise-effect.yaml
+    input:
+      timestamp_sensor: sensor.wake_up_alarm
+      light_entity: light.shawna_s_bedside_lamp
+      check_entity: binary_sensor.workday_sensor
+      post_sunrise_actions: []
+      sunrise_duration: 20
+- id: family_room_hue_remote
+  alias: Lighting - Family Room Hue remote
+  description: 'Philips Hue dimmer (RWL020, Zigbee2MQTT) for the family room. Up/down
+    move one room level from 0-100%: 0-50% is the lamps (everything but the ceiling)
+    at 0-100%, 50-100% is the lamps at 100% plus the three ceiling lamps at 0-100%.
+    Each press (or each hold repeat) moves 10 points. Down dims the ceiling away first,
+    then the lamps.
+
+    On: lights off -> lamps on (last state); lights already on -> a random family
+    room favourite scene (pyscript.scene_room_apply, which also pauses the room''s
+    motion lighting). Off: every family room light off.'
+  triggers:
+  - trigger: mqtt
+    topic: zigbee2mqtt/Family Room Hue Remote
+  conditions:
+  - alias: Only button actions (plain state reports carry no action)
+    condition: template
+    value_template: '{{ trigger.payload_json is defined and trigger.payload_json.get(''action'')
+      in [''on_press'', ''off_press'', ''up_press'', ''up_hold'', ''down_press'',
+      ''down_hold''] }}'
+  actions:
+  - variables:
+      action: '{{ trigger.payload_json.action }}'
+      ceiling:
+      - light.family_room_ceiling_lamp_01
+      - light.family_room_ceiling_lamp_02
+      - light.family_room_ceiling_lamp_03
+      lamps:
+      - light.corner_couch_lamp
+      - light.family_room_couch_left_lamp
+      - light.family_room_couch_right_lamp
+      - light.family_room_left_tv_lamp
+      - light.family_room_right_tv_lamp
+      - light.family_room_floor_lamp
+      - light.shelf_strip
+      ceiling_pct: '{% set on = ceiling | select(''is_state'', ''on'') | list %}{{
+        (on | map(''state_attr'', ''brightness'') | map(''int'', 0) | sum / on | count
+        / 2.55) | round(0) if on else 0 }}'
+      lamps_pct: '{% set on = lamps | select(''is_state'', ''on'') | list %}{{ (on
+        | map(''state_attr'', ''brightness'') | map(''int'', 0) | sum / on | count
+        / 2.55) | round(0) if on else 0 }}'
+      level: '{{ 50 + ceiling_pct / 2 if ceiling_pct > 0 else lamps_pct / 2 }}'
+      target_level: '{{ [0, [100, level + (10 if action.startswith(''up'') else -10)]
+        | min] | max }}'
+  - choose:
+    - alias: 'On while off: lamps on'
+      conditions:
+      - condition: template
+        value_template: '{{ action == ''on_press'' and ceiling_pct == 0 and lamps_pct
+          == 0 }}'
+      sequence:
+      - action: light.turn_on
+        target:
+          entity_id:
+          - light.corner_couch_lamp
+          - light.family_room_couch_left_lamp
+          - light.family_room_couch_right_lamp
+          - light.family_room_left_tv_lamp
+          - light.family_room_right_tv_lamp
+          - light.family_room_floor_lamp
+          - light.shelf_strip
+    - alias: 'On while on: random favourite scene'
+      conditions:
+      - condition: template
+        value_template: '{{ action == ''on_press'' }}'
+      sequence:
+      - action: pyscript.scene_room_apply
+        data:
+          room: family_room
+          preset_id: '{% set favs = state_attr(''pyscript.scene_room_family_room'',
+            ''favorites'') | default([], true) | map(attribute=''id'') | list %}{%
+            set fresh = favs | reject(''eq'', state_attr(''pyscript.scene_room_family_room'',
+            ''active_id'')) | list %}{{ (fresh or favs) | random }}'
+    - alias: 'Off: everything off'
+      conditions:
+      - condition: template
+        value_template: '{{ action == ''off_press'' }}'
+      sequence:
+      - action: light.turn_off
+        target:
+          entity_id:
+          - light.family_room_ceiling_lamp_01
+          - light.family_room_ceiling_lamp_02
+          - light.family_room_ceiling_lamp_03
+          - light.corner_couch_lamp
+          - light.family_room_couch_left_lamp
+          - light.family_room_couch_right_lamp
+          - light.family_room_left_tv_lamp
+          - light.family_room_right_tv_lamp
+          - light.family_room_floor_lamp
+          - light.shelf_strip
+    - alias: 'Up/down at or below 50: lamps only, ceiling off'
+      conditions:
+      - condition: template
+        value_template: '{{ target_level <= 50 }}'
+      sequence:
+      - if:
+        - condition: template
+          value_template: '{{ target_level > 0 }}'
+        then:
+        - action: light.turn_on
+          target:
+            entity_id:
+            - light.corner_couch_lamp
+            - light.family_room_couch_left_lamp
+            - light.family_room_couch_right_lamp
+            - light.family_room_left_tv_lamp
+            - light.family_room_right_tv_lamp
+            - light.family_room_floor_lamp
+            - light.shelf_strip
+          data:
+            brightness_pct: '{{ (target_level * 2) | int }}'
+            transition: 0.4
+        else:
+        - action: light.turn_off
+          target:
+            entity_id:
+            - light.corner_couch_lamp
+            - light.family_room_couch_left_lamp
+            - light.family_room_couch_right_lamp
+            - light.family_room_left_tv_lamp
+            - light.family_room_right_tv_lamp
+            - light.family_room_floor_lamp
+            - light.shelf_strip
+      - if:
+        - condition: template
+          value_template: '{{ ceiling_pct > 0 }}'
+        then:
+        - action: light.turn_off
+          target:
+            entity_id:
+            - light.family_room_ceiling_lamp_01
+            - light.family_room_ceiling_lamp_02
+            - light.family_room_ceiling_lamp_03
+    default:
+    - alias: 'Above 50: lamps full, ceiling takes the rest'
+      action: light.turn_on
+      target:
+        entity_id:
+        - light.corner_couch_lamp
+        - light.family_room_couch_left_lamp
+        - light.family_room_couch_right_lamp
+        - light.family_room_left_tv_lamp
+        - light.family_room_right_tv_lamp
+        - light.family_room_floor_lamp
+        - light.shelf_strip
+      data:
+        brightness_pct: 100
+        transition: 0.4
+    - action: light.turn_on
+      target:
+        entity_id:
+        - light.family_room_ceiling_lamp_01
+        - light.family_room_ceiling_lamp_02
+        - light.family_room_ceiling_lamp_03
+      data:
+        brightness_pct: '{{ ((target_level - 50) * 2) | int }}'
+        transition: 0.4
+  mode: queued
+  max: 5
+  max_exceeded: silent
+- id: '1797363226393'
+  alias: Holiday - Tree & Stairs Lights (outdoor schedule + motion)
+  description: 'Christmas tree WLED (light.wled_christmas_tree, 10.0.15.180) and stairs
+    WLED (light.stairs_wled, 10.0.5.199) are visible from the street: on while the
+    outdoor holiday lights are on, and also while there is indoor motion (same sensors
+    as the front window lights). Off once the outdoor lights are off and every sensor
+    has been clear 10 min. Only during binary_sensor.christmas_season. WLED UDP sync
+    was turned off on the tree, stairs, front window (10.0.1.107) and outdoor (10.0.1.0)
+    controllers on 2026-12-15: the window sync was switching the outdoor lights on
+    with indoor motion.'
+  triggers:
+  - trigger: state
+    entity_id:
+    - light.outdoors_dig_octa_32_8l
+    - light.roof_lights
+    to:
+    - 'on'
+    - 'off'
+  - trigger: state
+    entity_id:
+    - binary_sensor.athom_presence_sensor_9bd3a3_occupancy
+    - binary_sensor.kitchen_motion_sensor_occupancy
+    - binary_sensor.dining_person_occupancy
+    - binary_sensor.entry_motion_sensor
+    - binary_sensor.hallway_motion
+    - binary_sensor.entryway_person_occupancy
+    - binary_sensor.living_room_presence_sensor_occupancy
+    - binary_sensor.screek_human_sensor_2a_d11b4c_any_presence
+    to: 'on'
+  - trigger: state
+    entity_id:
+    - binary_sensor.athom_presence_sensor_9bd3a3_occupancy
+    - binary_sensor.kitchen_motion_sensor_occupancy
+    - binary_sensor.dining_person_occupancy
+    - binary_sensor.entry_motion_sensor
+    - binary_sensor.hallway_motion
+    - binary_sensor.entryway_person_occupancy
+    - binary_sensor.living_room_presence_sensor_occupancy
+    - binary_sensor.screek_human_sensor_2a_d11b4c_any_presence
+    to: 'off'
+    for:
+      minutes: 10
+  - trigger: state
+    entity_id: binary_sensor.christmas_season
+    to:
+    - 'on'
+    - 'off'
+  conditions: []
+  actions:
+  - choose:
+    - alias: 'Out of season: off'
+      conditions:
+      - condition: state
+        entity_id: binary_sensor.christmas_season
+        state: 'off'
+      sequence:
+      - action: light.turn_off
+        target:
+          entity_id:
+          - light.wled_christmas_tree
+          - light.stairs_wled
+    - alias: 'Outdoor lights on or motion: on'
+      conditions:
+      - condition: or
+        conditions:
+        - condition: state
+          entity_id:
+          - light.outdoors_dig_octa_32_8l
+          - light.roof_lights
+          state: 'on'
+          match: any
+        - condition: state
+          entity_id:
+          - binary_sensor.athom_presence_sensor_9bd3a3_occupancy
+          - binary_sensor.kitchen_motion_sensor_occupancy
+          - binary_sensor.dining_person_occupancy
+          - binary_sensor.entry_motion_sensor
+          - binary_sensor.hallway_motion
+          - binary_sensor.entryway_person_occupancy
+          - binary_sensor.living_room_presence_sensor_occupancy
+          - binary_sensor.screek_human_sensor_2a_d11b4c_any_presence
+          state: 'on'
+          match: any
+      sequence:
+      - action: light.turn_on
+        target:
+          entity_id:
+          - light.wled_christmas_tree
+          - light.stairs_wled
+    - alias: 'Outdoor off and all sensors clear 10 min: off'
+      conditions:
+      - condition: state
+        entity_id:
+        - binary_sensor.athom_presence_sensor_9bd3a3_occupancy
+        - binary_sensor.kitchen_motion_sensor_occupancy
+        - binary_sensor.dining_person_occupancy
+        - binary_sensor.entry_motion_sensor
+        - binary_sensor.hallway_motion
+        - binary_sensor.entryway_person_occupancy
+        - binary_sensor.living_room_presence_sensor_occupancy
+        - binary_sensor.screek_human_sensor_2a_d11b4c_any_presence
+        state: 'off'
+        for:
+          minutes: 10
+      sequence:
+      - action: light.turn_off
+        target:
+          entity_id:
+          - light.wled_christmas_tree
+          - light.stairs_wled
+  mode: restart
+- id: '1797546825204'
+  alias: Doorbell - Entryway speaker announcement
+  description: Says "Someone's at the front door" on the Entryway speaker (Music Assistant
+    plays its chime first) when the doorbell is pressed. Replaces the Echos' Alexa
+    chimes (removed 2026-12-18). The 10 s delay ignores repeat presses while it talks.
+  triggers:
+  - trigger: state
+    entity_id: binary_sensor.front_door_doorbell
+    from: 'off'
+    to: 'on'
+  actions:
+  - action: tts.speak
+    target:
+      entity_id: tts.home_assistant_cloud
+    data:
+      media_player_entity_id: media_player.entryway_speaker
+      message: Someone's at the front door.
+      cache: true
+  - delay:
+      seconds: 10
+  mode: single
+  max_exceeded: silent
+- id: living_room_voice_entryway_speaker
+  alias: 'Living room voice: control Entryway Speaker'
+  description: The Voice PE next to the Entryway Speaker pauses it on button press
+    (firmware fires pause_music only while it plays). Its dial nudges the speaker's
+    volume by the same step (relative, so a stale dial level can't jump the speaker),
+    and when the speaker's volume changes elsewhere the Voice PE is set to match once
+    it settles.
+  triggers:
+  - trigger: state
+    entity_id: event.home_assistant_voice_0941b8_button_press
+    not_from: unavailable
+    id: button
+  - trigger: state
+    entity_id: media_player.home_assistant_voice_0941b8_media_player
+    attribute: volume_level
+    id: volume
+  - trigger: state
+    entity_id: media_player.entryway_speaker
+    attribute: volume_level
+    for:
+      seconds: 2
+    id: speaker_volume
+  conditions: []
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id: volume
+      - condition: not
+        conditions:
+        - condition: state
+          entity_id: media_player.entryway_speaker
+          state:
+          - 'off'
+          - unavailable
+      - '{{ trigger.to_state.attributes.volume_level is number and trigger.from_state.attributes.volume_level
+        is number and state_attr(''media_player.entryway_speaker'', ''volume_level'')
+        is number }}'
+      - '{{ (trigger.to_state.attributes.volume_level - state_attr(''media_player.entryway_speaker'',
+        ''volume_level'')) | abs > 0.005 }}'
+      sequence:
+      - action: media_player.volume_set
+        target:
+          entity_id: media_player.entryway_speaker
+        data:
+          volume_level: '{{ [0, [1, state_attr(''media_player.entryway_speaker'',
+            ''volume_level'') + trigger.to_state.attributes.volume_level - trigger.from_state.attributes.volume_level]
+            | min] | max | round(2) }}'
+    - conditions:
+      - condition: trigger
+        id: speaker_volume
+      - condition: not
+        conditions:
+        - condition: state
+          entity_id: media_player.home_assistant_voice_0941b8_media_player
+          state: unavailable
+      - '{{ trigger.to_state.attributes.volume_level is number and state_attr(''media_player.home_assistant_voice_0941b8_media_player'',
+        ''volume_level'') is number }}'
+      - '{{ (trigger.to_state.attributes.volume_level - state_attr(''media_player.home_assistant_voice_0941b8_media_player'',
+        ''volume_level'')) | abs > 0.01 }}'
+      sequence:
+      - action: media_player.volume_set
+        target:
+          entity_id: media_player.home_assistant_voice_0941b8_media_player
+        data:
+          volume_level: '{{ trigger.to_state.attributes.volume_level }}'
+    - conditions:
+      - condition: trigger
+        id: button
+      - '{{ trigger.to_state.attributes.event_type == ''pause_music'' }}'
+      sequence:
+      - action: media_player.media_pause
+        target:
+          entity_id: media_player.entryway_speaker
+  mode: queued
+- id: shawna_welcome_song
+  alias: Shawna welcome song
+  description: When Shawna gets home and opens the front door between 7 AM and 7 PM,
+    plays the Music Assistant playlist "Shawna's Welcome Home Mix" once through on
+    the Entryway Speaker (edit the playlist in MA to change the songs). Skipped when
+    something is already playing on the main floor, or when Drake got home within
+    5 minutes of Shawna (arriving together). Once per arrival. Turn it off on the
+    Scheduling page (People). The speaker's queue has "Don't stop the music" off (2026-12-18),
+    so it stops after the last song.
+  triggers:
+  - trigger: state
+    entity_id: binary_sensor.front_door
+    to: 'on'
+  conditions:
+  - condition: time
+    after: 07:00:00
+    before: '19:00:00'
+  - condition: state
+    entity_id: person.shawna
+    state: home
+  - condition: template
+    value_template: "{{ now() - states.person.shawna.last_changed < timedelta(minutes=10)\n
+      \  and (this.attributes.last_triggered is none\n        or this.attributes.last_triggered
+      < states.person.shawna.last_changed) }}"
+  - condition: template
+    value_template: "{{ not is_state('person.drake', 'home')\n   or (states.person.shawna.last_changed
+      - states.person.drake.last_changed) | abs\n      > timedelta(minutes=5) }}"
+  - condition: template
+    value_template: "{{ ['media_player.entryway_speaker', 'media_player.kitchen_google',\n
+      \   'media_player.kitchen_display', 'media_player.kitchen_display_2',\n    'media_player.kitchen_display_3',
+      'media_player.living_room',\n    'media_player.living_room_2',\n    'media_player.kitchen_m5stack_atom_echo_311ad4_311ad4']\n
+      \  | select('is_state', 'playing') | list | count == 0 }}"
+  actions:
+  - action: music_assistant.play_media
+    target:
+      entity_id: media_player.entryway_speaker
+    data:
+      media_id: library://playlist/294
+      media_type: playlist
+      enqueue: replace
+  mode: single
+- id: drake_welcome_song
+  alias: Drake welcome song
+  description: When Drake gets home and opens the front door between 7 AM and 7 PM,
+    plays the Music Assistant playlist "Drake's Welcome Home Mix" once through on
+    the Entryway Speaker (edit the playlist in MA to change the songs). Skipped when
+    something is already playing on the main floor, or when Shawna got home within
+    5 minutes of Drake (arriving together). Once per arrival. Turn it off on the Scheduling
+    page (People). The speaker's queue has "Don't stop the music" off (2026-12-18),
+    so it stops after the last song.
+  triggers:
+  - trigger: state
+    entity_id: binary_sensor.front_door
+    to: 'on'
+  conditions:
+  - condition: time
+    after: 07:00:00
+    before: '19:00:00'
+  - condition: state
+    entity_id: person.drake
+    state: home
+  - condition: template
+    value_template: "{{ now() - states.person.drake.last_changed < timedelta(minutes=10)\n
+      \  and (this.attributes.last_triggered is none\n        or this.attributes.last_triggered
+      < states.person.drake.last_changed) }}"
+  - condition: template
+    value_template: "{{ not is_state('person.shawna', 'home')\n   or (states.person.drake.last_changed
+      - states.person.shawna.last_changed) | abs\n      > timedelta(minutes=5) }}"
+  - condition: template
+    value_template: "{{ ['media_player.entryway_speaker', 'media_player.kitchen_google',\n
+      \   'media_player.kitchen_display', 'media_player.kitchen_display_2',\n    'media_player.kitchen_display_3',
+      'media_player.living_room',\n    'media_player.living_room_2',\n    'media_player.kitchen_m5stack_atom_echo_311ad4_311ad4']\n
+      \  | select('is_state', 'playing') | list | count == 0 }}"
+  actions:
+  - action: music_assistant.play_media
+    target:
+      entity_id: media_player.entryway_speaker
+    data:
+      media_id: library://playlist/295
+      media_type: playlist
+      enqueue: replace
+  mode: single
+- id: '1797978195782'
+  alias: Ethan's music cards
+  description: NFC cards from nfc-cards/labels.html play on the Entryway Speaker through
+    Music Assistant. Cards 01-14 and 16-38 are listed in label order (confirmed by
+    a scan in label order on 2026-12-23). 15 (Story) has no card yet. 01-14 songs,
+    16-24 Spotify This Is playlists, 25-26 YouTube Music, 27-38 school songs.
+  triggers:
+  - trigger: tag
+    tag_id:
+    - 04-F1-E6-95-E8-2A-81
+    - 04-4A-C6-96-E8-2A-81
+    - 04-63-16-9D-E7-2A-81
+    - 04-B2-6D-A2-8F-26-81
+    - 04-BE-E5-9D-E8-2A-81
+    - 04-1A-F5-9D-E7-2A-81
+    - 04-34-3C-9F-E8-2A-81
+    - 04-39-D7-97-E8-2A-81
+    - 04-72-D3-9D-E8-2A-81
+    - 04-B1-8D-9E-E8-2A-81
+    - 04-94-8F-9D-E8-2A-81
+    - 04-57-41-AE-8E-26-81
+    - 04-DF-FF-AC-8E-26-81
+    - 04-9F-E4-95-E8-2A-81
+    - 04-B5-86-90-E8-2A-81
+    - 04-9B-96-97-E8-2A-81
+    - 04-8A-3F-9F-E8-2A-81
+    - 04-63-BD-9C-E8-2A-81
+    - 04-BE-F6-96-E8-2A-81
+    - 04-8F-4C-9C-E8-2A-81
+    - 04-C5-F2-96-E8-2A-81
+    - 04-CD-2E-95-E8-2A-81
+    - 04-D8-2D-9F-E8-2A-81
+    - 04-6A-14-98-E8-2A-81
+    - 04-7C-35-95-E8-2A-81
+    - 04-4E-B3-9C-E8-2A-81
+    - 04-2B-6A-96-E8-2A-81
+    - 04-C9-EA-A1-8F-26-81
+    - 04-3D-5E-9C-E7-2A-81
+    - 04-E9-AC-9E-E8-2A-81
+    - 04-86-A8-9C-E8-2A-81
+    - 04-FB-7A-9C-E7-2A-81
+    - 04-5F-94-99-E7-2A-81
+    - 04-D2-85-A2-8F-26-81
+    - 04-A4-57-96-E8-2A-81
+    - 04-1D-3E-9D-E8-2A-81
+    - 04-8A-5D-9C-E8-2A-81
+  actions:
+  - action: music_assistant.play_media
+    target:
+      entity_id: media_player.entryway_speaker
+    data:
+      media_id: '{{ cards[trigger.event.data.tag_id] }}'
+      enqueue: replace
+  mode: restart
+  variables:
+    cards:
+      04-F1-E6-95-E8-2A-81: spotify--imUGmYiQ://track/52xJxFP6TqMuO4Yt0eOkMz
+      04-4A-C6-96-E8-2A-81: library://track/10592
+      04-63-16-9D-E7-2A-81: library://track/35633
+      04-B2-6D-A2-8F-26-81: library://track/9421
+      04-BE-E5-9D-E8-2A-81: library://track/43411
+      04-1A-F5-9D-E7-2A-81: library://track/10573
+      04-34-3C-9F-E8-2A-81: library://track/26283
+      04-39-D7-97-E8-2A-81: library://track/24114
+      04-72-D3-9D-E8-2A-81: spotify--imUGmYiQ://track/5k3U0OGYBccHdKJJu3HrUN
+      04-B1-8D-9E-E8-2A-81: library://track/42345
+      04-94-8F-9D-E8-2A-81: spotify--imUGmYiQ://track/5HOpkTTVcmZHnthgyxrIL8
+      04-57-41-AE-8E-26-81: library://track/5146
+      04-DF-FF-AC-8E-26-81: spotify--imUGmYiQ://track/4Fx3LVYQXplhz70cfoqbgq
+      04-9F-E4-95-E8-2A-81: spotify--imUGmYiQ://playlist/37i9dQZF1DX0zmsulfyDdq
+      04-B5-86-90-E8-2A-81: spotify--imUGmYiQ://playlist/37i9dQZF1DZ06evO07VZe0
+      04-9B-96-97-E8-2A-81: spotify--imUGmYiQ://playlist/37i9dQZF1DZ06evO2YqUuI
+      04-8A-3F-9F-E8-2A-81: spotify--imUGmYiQ://playlist/37i9dQZF1DZ06evO0qxgli
+      04-63-BD-9C-E8-2A-81: spotify--imUGmYiQ://playlist/37i9dQZF1DZ06evO3qQrNm
+      04-BE-F6-96-E8-2A-81: spotify--imUGmYiQ://playlist/37i9dQZF1DZ06evO1aVzUI
+      04-8F-4C-9C-E8-2A-81: spotify--imUGmYiQ://playlist/37i9dQZF1DZ06evO3DbIU8
+      04-C5-F2-96-E8-2A-81: spotify--imUGmYiQ://playlist/37i9dQZF1DZ06evO3dSWT8
+      04-CD-2E-95-E8-2A-81: spotify--imUGmYiQ://playlist/37i9dQZF1DZ06evO2nTSE0
+      04-D8-2D-9F-E8-2A-81: spotify--imUGmYiQ://playlist/37i9dQZF1DZ06evO1qVZq8
+      04-6A-14-98-E8-2A-81: ytmusic--47ckEAa7://track/xAR6N9N8e6U
+      04-7C-35-95-E8-2A-81: ytmusic--47ckEAa7://track/-pf8Ndt8j0k
+      04-4E-B3-9C-E8-2A-81: spotify--imUGmYiQ://track/5nIXAjxnjP3j7MJmoH666C
+      04-2B-6A-96-E8-2A-81: spotify--imUGmYiQ://track/6gwhF3t8taMbjpklXAgwMN
+      04-C9-EA-A1-8F-26-81: spotify--imUGmYiQ://track/14PutgqQ555MWHWXIacdGD
+      04-3D-5E-9C-E7-2A-81: spotify--imUGmYiQ://track/5n5IxMcG2oV8IOzklsW6Vd
+      04-E9-AC-9E-E8-2A-81: spotify--imUGmYiQ://track/6ivfiv3piJAO7S7Ct81WGf
+      04-86-A8-9C-E8-2A-81: spotify--imUGmYiQ://track/5fdUlOSCgp4KfimGGwBTKv
+      04-FB-7A-9C-E7-2A-81: spotify--imUGmYiQ://track/2beeR72qyVu9RYvqKO3L3R
+      04-5F-94-99-E7-2A-81: spotify--imUGmYiQ://track/77XmFZuCc5mMG2aaYFKT8s
+      04-D2-85-A2-8F-26-81: spotify--imUGmYiQ://track/0e1mUAXE8jSG9ExAS4AWU7
+      04-A4-57-96-E8-2A-81: spotify--imUGmYiQ://track/4FK2MVBR1Co4VPtl6wZosZ
+      04-1D-3E-9D-E8-2A-81: spotify--imUGmYiQ://track/4GmWgada6WbmHQ19k3FlUR
+      04-8A-5D-9C-E8-2A-81: spotify--imUGmYiQ://track/6mMiGvpg9QkhYCxuhnOD4S

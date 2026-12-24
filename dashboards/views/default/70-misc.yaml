@@ -4,19 +4,12 @@ subview: true
 back_path: /lovelace-main/home
 type: sections
 max_columns: 4
-header: !include ../../header/alert-ticker.yaml
 sections:
   - type: grid
     cards:
       - type: custom:bubble-card
         card_type: separator
         name: Bathrooms
-      - type: custom:decluttering-card
-        template: bubble_light
-        variables:
-          - entity: light.main_bathroom_wall_switch
-          - name: Main Bathroom
-          - icon: hue:friends-of-hue-iq-pendant
       - type: custom:bubble-card
         card_type: button
         button_type: state
@@ -44,16 +37,16 @@ sections:
       - type: custom:bubble-card
         card_type: button
         button_type: state
-        entity: light.downstairs_hallway_wall_switch
+        entity: light.basement_hallway_wall_switch
         icon: hue:friends-of-hue-iq-pendant
         name: Downstairs Hallway
         show_state: true
         sub_button:
-          - entity: binary_sensor.downstairs_hallway_motion_occupancy
+          - entity: binary_sensor.basement_hallway_motion_sensor_occupancy
             show_state: true
             show_icon: true
             show_background: false
-          - entity: light.basement_hallway_light
+          - entity: light.basement_hallway_lamp
             show_state: true
             show_icon: true
             show_background: false
@@ -102,11 +95,6 @@ sections:
         variables:
           - entity: light.garage_wall_switch
           - name: Garage
-      - type: custom:decluttering-card
-        template: bubble_switch
-        variables:
-          - entity: switch.workbench_light
-          - name: Workbench
   - type: grid
     cards:
       - type: custom:bubble-card
@@ -323,4 +311,4 @@ sections:
   - type: grid
     cards:
       - !include ../../frame/footer.yaml
-      - !include ../../navigation/house.yaml
+      - !include ../../navigation/navbar.yaml

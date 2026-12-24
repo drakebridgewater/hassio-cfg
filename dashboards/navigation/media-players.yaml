@@ -2,47 +2,34 @@
 # A player shows while it plays and for 10 minutes after it pauses, so you can resume it
 # from the bar; with several at once the bar becomes a swipeable carousel.
 # Jellyfin, Cast and voice-satellite players are left out: they repeat the devices below.
-# The Echos are the exception: while Spotify plays on them the bar shows the Echos'
-# Alexa players instead of Spotify, because Spotify can't set an Echo group's volume
-# ("Resource not found: v1/me/player/volume") and the Alexa players can.
 
-# Music Assistant speakers
+# Music Assistant speakers. A grouped speaker shows only if it is the group's first member
+# in this list, so a group gets one card (its controls drive the whole group).
 - entity: media_player.living_room_2
-  show: "[[[ const s = states['media_player.living_room_2']; return s?.state === 'playing' || (s?.state === 'paused' && Date.now() - new Date(s.last_changed) < 600000) ]]]"
+  show: "[[[ const s = states['media_player.living_room_2']; const lead = (s?.attributes?.group_members || []).find(m => ['media_player.living_room_2','media_player.family_room_2','media_player.kitchen_google','media_player.entryway_speaker','media_player.ethan_s_bedroom_display','media_player.garage_2'].includes(m)); return (!lead || lead === 'media_player.living_room_2') && (s?.state === 'playing' || (s?.state === 'paused' && Date.now() - new Date(s.last_changed) < 600000)) ]]]"
 - entity: media_player.family_room_2
-  show: "[[[ const s = states['media_player.family_room_2']; return s?.state === 'playing' || (s?.state === 'paused' && Date.now() - new Date(s.last_changed) < 600000) ]]]"
+  show: "[[[ const s = states['media_player.family_room_2']; const lead = (s?.attributes?.group_members || []).find(m => ['media_player.living_room_2','media_player.family_room_2','media_player.kitchen_google','media_player.entryway_speaker','media_player.ethan_s_bedroom_display','media_player.garage_2'].includes(m)); return (!lead || lead === 'media_player.family_room_2') && (s?.state === 'playing' || (s?.state === 'paused' && Date.now() - new Date(s.last_changed) < 600000)) ]]]"
 - entity: media_player.kitchen_google
-  show: "[[[ const s = states['media_player.kitchen_google']; return s?.state === 'playing' || (s?.state === 'paused' && Date.now() - new Date(s.last_changed) < 600000) ]]]"
-- entity: media_player.kitchen_amped_esp32
-  show: "[[[ const s = states['media_player.kitchen_amped_esp32']; return s?.state === 'playing' || (s?.state === 'paused' && Date.now() - new Date(s.last_changed) < 600000) ]]]"
+  show: "[[[ const s = states['media_player.kitchen_google']; const lead = (s?.attributes?.group_members || []).find(m => ['media_player.living_room_2','media_player.family_room_2','media_player.kitchen_google','media_player.entryway_speaker','media_player.ethan_s_bedroom_display','media_player.garage_2'].includes(m)); return (!lead || lead === 'media_player.kitchen_google') && (s?.state === 'playing' || (s?.state === 'paused' && Date.now() - new Date(s.last_changed) < 600000)) ]]]"
+- entity: media_player.entryway_speaker
+  show: "[[[ const s = states['media_player.entryway_speaker']; const lead = (s?.attributes?.group_members || []).find(m => ['media_player.living_room_2','media_player.family_room_2','media_player.kitchen_google','media_player.entryway_speaker','media_player.ethan_s_bedroom_display','media_player.garage_2'].includes(m)); return (!lead || lead === 'media_player.entryway_speaker') && (s?.state === 'playing' || (s?.state === 'paused' && Date.now() - new Date(s.last_changed) < 600000)) ]]]"
 - entity: media_player.ethan_s_bedroom_display
-  show: "[[[ const s = states['media_player.ethan_s_bedroom_display']; return s?.state === 'playing' || (s?.state === 'paused' && Date.now() - new Date(s.last_changed) < 600000) ]]]"
+  show: "[[[ const s = states['media_player.ethan_s_bedroom_display']; const lead = (s?.attributes?.group_members || []).find(m => ['media_player.living_room_2','media_player.family_room_2','media_player.kitchen_google','media_player.entryway_speaker','media_player.ethan_s_bedroom_display','media_player.garage_2'].includes(m)); return (!lead || lead === 'media_player.ethan_s_bedroom_display') && (s?.state === 'playing' || (s?.state === 'paused' && Date.now() - new Date(s.last_changed) < 600000)) ]]]"
 - entity: media_player.garage_2
-  show: "[[[ const s = states['media_player.garage_2']; return s?.state === 'playing' || (s?.state === 'paused' && Date.now() - new Date(s.last_changed) < 600000) ]]]"
-- entity: media_player.tenjin_2
-  show: "[[[ const s = states['media_player.tenjin_2']; return s?.state === 'playing' || (s?.state === 'paused' && Date.now() - new Date(s.last_changed) < 600000) ]]]"
-- entity: media_player.xbox
-  show: "[[[ const s = states['media_player.xbox']; return s?.state === 'playing' || (s?.state === 'paused' && Date.now() - new Date(s.last_changed) < 600000) ]]]"
+  show: "[[[ const s = states['media_player.garage_2']; const lead = (s?.attributes?.group_members || []).find(m => ['media_player.living_room_2','media_player.family_room_2','media_player.kitchen_google','media_player.entryway_speaker','media_player.ethan_s_bedroom_display','media_player.garage_2'].includes(m)); return (!lead || lead === 'media_player.garage_2') && (s?.state === 'playing' || (s?.state === 'paused' && Date.now() - new Date(s.last_changed) < 600000)) ]]]"
 
-# TVs
+# TVs. Hidden while a Music Assistant speaker plays the same title: Music Assistant streams
+# through these Cast players, so they would repeat the speaker's card.
 - entity: media_player.living_room
-  show: "[[[ const s = states['media_player.living_room']; return s?.state === 'playing' || (s?.state === 'paused' && Date.now() - new Date(s.last_changed) < 600000) ]]]"
+  show: "[[[ const s = states['media_player.living_room']; const t = s?.attributes?.media_title; const mirror = t && ['media_player.living_room_2','media_player.family_room_2','media_player.kitchen_google','media_player.entryway_speaker','media_player.ethan_s_bedroom_display','media_player.garage_2'].some(m => states[m]?.state === 'playing' && states[m].attributes.media_title === t); return !mirror && (s?.state === 'playing' || (s?.state === 'paused' && Date.now() - new Date(s.last_changed) < 600000)) ]]]"
 - entity: media_player.family_room
-  show: "[[[ const s = states['media_player.family_room']; return s?.state === 'playing' || (s?.state === 'paused' && Date.now() - new Date(s.last_changed) < 600000) ]]]"
+  show: "[[[ const s = states['media_player.family_room']; const t = s?.attributes?.media_title; const mirror = t && ['media_player.living_room_2','media_player.family_room_2','media_player.kitchen_google','media_player.entryway_speaker','media_player.ethan_s_bedroom_display','media_player.garage_2'].some(m => states[m]?.state === 'playing' && states[m].attributes.media_title === t); return !mirror && (s?.state === 'playing' || (s?.state === 'paused' && Date.now() - new Date(s.last_changed) < 600000)) ]]]"
 - entity: media_player.garage
-  show: "[[[ const s = states['media_player.garage']; return s?.state === 'playing' || (s?.state === 'paused' && Date.now() - new Date(s.last_changed) < 600000) ]]]"
+  show: "[[[ const s = states['media_player.garage']; const t = s?.attributes?.media_title; const mirror = t && ['media_player.living_room_2','media_player.family_room_2','media_player.kitchen_google','media_player.entryway_speaker','media_player.ethan_s_bedroom_display','media_player.garage_2'].some(m => states[m]?.state === 'playing' && states[m].attributes.media_title === t); return !mirror && (s?.state === 'playing' || (s?.state === 'paused' && Date.now() - new Date(s.last_changed) < 600000)) ]]]"
 - entity: media_player.family_room_samsung_tv
-  show: "[[[ const s = states['media_player.family_room_samsung_tv']; return s?.state === 'playing' || (s?.state === 'paused' && Date.now() - new Date(s.last_changed) < 600000) ]]]"
+  show: "[[[ const s = states['media_player.family_room_samsung_tv']; const t = s?.attributes?.media_title; const mirror = t && ['media_player.living_room_2','media_player.family_room_2','media_player.kitchen_google','media_player.entryway_speaker','media_player.ethan_s_bedroom_display','media_player.garage_2'].some(m => states[m]?.state === 'playing' && states[m].attributes.media_title === t); return !mirror && (s?.state === 'playing' || (s?.state === 'paused' && Date.now() - new Date(s.last_changed) < 600000)) ]]]"
 
-# Echos (Alexa Media Player), for Spotify or anything else they play. The master
-# bedroom Echo ("Garage echo" in Spotify) isn't in Alexa Media Player, so Spotify on it
-# stays a Spotify entry.
-- entity: media_player.drake_s_echo
-  show: "[[[ const s = states['media_player.drake_s_echo']; return s?.state === 'playing' || (s?.state === 'paused' && Date.now() - new Date(s.last_changed) < 600000) ]]]"
-- entity: media_player.family_room_echo
-  show: "[[[ const s = states['media_player.family_room_echo']; return s?.state === 'playing' || (s?.state === 'paused' && Date.now() - new Date(s.last_changed) < 600000) ]]]"
-
-# Spotify on any other device (on the Echos above, their own entries take over; while
-# Music Assistant streams Spotify, its speaker's entry above already shows it)
+# Spotify on any other device (while Music Assistant streams Spotify, its speaker's
+# entry above already shows it)
 - entity: media_player.spotify_thedrake
-  show: "[[[ const s = states['media_player.spotify_thedrake']; const echo = ['All echo devices', 'Living Room Echo', 'Family Room Echo'].includes(s?.attributes?.source); const ma = s?.attributes?.source === 'Music Assistant Playback'; return !echo && !ma && (s?.state === 'playing' || (s?.state === 'paused' && Date.now() - new Date(s.last_changed) < 600000)) ]]]"
+  show: "[[[ const s = states['media_player.spotify_thedrake']; const ma = s?.attributes?.source === 'Music Assistant Playback'; return !ma && (s?.state === 'playing' || (s?.state === 'paused' && Date.now() - new Date(s.last_changed) < 600000)) ]]]"

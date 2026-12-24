@@ -1,6 +1,6 @@
-# School mornings: music on every Echo, then Bluey on the kitchen display
-# (packages/ethan_school_morning.yaml). The same card is on the Ethan page and the
-# Scheduling page. The switch turns the whole thing on or off; each time moves in
+# School mornings: music on the Entryway Speaker, then Bluey on the kitchen display
+# (packages/ethan_school_morning.yaml), on the Ethan page (views/default/20-ethan.yaml).
+# The switch turns the whole thing on or off; each time moves in
 # 5-minute steps (script.add_minutes_to_input_datetime) or is set by tapping it; the
 # playlist is one of the Music page's. Music now / Bluey now / Stop try each part
 # straight away, school day or not.

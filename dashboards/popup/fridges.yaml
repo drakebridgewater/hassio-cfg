@@ -9,4 +9,18 @@ button_type: name
 name: Fridges and freezers
 icon: mdi:fridge-outline
 cards:
+  - type: custom:bubble-card
+    card_type: separator
+    name: Fridges and freezers
+    icon: mdi:fridge-outline
+    sub_button:
+      - entity: sensor.refrigeration_problems
+        name: Problems
+        icon: mdi:alert-circle-outline
+        show_state: true
+        show_name: true
+        visibility:
+          - condition: numeric_state
+            entity: sensor.refrigeration_problems
+            above: 0
   - !include ../cards/refrigeration.yaml

@@ -1,0 +1,35 @@
+# =============================================================================
+# Seasonal default theme
+# =============================================================================
+# Sets the default (light-mode) theme from the date each day, using Spook's
+# themes (custom_components/spook/themes). Birthdays win over seasons; the
+# dark-mode default (macOS Theme) is left alone. A theme picked in a user's
+# profile still overrides this on that device.
+#   Birthdays  01-04 Ethan, 02-07 Drake, 10-13 Shawna
+#   Easter     from calendar.holidays_in_united_states_2 (date moves each year)
+# =============================================================================
+
+seasonal_theme:
+  automation:
+    - id: seasonal_default_theme
+      alias: Seasonal default theme
+      mode: single
+      triggers:
+        - trigger: time
+          at: "00:01:00"
+        - trigger: homeassistant
+          event: start
+      actions:
+        - action: frontend.set_theme
+          data:
+            name: >-
+              {% set md = now().strftime('%m-%d') %}
+              {% set hol = state_attr('calendar.holidays_in_united_states_2', 'message') or '' %}
+              {% if md in ['01-04', '02-07', '10-13'] %}Birthday 👻
+              {% elif is_state('calendar.holidays_in_united_states_2', 'on') and 'Easter' in hol %}Easter 👻
+              {% elif md == '12-31' or md == '01-01' %}New Year's Eve 👻
+              {% elif md == '02-14' %}Valentine's Day 👻
+              {% elif '06-01' <= md <= '06-30' %}Pride 👻
+              {% elif '10-01' <= md <= '10-31' %}Halloween 👻
+              {% elif '12-01' <= md <= '12-26' %}Christmas 👻
+              {% else %}ios-dark-mode-blue-red{% endif %}

@@ -1,0 +1,56 @@
+# One line for the whole page: "All secure", or only what is wrong. Red for panic,
+# alarm triggered or high CO; amber for open doors, unlocked lock, smoke monitor offline.
+# button-card evaluates variables alphabetically, so `issues` is ready before `pulse`/`tone`.
+# Keep the entity lists here in step with col2/20-doors.yaml.
+type: custom:button-card
+template: status_tile
+entity: alarm_control_panel.default
+icon: >-
+  [[[ return variables.issues.red.length ? 'mdi:shield-alert'
+    : variables.issues.amber.length ? 'mdi:shield-half-full' : 'mdi:shield-check' ]]]
+name: >-
+  [[[ const s = entity?.state ?? 'unknown';
+      return 'Alarm ' + s.replace(/_/g, ' ') ]]]
+triggers_update:
+  - input_boolean.panic_active
+  - lock.front_door
+  - cover.garage_door
+  - binary_sensor.front_door
+  - binary_sensor.kitchen_door
+  - binary_sensor.basement_sliding_door
+  - binary_sensor.crawl_space_door
+  - binary_sensor.garage_portal
+  - binary_sensor.smoke_alarm_monitor
+  - sensor.apollo_air_1_f8b340_carbon_monoxide
+  - binary_sensor.frontdoor_package_occupancy
+variables:
+  issues: >-
+    [[[
+      const s = (e) => hass.states[e]?.state;
+      const red = [], amber = [];
+      if (s('input_boolean.panic_active') === 'on') red.push('Panic active');
+      if (s('alarm_control_panel.default') === 'triggered') red.push('Alarm triggered');
+      const co = parseFloat(s('sensor.apollo_air_1_f8b340_carbon_monoxide'));
+      if (co > 35) red.push(`CO ${co} ppm`);
+      [['binary_sensor.front_door', 'Front door'], ['binary_sensor.kitchen_door', 'Kitchen door'],
+       ['binary_sensor.basement_sliding_door', 'Basement door'], ['binary_sensor.crawl_space_door', 'Crawl space'],
+       ['binary_sensor.garage_portal', 'Garage entry']]
+        .forEach(([e, n]) => { if (s(e) === 'on') amber.push(`${n} open`); });
+      if (['open', 'opening', 'closing'].includes(s('cover.garage_door'))) amber.push('Garage open');
+      if (s('lock.front_door') !== 'locked') amber.push('Front door unlocked');
+      if (s('binary_sensor.smoke_alarm_monitor') !== 'on') amber.push('Smoke monitor offline');
+      const pkg = s('binary_sensor.frontdoor_package_occupancy') === 'on';
+      return { red, amber, pkg };
+    ]]]
+  tone: >-
+    [[[ return variables.issues.red.length ? 'alarm' : variables.issues.amber.length ? 'attention' : 'ok' ]]]
+  pulse: '[[[ return variables.issues.red.length > 0 ]]]'
+label: >-
+  [[[ const i = variables.issues;
+      const text = [...i.red, ...i.amber].join(' · ') || 'All secure';
+      const extra = i.pkg ? ' · Package at door' : '';
+      return `<span class="phone">${text}</span><span class="more">${text}${extra}</span>` ]]]
+tap_action:
+  action: more-info
+grid_options:
+  columns: full

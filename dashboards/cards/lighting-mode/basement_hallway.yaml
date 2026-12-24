@@ -1,0 +1,12 @@
+# Lighting mode for the basement hallway zone (button-card template lighting_mode).
+# Same blockers and automations as sensor.lighting_mode_basement_hallway.
+type: custom:button-card
+template: lighting_mode
+entity: sensor.lighting_mode_basement_hallway
+grid_options:
+  columns: full
+variables:
+  blockers:
+    - input_boolean.lighting_automation_blocker_basement_hallway
+  automations:
+    - automation.lighting_basement_hallway_sensor_light

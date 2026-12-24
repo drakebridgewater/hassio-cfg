@@ -1,0 +1,26 @@
+# More page: the alarm and the cameras.
+- type: custom:bubble-card
+  card_type: separator
+  name: Security
+  icon: mdi:shield-home-outline
+- type: custom:button-card
+  template: action_tile
+  entity: alarm_control_panel.default
+  name: Security
+  icon: mdi:shield-home
+  label: '[[[ return hass.formatEntityState(entity) ]]]'
+  grid_options:
+    columns: 6
+  tap_action:
+    action: navigate
+    navigation_path: /lovelace-main/security
+- type: custom:button-card
+  template: action_tile
+  name: Cameras
+  icon: mdi:cctv
+  label: Live view, recordings and clips
+  grid_options:
+    columns: 6
+  tap_action:
+    action: navigate
+    navigation_path: /lovelace-main/cameras

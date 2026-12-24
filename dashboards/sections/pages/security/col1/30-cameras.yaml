@@ -1,55 +1,35 @@
+# No live streams here: a link to the Cameras dashboard and the four latest outdoor
+# Frigate snapshots (image.<camera>_<object>, state = event time), newest first.
 type: vertical-stack
 cards:
-  - type: custom:bubble-card
-    card_type: separator
-    sub_button:
-      main:
-        - entity: binary_sensor.frontdeck_package_occupancy
-          icon: mdi:package
-          state_background: true
-          show_background: false
-          visibility:
-            - condition: state
-              entity: binary_sensor.frontdeck_package_occupancy
-              state: 'on'
-        - entity: binary_sensor.front_door
-          icon: ''
-          state_background: true
-          show_background: false
-          visibility:
-            - condition: state
-              entity: binary_sensor.front_door
-              state: 'on'
-      bottom: []
+  - type: custom:button-card
+    template: action_tile
     name: Cameras
+    label: Live view and recordings
     icon: mdi:cctv
-  - type: picture-glance
-    title: Frontdoor
-    camera_image: camera.frontdoor
-    camera_view: auto
-    entities:
-      - entity: sensor.frontdoor_person_count
-        icon: mdi:account
-      - entity: sensor.frontdoor_last_recognized_face
-        icon: mdi:face-recognition
-      - entity: binary_sensor.frontdoor_package_occupancy
-        icon: mdi:package-variant
     tap_action:
       action: navigate
       navigation_path: /lovelace-main/cameras
-  - type: picture-glance
-    title: Driveway
-    camera_image: camera.driveway
-    camera_view: auto
-    entities:
-      - entity: sensor.driveway_person_count
-        icon: mdi:account
-      - entity: sensor.driveway_last_recognized_face
-        icon: mdi:face-recognition
-      - entity: switch.drivewaycam_dahua_siren
-        icon: mdi:bullhorn
-      - entity: light.drivewaycam_dahua_security_light
-        icon: mdi:lightbulb-on
-    tap_action:
-      action: navigate
-      navigation_path: /lovelace-main/cameras
+  - type: custom:auto-entities
+    card:
+      type: grid
+      columns: 2
+      square: false
+    card_param: cards
+    filter:
+      include:
+        - entity_id: /^image\.(driveway|frontdoor|backyard|garage)_/
+          options:
+            type: picture-entity
+            show_name: true
+            show_state: false
+            tap_action:
+              action: navigate
+              navigation_path: /lovelace-main/camera-events
+      exclude:
+        - state: unknown
+        - state: unavailable
+    sort:
+      method: state
+      reverse: true
+      count: 4

@@ -465,9 +465,3 @@ cards:
         variables:
           claim: button.ethan_choreops_claim_chore_brush_teeth
         <<: *chore
-      - type: custom:button-card
-        entity: sensor.ethan_choreops_chore_status_morning_clean_up_toys
-        name: Clean up toys
-        variables:
-          claim: button.ethan_choreops_claim_chore_morning_clean_up_toys
-        <<: *chore

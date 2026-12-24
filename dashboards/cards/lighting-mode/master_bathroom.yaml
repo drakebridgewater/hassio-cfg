@@ -10,4 +10,3 @@ variables:
     - input_boolean.lighting_automation_blocker_master_bathroom
   automations:
     - automation.lighting_master_bathroom_sensor_light
-  title: Master bathroom lighting

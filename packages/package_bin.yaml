@@ -1,0 +1,99 @@
+# Black package bin on the porch (binary_sensor.black_portch_box_intrusion, a Ring
+# Z-Wave contact sensor; "on" = lid open).
+#
+# input_boolean.package_in_bin is the "there's a package in the bin" flag:
+#   - Lid opened and closed while the flag is off -> a delivery: flag on, Ticker alert.
+#   - Lid opened and closed while the flag is on and someone is home -> picked up: flag off.
+#   - While nobody is home, every open/close counts as another delivery.
+# shortcut: a second courier while someone is home reads as a pickup; clear or set the
+# flag by hand (hold the banner tile, or the helper) if that happens.
+# The flag also drives binary_sensor.package_delivered (configs/templates.yaml), so the
+# dashboard banner shows "Package at the porch bin".
+
+package_bin:
+  input_boolean:
+    package_in_bin:
+      name: Package in porch bin
+      icon: mdi:package-variant-closed
+
+  automation:
+    - id: package_bin_lid_cycle
+      alias: Package bin - delivery or pickup
+      description: Each time the porch bin lid closes, marks a delivery (and notifies)
+        or a pickup (packages/package_bin.yaml).
+      mode: queued
+      triggers:
+        - trigger: state
+          entity_id: binary_sensor.black_portch_box_intrusion
+          from: "on"
+          to: "off"
+      actions:
+        - if:
+            - condition: state
+              entity_id: input_boolean.package_in_bin
+              state: "on"
+            - condition: numeric_state
+              entity_id: zone.home
+              above: 0
+          then:
+            - action: input_boolean.turn_off
+              target:
+                entity_id: input_boolean.package_in_bin
+          else:
+            - action: input_boolean.turn_on
+              target:
+                entity_id: input_boolean.package_in_bin
+            - action: ticker.notify
+              data:
+                category: Entry Events
+                title: Package in the porch bin
+                message: The porch bin was opened and closed at {{ now().strftime('%-I:%M %p') }}.
+                data:
+                  tag: package-bin
+                  group: package-bin
+
+    - id: package_bin_evening_reminder
+      alias: Package bin - evening reminder
+      description: At 8 PM, reminds that a package is still in the porch bin
+        (packages/package_bin.yaml).
+      mode: single
+      triggers:
+        - trigger: time
+          at: "20:00:00"
+      conditions:
+        - condition: state
+          entity_id: input_boolean.package_in_bin
+          state: "on"
+      actions:
+        - action: ticker.notify
+          data:
+            category: Entry Events
+            title: Package still in the porch bin
+            message: >-
+              A package has been in the porch bin since
+              {{ as_timestamp(states.input_boolean.package_in_bin.last_changed) | timestamp_custom('%-I:%M %p') }}.
+            data:
+              tag: package-bin
+              group: package-bin
+
+    - id: package_bin_lid_left_open
+      alias: Package bin - lid left open
+      description: Notifies when the porch bin lid has been open 10 minutes
+        (packages/package_bin.yaml).
+      mode: single
+      triggers:
+        - trigger: state
+          entity_id: binary_sensor.black_portch_box_intrusion
+          to: "on"
+          for: "00:10:00"
+      actions:
+        - action: ticker.notify
+          data:
+            category: Entry Events
+            title: Porch bin lid open
+            message: >-
+              The porch bin lid has been open since
+              {{ as_timestamp(states.binary_sensor.black_portch_box_intrusion.last_changed) | timestamp_custom('%-I:%M %p') }}.
+            data:
+              tag: package-bin-open
+              group: package-bin

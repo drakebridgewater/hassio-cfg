@@ -7,9 +7,9 @@ dashboards under `.storage/lovelace.*` are where UI ideas are prototyped; they a
 the other way around, and are never edited from YAML work.
 
 Guiding rules:
-- **Every view is a native sections view** (`type: sections`): the shared header puts the alert
-  ticker at the very top; the first section is the status card (`frame/status-section.yaml`); the last
-  section holds the pop-ups, the ambient edge glow (`cards/ambient-glow.yaml`) and the navbar, which
+- **Every view is a native sections view** (`type: sections`): on Home the header puts the alert
+  ticker at the very top (no other page shows it); Home's first section is the status card
+  (`frame/status-section.yaml`); the last section holds the pop-ups, the ambient edge glow (`cards/ambient-glow.yaml`) and the navbar, which
   render nothing in place. There is no sidebar: its cards are sections on Home.
 - **No sideways scrolling, nothing spilling out of its box**, on phone, tablet or desktop. Size text
   inside a card with container units (`cqi`), never `vw`.
@@ -28,7 +28,7 @@ dashboards/
 ├── lovelace_resources.yaml     # Frontend resources (shared with the GUI dashboards)
 ├── decluttering-templates/     # Shared card templates (controls, navbar, air quality, TV remote)
 ├── frame/                      # footer.yaml / footer-home.yaml: last section of every view
-├── navigation/                 # navbar route set per page group
+├── navigation/                 # navbar.yaml: the one navbar, on every view
 ├── layouts/                    # header.yaml (alert ticker)
 ├── views/default/              # One file per view, NN-name.yaml
 ├── sections/
@@ -51,8 +51,10 @@ dashboards/
 
 ## Views
 
-Every view is a native sections view. Home and Tablet are tabs; every other view is a subview with
-`back_path: /lovelace-main/home`, reached through the navbar or room cards.
+Every view is a native sections view. Home is the only tab, so the header shows the dashboard's
+title, not a tab row; every other view (Tablet included) is a subview with
+`back_path: /lovelace-main/home` (Tablet has none), reached through the navbar, the More page or
+room cards. Only Home has the alert ticker header.
 
 ```yaml
 title: Security
@@ -61,9 +63,7 @@ subview: true
 back_path: /lovelace-main/home
 type: sections
 max_columns: 4
-header: !include ../../header/alert-ticker.yaml   # alert ticker on top
 sections:
-  - !include ../../frame/status-section.yaml   # status card, full width
   - type: grid
     cards: !include_dir_list ../../sections/pages/security/col1
   - type: grid
@@ -71,14 +71,12 @@ sections:
   - type: grid                               # last: pop-ups, glow, navbar
     cards:
       - !include ../../frame/footer.yaml
-      - !include ../../navigation/security.yaml
+      - !include ../../navigation/navbar.yaml
 ```
 
 - Each old column folder (`colN/`) is a section. Full-width pages (calendar, music, camera events,
   doorbell) use one section with `column_span: 4`.
-- Room pages: the first section (`column_span: 4`) holds the room's chips (`00-chips.yaml`) and
-  main-light Bubble button; every other file in `sections/rooms/<room>/` is its own section, listed by name
-  in the view. A new file from the GUI port needs a line in the view.
+- Room pages follow one layout; see [Room pages](#room-pages).
 - The status card (`sections/banner/10-status-card.yaml`, below) replaces the old view badges:
   presence and alarm (while disarmed or for listed users), garage, front door, doors/windows
   (only while open), thermostat, lights, wall switches, motion, packages, guest mode and power.
@@ -104,8 +102,8 @@ sections:
   at its real phase, and turned so the lit side faces the sun. After dark the outside weather block
   shows how much of it is lit and the phase, or the next moonrise while it's down. Clouds, fog
   and lightning are CSS; rain, snow and wind streaks are a canvas particle loop (`this._heroFx`) with
-  depth, size and speed variation, slanted and drifted by wind speed, bearing and gusts. Pale skies
-  switch `--hero-glass` to a dark tint. Under 900px it stacks and grows. The ticker sits in a
+  depth, size and speed variation, slanted and drifted by wind speed, bearing and gusts.
+  `--hero-glass` (Today, Coming up, What to wear, weather, grocery) is a dark tint so white text reads on bright skies; at night it is white. Under 900px it stacks and grows. The ticker sits in a
   fixed 110px row right above the clock, top-aligned with the calendar and rooms, so alerts never move the layout and the clock sits just under the pills; anything but disarmed turns the alarm into a
   pulsing red pill; the AQI pill opens `#aqi-overview`.
 - Weather pop-up (`popup/weather.yaml`, `#weather`, opened by the what-to-wear kid and the outside
@@ -129,19 +127,27 @@ sections:
   it's picked) and the free-text broadcast, then the grocery list (`todo.kitchen_mealie_grocery`)
   and printing it. "Something's not working" (`help`): one `action_tile` per thing that
   goes wrong, saying what's happening now; tapping the tile is the fix where there is one
-  (pause ad blocking 10 minutes, every room back on automatic, reconnect Alexa / Google / Apple
+  (pause ad blocking 10 minutes, every room back on automatic, reconnect Google / Apple
   TV, open or close the garage, Ask Drake: a high-priority note to Drake's phone). A tile lights
   up while its problem is happening. "How the house works" (`help`): the colour key, the
   wall switch buttons, what the house does on its own. Scripts and the canned list live in
   `packages/help.yaml`.
-- Security (`11-security.yaml`, two sections): security only. Left: the panic card (only
-  during a panic), the Alarmo card, the front door and driveway cameras (tap for Outdoor).
-  Right: garage, driveway and front door controls with the door separators, then smoke and
-  carbon monoxide. The events feed is on Camera Events; anything about the house's own
-  health (sensors not reporting, water leak sensors, Frigate) is on Maintenance.
-- Maintenance (`98-maintenance.yaml`, `/lovelace-main/maintenance`; Drake only, in the House
-  bar's More popup with Misc and Help, `navigation/more-popup.yaml`, badged with what needs
-  attention): batteries to buy (Battery Notes), AdGuard, critical sensors, security sensors
+- Security (`11-security.yaml`, two sections): quiet when all is well. Left: a status banner
+  (`05-status.yaml`: "All secure" or only what is wrong, red/amber), the panic card (only during a
+  panic), the Alarmo card (buttons only), a Cameras link and the four latest outdoor Frigate
+  snapshots. Right: doors and locks as `status_tile`s (`20-doors.yaml`; its list matches the
+  banner's), smoke/CO (only while the monitor is offline or CO > 35 ppm), the cars on the
+  driveway pad (`40-cars.yaml`, `packages/cars.yaml`) and the last-hour feed (`50-last-hour.yaml`:
+  a logbook of the alarm, lock, garage, doors, packages, smoke and leak sensors, and a button to
+  the Activity panel filtered to the same entities; keep the two lists in sync). Anything about
+  the house's own health (sensors not reporting, water leaks, Frigate) is on Maintenance.
+- Cameras: the only camera page (the sidebar Cameras dashboard was removed 2026-12-18). One
+  subview per camera (`10-cameras*.yaml`: `cameras` = driveway, `cameras-front-door`,
+  `cameras-entryway`, `cameras-garage`, `cameras-backyard`) plus Events (`13-camera-events.yaml`,
+  Frigate clips), switched by `cards/camera-tabs.yaml` (`page_tab`, like the Climate tabs). New
+  camera: add a view file and a tab.
+- Maintenance (`98-maintenance.yaml`, `/lovelace-main/maintenance`; Drake only, a tile on
+  the More page, lit while something needs attention, and a badge on the navbar's More button): batteries to buy (Battery Notes), AdGuard, critical sensors, security sensors
   not reporting, water leak sensors and Frigate. Each section shows only while its count in
   `packages/maintenance.yaml` is above 0. "Show everything" opens `98-maintenance-all.yaml`
   (`/maintenance-all`), the same section files unconditionally plus every battery; it's a
@@ -160,14 +166,15 @@ sections:
   editing the .jinja, reload custom templates, then template entities.
 - Holiday pop-up (`popup_home/holiday.yaml`, `#holiday`, opened by the Holiday Lights room card
   on Home), opened to adjust the lights: one countdown line (next holiday, next birthday; tap
-  for `#birthdays`), the outdoor lighting mode (`cards/lighting-mode/outdoor.yaml`, first as on
-  the room pages) and the Holiday season switch (`input_boolean.holiday_mode`), then the lights: all of them
+  for `#birthdays`), the Holiday season switch (`input_boolean.holiday_mode`), then the lights: all of them
   (`light.holiday_lights`, a group helper of the four below; skipped by `light_skip()`),
   one-tap looks (`script.holiday_lights_look`: Christmas runs the presets saved on each WLED,
   Warm white, Candy cane and Multicolor set effect, palette and colour), then Outside (the
   Twinkly roof as a native tile, the QuinLED Dig-Octa "Yard Lights" on `tile_wled`) and Inside (the living room
-  WLED strip on `tile_wled`,
-  the Bluetooth mirror twinkle lights in the master bathroom). One card per light
+  Christmas tree, WLED `light.living_room_wled`, on `tile_wled`,
+  the Bluetooth mirror twinkle lights in the master bathroom), and last the outdoor schedule:
+  the lighting mode (`cards/lighting-mode/outdoor.yaml`) and the weekday/weekend times
+  (`cards/holiday/schedule.yaml`, `packages/holiday_lights.yaml`). One card per light
   in `cards/holiday/`, also used by the Outdoors, Living Room and Master Bedroom pages. The
   holiday, birthday and pop culture lists are in the Coming up pop-up (`popup/birthdays.yaml`,
   `#birthdays`).
@@ -202,7 +209,7 @@ sections:
   a detail line with today's work or school, the drive home while at work ("18 min home via
   SE 32nd Ave Milwaukie", amber with the minutes over usual when it's at least 8 min and 30%
   slower), the street when away, moving or not, and phone battery (amber under 20%). Ethan and
-  Abby read their school and daycare sensors; tapping Ethan's row opens his room page
+  Abby read their school and daycare sensors; tapping Ethan's row opens the Ethan page
   (`/lovelace-main/ethan`, see Person pages). Guest mode last.
   The drive comes from `packages/drive_home.yaml`: `sensor.drake_drive_home` and
   `sensor.shawna_drive_home` wrap the Waze Travel Time sensors (Siemens -> Home, Aspire Dental)
@@ -215,29 +222,17 @@ sections:
   `binary_sensor.shawna_leave_for_work` adds "Leave by 7:12 · 18 min drive" to her row: 7:20
   minus the live home -> Aspire Dental drive, amber from 10 minutes before, "Leave now · there
   by 7:36" after.
-- Camera Events (`13-camera-events.yaml`): the status card, then whether the Prius and Ford are
-  parked on the driveway pad (`camera-events`, `binary_sensor.prius_home` / `ford_home` from
-  `packages/cars.yaml`, fed by Frigate's `driveway_cars` state classification model on the
-  driveway camera; until it's trained the tiles say so), then the clips, full width, then the
-  security events feed (`camera-events`): a logbook of the last hour for the alarm, lock,
-  garage, doors, packages, smoke and leak sensors, and a "Show the full history" button that
-  opens the Activity panel (`/logbook?entity_id=...`) filtered to the same entities. The two
-  entity lists are in one file; keep them in sync.
-- Music: two tabs across the top (`cards/music-tabs.yaml`), each its own subview.
-  - Music Assistant (`80-music.yaml`, `/music`): left, the player + queue + players
+- Music: one page since 2026-12-17, when the entryway speaker (Music Assistant) replaced the
+  Echos; the Echo tab, its tabs row and Quick play were deleted 2026-12-18.
+  - Music Assistant (`80-music.yaml`, `/music`): left, the player + queue + players + library
     `mass-player-card` (`sections/pages/music/10-player.yaml`); right (two columns,
-    `sections/pages/music/right/`), Quick play then the library `mass-player-card`. Both cards
-    list every MA player from `sections/pages/music/players.yaml`. From 1300px scrolling is
+    `sections/pages/music/right/50-playlists.yaml`), every playlist starred in MA as covers
+    (`sensor.music_favorite_playlists`, refreshed every 15 minutes): a tap plays it on the speaker
+    picked in its pill row, kept in step with the left card (`mpc-player-sync`); Party adds LedFx
+    to the Whole House group. The card is one window tall and only the covers scroll. MA players are listed once in
+    `sections/pages/music/players.yaml`. From 1300px scrolling is
     locked and card-mod sizes both cards to the window (`--page-vh` from the scroll lock, minus
     what sits above them and the card's 56px tab bar); narrower, the sections stack and scroll.
-  - Amazon Echo (`81-music-echo.yaml`, `/music-echo`): left, Spotify in `yet-another-media-player`
-    (`echo/10-spotify.yaml`; "Big search" in its menu opens the `#spotify-search` pop-up,
-    `popup/spotify_search.yaml`); right, the same Quick play cards, then Play on (move Spotify to
-    an Echo, `echo_source` template) and each Echo's volume.
-  - Quick play (`right/10-40`, `packages/music.yaml`): playlist and room dropdowns, Play, Stop.
-    The Room list has the Music Assistant rooms and the Echos; `script.music_play_playlist`
-    sends Echo rooms through Spotify Connect (select the Echo as Spotify's source, then play)
-    and the rest through Music Assistant. Play's label says which route.
 - TV: four tabs across the top (`cards/tv-tabs.yaml`), each its own subview. Living room,
   Family room and Garage (`83-85-tv-*.yaml`) are Apple TV remotes; `/tv` (`82-tv.yaml`) opens
   whichever is playing (`cards/tv-auto-room.yaml`).
@@ -256,29 +251,33 @@ sections:
 
 1. Create `sections/pages/<page>/col1/` (and `col2`, `col3` as needed), one card per file.
 2. Add `views/default/NN-<page>.yaml` using the snippet above, one section per column.
-3. Add one route to the matching group file in `navigation/`.
+3. Add an `action_tile` for it to the right group in `sections/pages/more/`, and its path to the More
+   button's `selected` regex in `navigation/navbar.yaml`. The navbar itself doesn't grow.
 
 ## Navigation
 
-The navbar (`navigation/`) is a fixed bar at the bottom on phones and a floating bar at the bottom
-from 768px. Room pages are opened from the room cards (Home, Tablet) or the Rooms menu on the
-House, Planning and Rooms bars (`rooms-popup.yaml`).
+One navbar on every view of lovelace-main, `navigation/navbar.yaml` (on the `navbar`
+decluttering template, `decluttering-templates/navbar.yaml`): a fixed bar at the bottom on phones
+and a floating bar from 768px. It never changes between pages; only which button is lit and the
+More badge do. Never give a page its own bar.
 
-The navbar is `decluttering-templates/navbar.yaml`; each view includes the bar for its page group,
-which only supplies `routes`. On Home the bar lists the groups; on every other page it shows Home
-first, then the pages in that group.
-
-| Group file | Pages |
+| Button | Goes to |
 |---|---|
-| `home.yaml` | Security, Planning (`calendar`), Chores (`/choreops`), House (`climate`) |
-| `security.yaml` | Overview, Events, Outdoor (`cameras`), Doorbell, Armed |
-| `rooms.yaml` | Garage, Greenhouse, Bathrooms, Rooms menu (Ethan is in the menu, not on the bar) |
-| `ethan.yaml` | The Ethan dashboard (`lovelace-ethan.yaml`): Home, Morning, then Room, Automations, Schedules, Chores (his tab row's pages) |
-| `planning.yaml` | Calendar, Scheduling (automation controls; was also Automations), Gardening (`planting`) |
-| `house.yaml` | Cleaning, Climate, Music, Misc, Help |
+| Home | The home page made for the device (Tablet from 768px wide, Home on phones). On Home or Tablet a tap switches to the other one (a `custom-js-action`). |
+| Rooms | The room pages menu (`rooms-popup.yaml`); lit on a room page |
+| TV | `/tv`, which opens the TV that's playing (TV tabs) |
+| Music | `/music` (Music tabs) |
+| More | The More page (`90-more.yaml`); lit on every page it links to, badged for Drake with `sensor.maintenance_issues` |
+| Tablet | Kitchen tablet only (`tablet-route.yaml`) |
 
-Room page links shared by several bars (House, Planning, Rooms) live in `navigation/rooms-popup.yaml`;
-Ethan's Bedroom is reached from there.
+The More page (`/lovelace-main/more`) is the landing page for everything else, one section per
+group (`sections/pages/more/`), one `action_tile` per page with a line of live state where there is
+one (garage door, alarm, thermostat, vacuum, maintenance): Places (Garage, Greenhouse, Bathrooms),
+Security (Security, Cameras), House (Climate, Cleaning, Chores, Maintenance for
+Drake), Planning (Calendar, Scheduling, Gardening), Other (Misc, Help).
+
+The Ethan dashboard keeps its own bar (`navigation/ethan.yaml`): Home, Morning, then Room,
+Automations, Schedules, Chores (his tab row's pages).
 
 While a media player is playing (or paused for under 10 minutes), the navbar shows a media bar
 above it with the title, play/pause and next; several at once become a swipeable carousel. The
@@ -301,8 +300,6 @@ does not matter; templates layer by nesting a `custom:decluttering-card` that po
 | `aq_metric` | Air quality readings | Icon amber at `good`, red at `bad` |
 | `room_card` | Home room cards | See Rooms |
 | `bubble_chips` | Chip rows | Bubble sub-buttons; replaces `mushroom-chips-card` |
-| `person_tabs` | A person's tab row (Room, Chores, Automations, Schedules) | Takes `person` and optional `chores_path`. See Person pages |
-| `person_schedules` | A person's Scheduler entries and calendar | Takes `person` (the Scheduler tag) and `calendar`. See Person pages |
 
 ### Chips
 
@@ -349,7 +346,7 @@ color, only `color_temp` → temp, `brightness` → light, `onoff` → switch.
 
 ## Header and Home sections
 
-- `sections/banner/01-alert-ticker.yaml`: the header card on every view (inside the hero on Tablet).
+- `sections/banner/01-alert-ticker.yaml`: Home's header card (inside the hero on Tablet); no other page has it.
   Hides itself when nothing needs attention.
 - `sections/banner/10-status-card.yaml`: the status card, the first section of every view with
   the shared header (`frame/status-section.yaml`, `column_span: 4`; not in the header, which caps
@@ -439,22 +436,64 @@ kitchen's synced lights, the front door camera header) stay in their sections.
 `tools/gen_room_alerts.py` still writes the old `01-alerts.yaml` and no longer finds the room cards'
 badges; copy anything it would add into `00-chips.yaml`.
 
-Each room is a subview (`views/default/21-living-room.yaml` … `27-outdoors.yaml`, plus `20-ethan.yaml`)
-(sections view). A full-width first section holds `00-chips.yaml` and the room's main-light Bubble button
-(the old pop-up header); each other file in `sections/rooms/<room>/` (one per GUI section) is
-its own section. Ethan's page is hand-built and has sibling tabs (see Person pages). Paths: `living-room`, `kitchen`, `dining`,
-`master-bedroom`, `family-room`, `office`, `outdoors`, `ethan`, `entry`. Holiday is still a pop-up (`#holiday`).
-Entry (`28-entry.yaml`, room card under Other) is the doors into the house, one section each: the
-front door with the Stairs lighting mode (the door turns on the stairs light), the lock and the
-stairs light; the garage entry door with the Upstairs Hallway mode (it turns on the hallway light),
-the hallway light and the big garage door. Outdoors opens with the Outdoor lighting mode (porch
-and deck switches, holiday lights).
+Each room is a subview (`views/default/21-living-room.yaml` … `27-outdoors.yaml`, plus `20-ethan.yaml`).
+Paths: `living-room`, `kitchen`, `dining`, `master-bedroom`, `family-room`, `office`, `outdoors`,
+`ethan`, `entry`. Holiday is still a pop-up (`#holiday`).
+
+#### Room layout
+
+Every room page has the same shape, in this order, and leaves out what the room doesn't have.
+Each block is a decluttering `block` (`decluttering-templates/block.yaml`): an expander-card whose
+heading (button-card `block_head`) looks like a Bubble separator and carries a short live status
+on the right. Tap the heading or chevron to fold the block; each device remembers what it folded
+(`storage-id: block-<page>-<name>`); everything starts open. The expander stacks its cards in one
+column, so tiles meant to sit two to a row go in a native `grid` card (`columns: 2`).
+
+| Block | Icon | Status (`kind`) | What's in it |
+|---|---|---|---|
+| (top, `column_span: 4`) | | | `00-chips.yaml` (status chips), then the Lighting and Scenes blocks |
+| Lighting | `mdi:motion-sensor` | `mode`: Automatic / Manual / Motion off / Whole house manual, with its colour | the lighting mode (`cards/lighting-mode/`): just the Automatic and Manual buttons |
+| Scenes | `mdi:palette-outline` | `scene`: the active scene | `cards/scenes/<room>.yaml`: rectangular scene tiles |
+| Lights | `mdi:lightbulb-group-outline` | `lights`: "3 of 8 on" in the HA area (groups and `exclude` don't count) | All lights: a native `area` card, `display_type: compact`, named "All lights", with the `area-controls` feature for `light`. Indicator lights without an entity category (air monitors' RGB LEDs, the tag reader, the kitchen tablet's screen) go in its `exclude_entities` and the block's `exclude`. Then the Wall Switch (`bubble_light`), then `custom:expander-card` "Individual lights", collapsed, remembered per device (`storage-id: <room>-lights`) |
+| (a zone with its own scenes) | | `scene` | Same shape as Lights: the living room's Entertainment Center |
+| Camera | `mdi:cctv` | `camera`: Recording / "2 of 3 recording" / Offline | A native `tile` per camera, no picture; tap opens the live view |
+| Media | `mdi:play-box-multiple-outline` | `media`: what's playing, else Paused / On / Off | One full-width row per player (two to a row was too dense for the controls and long titles): a native `tile` with `media-player-playback` (speakers also `media-player-volume-slider`); an Apple TV taps through to its TV tab |
+| Power | `mdi:power-plug-outline` | `on`: "1 of 2 on" for the switches | Power strips and smart plugs |
+| Climate | `mdi:thermometer` | `state`: temperature · humidity | Air quality and temperatures |
+| Anything else | its own | usually `state` | One block each (the refrigerator, alarms, weather, garbage...) |
+
+No grey sentences under headings: the status says what matters, and the Automatic and Manual
+buttons and the highlighted scene show the rest. Status kinds are documented in
+`button-card-templates/active/block_head.yaml`; `triggers_update: all` keeps them live.
+
+Files a block includes hold only its cards; the page adds the heading. Garage and Entry keep their
+own door-centred layouts.
+
+One look for every heading and card, on every page but Home and Tablet:
+- Headings look like Bubble separators (icon, name, line). Room pages, Entry, Bathrooms and Garage
+  use `block` headings (with status, collapsible); More, Scheduling, Ethan and Greenhouse use plain
+  Bubble separators (Scheduling's motion lighting sections also use `block` headings, one per
+  lighting zone, each with a `motion_status` line and its lighting mode card). No native `heading` cards on these pages. The lighting mode and Scenes cards
+  have no heading of their own.
+- Corners are HA's card radius (12px). `bubble_control` gives Bubble controls that radius on every
+  page except Home and Tablet, whose pop-ups keep Bubble's pill shape. Scene tiles use it too.
+
+Entry (`28-entry.yaml`, room card under Other) is the doors into the house, one section each, both
+the same shape: separator, the door's controls as full-width tiles (the lock with lock/unlock, the
+garage door with open/close; the front door section has the doorbell camera first), the lighting
+mode (Stairs: the front door turns on the stairs light; Upstairs Hallway: the garage entry door
+turns on the hallway light), then that light. The Daylight lamp section holds the
+lamp, its schedule and its ramps (`packages/daylight_lamp.yaml`). The last section, Media, holds the Entryway speaker
+(Music Assistant, the house's announcement speaker). Bathrooms (`32-bathrooms.yaml`) is one section per
+bathroom: separator (temperature and humidity on it), lighting mode, Wall Switch, then its sensors
+as tiles. Greenhouse is one section per growing spot. Outdoors opens with the Outdoor lighting mode
+(porch and deck switches, holiday lights).
 
 #### Scenes
 
-Under the lighting mode card (both full width, so neither leaves a gap beside the other),
+In the Scenes block under the Lighting block (both full width),
 `cards/scenes/<room>.yaml` (`custom:scene-rooms-card`, `www/scene-rooms.js`) shows the room's favourite
-Scene Presets as picture tiles. The kitchen, dining room, living room and entryway are one scene room,
+Scene Presets as rectangular tiles (thumbnail and name, the height and corners of the other controls). The kitchen, dining room, living room and entryway are one scene room,
 `main` (the same card on all three pages); the entertainment center's TV lights are their own,
 `entertainment`, in the living room's Entertainment Center section, and a scene there pauses the Apple
 TV lighting automation through `input_boolean.lighting_automation_blocker_entertainment_center`. While any of the room's colour lights is on, a brightness slider under
@@ -513,32 +552,39 @@ A room's air-quality card is pulled in by a one-line file in its room directory,
 e.g. `sections/rooms/master-bedroom/90-air-quality.yaml`:
 `!include ../../climate/air-quality/30-master-bedroom.yaml`.
 
-Ethan's GUI page is not re-ported: `views/default/20-ethan.yaml` is hand-built. Its School mornings
-card, `cards/ethan-school-morning.yaml` (the switch, the three times and the playlist of
-`packages/ethan_school_morning.yaml`: music on the Echos, then Bluey on the kitchen display), lives on
-his Automations tab (`20a-ethan-automations.yaml`) and is also a section of the Scheduling page
-(`60-scheduling.yaml`, one section per card since 2026-11-15), as is `cards/ethan-chore-reminder.yaml`.
+Ethan's GUI page is not re-ported: his room (`views/default/29-ethans-room.yaml`) is hand-built in
+the room layout. His School mornings card, `cards/ethan-school-morning.yaml` (the switch, the three
+times and the playlist of `packages/ethan_school_morning.yaml`: music on the Echos, then Bluey on the
+kitchen display), and `cards/ethan-chore-reminder.yaml` are on the Ethan page (`20-ethan.yaml`);
+Scheduling links there instead of repeating them.
 
 ### Person pages
 
-A person's pages are four tabs, one row across the top of each (decluttering `person_tabs`, built on
-the `page_tab` button-card template as on Climate, Music and TV); the tab for the current address is
-underlined. For Ethan (`person: ethan`):
+Since 2026-12-17 a person has two pages instead of a tab row (the `person_tabs` and
+`person_schedules` templates are gone). For Ethan:
 
-| Tab | Address | View |
+| Page | Address | View |
 |---|---|---|
-| Room | `/lovelace-main/ethan` | `20-ethan.yaml`: only what is physically in his room (chips, lighting mode, scenes, the Bedroom lights, fan and white noise) |
-| Chores | `/choreops/kid/<person>/chores` (`chores_path` overrides it) | The ChoreOps panel (`www/choreops-admin/`); kids see and claim their own chores, parents approve and manage |
-| Automations | `/lovelace-main/ethan-automations` | `20a-ethan-automations.yaml`: the morning and bedtime `routine-editor-card`s, School mornings and the chore reminder |
-| Schedules | `/lovelace-main/ethan-schedules` | `20b-ethan-schedules.yaml`: decluttering `person_schedules` (Scheduler entries tagged `ethan` beside `calendar.ethans_calendar`) |
+| Ethan | `/lovelace-main/ethan` | `20-ethan.yaml`: links to his room, his chores (`/choreops/kid/ethan/chores`) and his morning screen, then Morning (routine, School mornings), Bedtime, chore reminders, his room's motion lighting hours (`packages/motion_lighting_hours.yaml`) and `calendar.ethans_calendar`, each block opening with a separator |
+| Ethan's Room | `/lovelace-main/ethans-room` | `29-ethans-room.yaml`: only what is physically in his room, in the room layout |
 
-`page_tab` underlines a tab when the address ends in `/<variables.path>`, so the Chores tab's path is
-`<person>-chores` (never the room page's `/ethan`). The automations and schedules views are subviews
-whose back arrow goes to the room page; the `a`/`b` suffixes keep them right after `20-ethan.yaml`
-in `!include_dir_list`. The Ethan dashboard's bar (`navigation/ethan.yaml`) links the same four pages,
-and Ethan's row in the people pop-up (`popup/people_overview.yaml`) opens his room page. For another
-person: add `NN-<person>.yaml`, `NNa-<person>-automations.yaml` and `NNb-<person>-schedules.yaml`
-with the same two templates.
+The Rooms menu and his Home room card open his room; his row in the people pop-up and the More page
+(Planning) open the Ethan page, which lights More in the nav bar. The Ethan dashboard's bar
+(`navigation/ethan.yaml`) links Room, Routines (the Ethan page) and Chores. For another person, copy
+`20-ethan.yaml` with their routines, schedules and calendar.
+
+### Here (proof of concept)
+
+`views/default/05-here.yaml` (`/lovelace-main/here`, a tile on More under House) shows the room
+you're in. `www/here-card.js` finds the signed-in person (`person.*` whose `user_id` is yours),
+reads their Bermuda area sensors (`trackers`; the most recently changed one that maps to a room
+wins) and shows that room's Lighting, Scenes, Lights, In the garage, Entertainment Center and
+Media blocks, read from the room's own page through `lovelace/config`, so room-page edits show
+up here too. Under them: the media players on the same HA floor (not the room's own) that are
+playing or stopped in the last 30 minutes. Auto mode (green dot) moves with you after a
+2-second notice; a touch anywhere during the notice, or picking a room in the dropdown, switches
+to manual (orange); the dot or "Follow me" goes back. The mode is per device (localStorage).
+Areas not in `rooms` (Bermuda's "System", hallways, bathrooms) are ignored: the page stays put.
 
 ## Climate
 

@@ -1,0 +1,40 @@
+# A collapsible block on a room page: heading with a live status (button-card
+# block_head) over the block's cards. Tap the heading or the chevron to fold it; each
+# device remembers which blocks it folded (expander-card storage-id). Starts open.
+# The expander stacks its cards in one column, so cards meant to sit side by side go
+# in a native `grid` card (columns: 2, square: false) inside `cards`.
+#   name, icon   the heading
+#   id           unique per block, e.g. living-room-lights (the remembered state)
+#   kind, area, entities, exclude   the status (see block_head.yaml)
+#   cards        the block's cards
+block:
+  default:
+    - kind: ''
+    - area: ''
+    - entities: []
+    - exclude: []
+  card:
+    type: custom:expander-card
+    expanded: true
+    storage-id: '[[id]]'
+    clear: true
+    padding: 0
+    # Grid, so the 8px gap (HA's gap between section cards) applies: the default block
+    # layout ignores it and the cards touched.
+    expander-card-display: grid
+    gap: 0
+    expanded-gap: 8px
+    child-padding: 0
+    title-card-clickable: true
+    title-card-padding: 0
+    title-card:
+      type: custom:button-card
+      template: block_head
+      variables:
+        name: '[[name]]'
+        icon: '[[icon]]'
+        kind: '[[kind]]'
+        area: '[[area]]'
+        entities: '[[entities]]'
+        exclude: '[[exclude]]'
+    cards: '[[cards]]'

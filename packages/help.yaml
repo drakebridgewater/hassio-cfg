@@ -140,12 +140,11 @@ help:
       mode: queued
       fields:
         which:
-          description: alexa, google or apple_tv
-          example: alexa
+          description: google or apple_tv
+          example: google
       sequence:
         - variables:
             entries:
-              alexa: [01KW9W3NEGNX2RRYPWE3XK5E84]
               google: [fa820a2b5d6b7f5f518569195f75ca3f]
               apple_tv: [01JKB8TKVW84QCJ34A0EB6MMHN, 01JDG0192Q4W7FC9E4946AF0XZ, 01JG9Y8CG9Z3E0PR22QKQ5RRMH]
         - repeat:

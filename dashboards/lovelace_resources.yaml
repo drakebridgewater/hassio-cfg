@@ -39,8 +39,9 @@
   type: module
 # - url: /local/community/radar_map_manager/radar-map-card.js
 #   type: module
-- url: /local/community/HABirdDashboard/habird-card.js?v=v1.10.0
-  type: module
+# HABirdDashboard is not installed (file missing) and no card uses it.
+# - url: /local/community/HABirdDashboard/habird-card.js?v=v1.10.0
+#   type: module
 - url: /local/community/kiosk-mode/kiosk-mode.js
   type: module
 - url: /local/community/lovelace-auto-entities/auto-entities.js
@@ -48,6 +49,9 @@
 - url: /local/community/lovelace-card-mod/card-mod.js
   type: module
 - url: /local/community/lovelace-card-tools/card-tools.js
+  type: module
+# Collapsible "Individual lights" on the room pages.
+- url: /local/community/lovelace-expander-card/expander-card.js
   type: module
 - url: /local/community/lovelace-fold-entity-row/fold-entity-row.js
   type: module
@@ -83,12 +87,16 @@
   type: module
 - url: /local/community/yet-another-media-player/yet-another-media-player.js
   type: module
-- url: /local/community/mass-player-card/mass-player-card.js
+# Locally patched (timer leak flooding music_assistant.get_queue); ?v= makes browsers fetch it.
+- url: /local/community/mass-player-card/mass-player-card.js?v=2.9.1-p1
   type: module
 
 - url: /local/routine-editor-card.js?v=3
   type: module
 - url: /local/hvac-bands-card.js?v=1
   type: module
-- url: /local/scene-rooms.js?v=8
+- url: /local/scene-rooms.js?v=10
+  type: module
+# The Here page (views/default/05-here.yaml): the room you're in.
+- url: /local/here-card.js?v=1
   type: module

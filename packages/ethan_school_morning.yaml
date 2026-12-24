@@ -2,9 +2,10 @@
 # Ethan's school mornings: music, then Bluey
 # =============================================================================
 # On school days (sensor.ethan_school_today is "school", packages/work_school.yaml):
-#   music time   the morning playlist starts on every Echo (Spotify Connect, through
-#                script.music_play_playlist in packages/music.yaml) at 10% volume,
-#                rising to 60% over the next 10 minutes
+#   music time   the morning playlist starts on the Entryway Speaker (Music Assistant,
+#                through script.music_play_playlist in packages/music.yaml) at 10%
+#                volume, rising to 60% over the next 10 minutes. Until 2026-12-18 it
+#                played on every Echo through Spotify; the Echos are gone.
 #   Bluey time   the music stops and random Bluey episodes from Jellyfin play on the
 #                kitchen display (Nest Hub Max, media_player.kitchen_display), one
 #                after another
@@ -66,7 +67,7 @@ ethan_school_morning:
   automation:
     - id: ethan_school_morning_music
       alias: Ethan's School Morning - Music
-      description: On school days, starts the morning playlist on every Echo at the music time.
+      description: On school days, starts the morning playlist on the Entryway Speaker at the music time.
       mode: single
       triggers:
         - trigger: time
@@ -113,35 +114,31 @@ ethan_school_morning:
         - action: script.ethan_school_morning_stop
 
   script:
-    # Starts the Echos at 10% and raises them 5% a minute to 60% (10 minutes). Volume
-    # goes through the Echos' Alexa Media Player entities: Spotify can't set the volume
-    # of the "All echo devices" group. The master bedroom Echo ("Garage echo" in
-    # Spotify) isn't in Alexa Media Player, so it keeps its own volume.
-    # An Echo drops out of the ramp when it stops playing or someone changes its volume
-    # (it's no longer at the level the ramp last set), so a manual change sticks.
+    # Starts the speaker at 10% and raises it 5% a minute to 60% (10 minutes).
+    # A speaker drops out of the ramp when it stops playing or someone changes its
+    # volume (it's no longer at the level the ramp last set), so a manual change sticks.
     ethan_school_morning_music:
       alias: Ethan - School morning music
-      description: Plays the chosen morning playlist on every Echo, starting at 10% and rising to 60% over 10 minutes.
+      description: Plays the chosen morning playlist on the Entryway Speaker, starting at 10% and rising to 60% over 10 minutes.
       icon: mdi:music
       mode: restart
       variables:
-        echos:
-          - media_player.drake_s_echo
-          - media_player.family_room_echo
+        speakers:
+          - media_player.entryway_speaker
         start_volume: 0.1
         end_volume: 0.6
         steps: 10
       sequence:
         - action: media_player.volume_set
           target:
-            entity_id: "{{ echos }}"
+            entity_id: "{{ speakers }}"
           data:
             volume_level: "{{ start_volume }}"
           continue_on_error: true
         - action: script.music_play_playlist
           data:
             playlist: "{{ states('input_select.ethan_school_morning_playlist') }}"
-            room: Every Echo
+            room: Entryway
         - repeat:
             for_each: "{{ range(1, steps + 1) | list }}"
             sequence:
@@ -151,7 +148,7 @@ ethan_school_morning:
                   level: "{{ (start_volume + (end_volume - start_volume) * repeat.item / steps) | round(2) }}"
                   ramping: >-
                     {% set ns = namespace(e=[]) %}
-                    {% for e in echos
+                    {% for e in speakers
                        if states(e) in ['playing', 'paused']
                        and ((state_attr(e, 'volume_level') or 0) - last) | abs < 0.03 %}
                       {% set ns.e = ns.e + [e] %}
@@ -159,7 +156,7 @@ ethan_school_morning:
                     {{ ns.e }}
               - if: "{{ ramping | count == 0 }}"
                 then:
-                  - stop: No Echo is still ramping
+                  - stop: No speaker is still ramping
               - action: media_player.volume_set
                 target:
                   entity_id: "{{ ramping }}"
@@ -169,20 +166,19 @@ ethan_school_morning:
 
     ethan_school_morning_bluey:
       alias: Ethan - School morning Bluey
-      description: Stops the Echo music and plays Bluey on the kitchen display until the end time.
+      description: Stops the morning music and plays Bluey on the kitchen display until the end time.
       icon: mdi:dog-side
       mode: single
       sequence:
-        # The Echos play through Spotify Connect, so pausing Spotify stops them all.
         - action: media_player.media_pause
           target:
-            entity_id: media_player.spotify_thedrake
+            entity_id: media_player.entryway_speaker
           continue_on_error: true
         - action: script.ethan_bluey_marathon
 
     ethan_school_morning_stop:
       alias: Ethan - School morning stop
-      description: Stops Bluey and the kitchen display, and pauses the Echo music.
+      description: Stops Bluey and the kitchen display, and pauses the morning music.
       icon: mdi:stop-circle-outline
       mode: single
       sequence:
@@ -195,7 +191,7 @@ ethan_school_morning:
           continue_on_error: true
         - action: media_player.media_pause
           target:
-            entity_id: media_player.spotify_thedrake
+            entity_id: media_player.entryway_speaker
           continue_on_error: true
 
     ethan_bluey_marathon:

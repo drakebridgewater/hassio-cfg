@@ -4,8 +4,8 @@ blueprint:
     a comprehensive Home Assistant blueprint which automatically manages your window
     coverings (such as roller shutters and blinds) based on time, the position of
     the sun, and weather conditions. It adapts intelligently to your preferences,
-    largely eliminating the need for manual adjustments.\n\n**Version**: 2026.10.23\n\n###
-    \U0001F517 Resources & Support\n\U0001F4E2 **Latest Changes**: [Changelog](https://hvorragend.github.io/ha-blueprints/CHANGELOG)
+    largely eliminating the need for manual adjustments.\n\n**Version**: 2026.12.22
+    V2\n\n### \U0001F517 Resources & Support\n\U0001F4E2 **Latest Changes**: [Changelog](https://hvorragend.github.io/ha-blueprints/CHANGELOG)
     | ✨ **Highlights**: [Key Features](https://hvorragend.github.io/ha-blueprints/#key-features)\n\U0001F680
     **Setup**: [Quick Start Guide](https://hvorragend.github.io/ha-blueprints/#quick-start-5-steps)
     | [Prerequisites](https://hvorragend.github.io/ha-blueprints/#essential-prerequisites)\n\U0001F4DA
@@ -41,8 +41,6 @@ blueprint:
           filter:
           - domain:
             - cover
-          multiple: false
-          reorder: false
     cover_status_helper:
       name: "\U0001F524 Cover Status Helper"
       description: Helper used to store the last cover event data (in JSON format).
@@ -52,10 +50,7 @@ blueprint:
       default: []
       selector:
         entity:
-          domain:
-          - input_text
-          multiple: false
-          reorder: false
+          domain: input_text
     feature_section:
       name: Automation Options
       icon: mdi:window-shutter-cog
@@ -138,7 +133,6 @@ blueprint:
               mode: dropdown
               sort: false
               custom_value: false
-              multiple: false
         individual_config:
           name: ⚙️ Behavior Customization
           description: "**Fine-tune automation behavior for your specific hardware
@@ -232,21 +226,13 @@ blueprint:
             entity:
               multiple: false
               filter:
-              - domain:
-                - input_boolean
-              - domain:
-                - binary_sensor
-              - domain:
-                - switch
-              - domain:
-                - schedule
-              - domain:
-                - input_select
-              - domain:
-                - select
-              - domain:
-                - calendar
-              reorder: false
+              - domain: input_boolean
+              - domain: binary_sensor
+              - domain: switch
+              - domain: schedule
+              - domain: input_select
+              - domain: select
+              - domain: calendar
         instance_active_value:
           name: "\U0001F39A️ ... and it counts as on while it shows this value"
           description: 'Only used together with the switch above; leave it empty for
@@ -260,8 +246,6 @@ blueprint:
           default: ''
           selector:
             text:
-              multiline: false
-              multiple: false
     position_section:
       name: Cover Position Settings
       icon: mdi:window-shutter-settings
@@ -288,9 +272,6 @@ blueprint:
               - label: Use custom position sensor
                 value: custom_sensor
               mode: dropdown
-              multiple: false
-              custom_value: false
-              sort: false
         custom_position_sensor:
           name: "\U0001F4CD Custom Position Sensor"
           description: Select sensor that provides position (0-100%). Only used if
@@ -298,10 +279,7 @@ blueprint:
           default: []
           selector:
             entity:
-              domain:
-              - sensor
-              multiple: false
-              reorder: false
+              domain: sensor
         cover_type:
           name: "\U0001F3AF Cover Type"
           description: "Select the type of cover you want to control. <br /><br />
@@ -324,9 +302,6 @@ blueprint:
               - label: ☂️ Awning / Sunshade (Inverted)
                 value: awning
               mode: dropdown
-              multiple: false
-              custom_value: false
-              sort: false
         open_position:
           name: "\U0001F53C Open Position"
           description: What position should the cover be moved into when opening?
@@ -336,8 +311,6 @@ blueprint:
               min: 0.0
               max: 100.0
               unit_of_measurement: '%'
-              step: 1.0
-              mode: slider
         close_position:
           name: "\U0001F53B Close Position"
           description: What position should the cover be moved into when closing?
@@ -347,8 +320,6 @@ blueprint:
               min: 0.0
               max: 100.0
               unit_of_measurement: '%'
-              step: 1.0
-              mode: slider
         ventilate_position:
           name: "\U0001F4A8 Ventilate Position"
           description: What position should the cover move to when the window is tilted?
@@ -362,8 +333,6 @@ blueprint:
               min: 0.0
               max: 100.0
               unit_of_measurement: '%'
-              step: 1.0
-              mode: slider
         lockout_position:
           name: "\U0001F4A8 Full Ventilation Position"
           description: Optional position for the fully opened window. When the window
@@ -378,8 +347,6 @@ blueprint:
               min: 0.0
               max: 100.0
               unit_of_measurement: '%'
-              step: 1.0
-              mode: slider
         shading_position:
           name: "\U0001F975 Sun Shading Position"
           description: To which position should the cover be moved for shading?
@@ -389,8 +356,6 @@ blueprint:
               min: 0.0
               max: 100.0
               unit_of_measurement: '%'
-              step: 1.0
-              mode: slider
         shading_position_alt:
           name: "\U0001F975 Alternate Sun Shading Position"
           description: An optional second shading position. When the gating entity
@@ -403,8 +368,6 @@ blueprint:
               min: 0.0
               max: 100.0
               unit_of_measurement: '%'
-              step: 1.0
-              mode: slider
         shading_position_alt_entity:
           name: "\U0001F975 Alternate Sun Shading Position Trigger"
           description: While this entity is 'on', the cover shades to the alternate
@@ -420,7 +383,6 @@ blueprint:
               domain:
               - binary_sensor
               - input_boolean
-              reorder: false
         position_tolerance:
           name: 〰️ Position Tolerance
           description: Tolerance to be applied when comparing the current position
@@ -432,8 +394,6 @@ blueprint:
               min: 0.0
               max: 20.0
               unit_of_measurement: '%'
-              step: 1.0
-              mode: slider
         drive_time:
           name: ⏲️ Cover Drive Time
           description: Can be used to recognise manual control. Please round up a
@@ -486,9 +446,6 @@ blueprint:
               - label: "\U0001F503 Tilt First, Then Position (Somfy J4 IO)"
                 value: tilt_before_position
               mode: dropdown
-              multiple: false
-              custom_value: false
-              sort: false
         cover_tilt_wait_timeout:
           name: "\U0001F504 Tilt Wait Timeout"
           description: Maximum time to wait for cover to become idle before sending
@@ -497,10 +454,10 @@ blueprint:
           default: 30
           selector:
             number:
-              min: 5.0
-              max: 60.0
+              min: 5
+              max: 60
               unit_of_measurement: seconds
-              step: 1.0
+              step: 1
               mode: slider
         tilt_delay:
           name: "\U0001F55B Default Tilt Delay"
@@ -562,33 +519,27 @@ blueprint:
           default: 50
           selector:
             number:
-              min: 0.0
-              max: 100.0
+              min: 0
+              max: 100
               unit_of_measurement: '%'
-              step: 1.0
-              mode: slider
         close_tilt_position:
           name: "\U0001F53B Close Tilt Position"
           description: To which tilt position should the cover be moved when closing?
           default: 50
           selector:
             number:
-              min: 0.0
-              max: 100.0
+              min: 0
+              max: 100
               unit_of_measurement: '%'
-              step: 1.0
-              mode: slider
         ventilate_tilt_position:
           name: "\U0001F4A8 Ventilate Tilt Position"
           description: To which tilt position should the cover be moved for ventilation?
           default: 50
           selector:
             number:
-              min: 0.0
-              max: 100.0
+              min: 0
+              max: 100
               unit_of_measurement: '%'
-              step: 1.0
-              mode: slider
         tilt_position_tolerance:
           name: 〰️ Tilt Position Tolerance
           description: Tolerance to be applied when comparing the current tilt position
@@ -602,8 +553,6 @@ blueprint:
               min: 0.0
               max: 20.0
               unit_of_measurement: '%'
-              step: 1.0
-              mode: slider
         shading_tilt_position_0:
           name: "\U0001F975 Sun Shading Tilt Position"
           description: Minimum tilt position for shading. The cover will be tilted
@@ -612,11 +561,9 @@ blueprint:
           default: 0
           selector:
             number:
-              min: 0.0
-              max: 100.0
+              min: 0
+              max: 100
               unit_of_measurement: '%'
-              step: 1.0
-              mode: slider
         shading_tilt_position_1:
           name: "\U0001F975 Sun Shading Tilt Position 1"
           description: To which tilt position should the cover be moved for shading
@@ -624,11 +571,9 @@ blueprint:
           default: 20
           selector:
             number:
-              min: 0.0
-              max: 100.0
+              min: 0
+              max: 100
               unit_of_measurement: '%'
-              step: 1.0
-              mode: slider
         shading_tilt_elevation_1:
           name: "\U0001F975 Sun Shading Tilt Elevation 1"
           description: Sun elevation for tilt position 1.
@@ -647,11 +592,9 @@ blueprint:
           default: 37
           selector:
             number:
-              min: 0.0
-              max: 100.0
+              min: 0
+              max: 100
               unit_of_measurement: '%'
-              step: 1.0
-              mode: slider
         shading_tilt_elevation_2:
           name: "\U0001F975 Sun Shading Tilt Elevation 2"
           description: Sun elevation for tilt position 2.
@@ -670,11 +613,9 @@ blueprint:
           default: 50
           selector:
             number:
-              min: 0.0
-              max: 100.0
+              min: 0
+              max: 100
               unit_of_measurement: '%'
-              step: 1.0
-              mode: slider
         shading_tilt_elevation_3:
           name: "\U0001F975 Sun Shading Tilt Elevation 3"
           description: Sun elevation for tilt position 3.
@@ -770,8 +711,6 @@ blueprint:
               filter:
               - domain:
                 - binary_sensor
-              multiple: false
-              reorder: false
         workday_sensor_tomorrow:
           name: "\U0001F4BC Sensor For Workday Tomorrow (only for closing)"
           description: 'When <ins>closing</ins> the blinds, you have the option of
@@ -788,8 +727,6 @@ blueprint:
               filter:
               - domain:
                 - binary_sensor
-              multiple: false
-              reorder: false
         calendar_entity:
           name: "\U0001F4C5 Calendar Entity"
           description: "Select a Home Assistant calendar for time control.\n\U0001F4D6
@@ -798,10 +735,8 @@ blueprint:
           selector:
             entity:
               filter:
-              - domain:
-                - calendar
+              - domain: calendar
               multiple: false
-              reorder: false
         calendar_open_title:
           name: "\U0001F4C2 Open Event Title"
           description: 'Title of calendar events that define the daytime window (exact
@@ -809,9 +744,7 @@ blueprint:
             Cover".'
           default: Open Cover
           selector:
-            text:
-              multiline: false
-              multiple: false
+            text: {}
         calendar_close_title:
           name: "\U0001F4C1 Close Event Title"
           description: 'Title of calendar events that define the evening/close window
@@ -819,9 +752,7 @@ blueprint:
             "Close Cover".'
           default: Close Cover
           selector:
-            text:
-              multiline: false
-              multiple: false
+            text: {}
     brightness_section:
       name: Brightness Configuration
       description: "<center><p><small>\n  <strong>Only for morning opening &amp; evening
@@ -842,8 +773,6 @@ blueprint:
               filter:
               - domain:
                 - sensor
-              multiple: false
-              reorder: false
         brightness_time_duration:
           name: "\U0001F505 Brightness Time Duration"
           description: Defines the time to given brightness sensor must be stay above/below
@@ -866,7 +795,6 @@ blueprint:
               max: 100000.0
               unit_of_measurement: lx
               step: 1.0
-              mode: slider
         brightness_down:
           name: "\U0001F505 Brightness Value For Closing The Cover"
           description: At what brightness value should the cover be closed? Must be
@@ -878,7 +806,6 @@ blueprint:
               max: 100000.0
               unit_of_measurement: lx
               step: 1.0
-              mode: slider
         brightness_hysteresis:
           name: "\U0001F505 Brightness Hysteresis Value"
           description: Cover will open only when brightness exceeds (brightness_up
@@ -887,9 +814,9 @@ blueprint:
           default: 0
           selector:
             number:
-              min: 0.0
-              max: 10000.0
-              step: 100.0
+              min: 0
+              max: 10000
+              step: 100
               mode: slider
               unit_of_measurement: lx
     sun_section:
@@ -918,8 +845,6 @@ blueprint:
               filter:
               - domain:
                 - sun
-              multiple: false
-              reorder: false
         sun_time_duration:
           name: ☀️ Sun Time Duration
           description: Defines the time to given sun sensor must be stay above/below
@@ -995,8 +920,6 @@ blueprint:
               - domain:
                 - sensor
                 - input_number
-              multiple: false
-              reorder: false
         sun_elevation_down_sensor:
           name: ☀️ Sun Elevation Down Sensor (Dynamic/Hybrid - Optional)
           description: "Optional sensor (template sensor or Input Number) that provides
@@ -1012,8 +935,6 @@ blueprint:
               - domain:
                 - sensor
                 - input_number
-              multiple: false
-              reorder: false
     contacts_section:
       name: Contact Sensors for Ventilation
       description: "<center><p><small>\n  Settings if the feature ‘\U0001F4A8 - Ventilation
@@ -1038,8 +959,6 @@ blueprint:
               - domain:
                 - binary_sensor
                 - input_boolean
-              multiple: false
-              reorder: false
         contact_window_tilted:
           name: "\U0001F4A8 Contact Sensor For Tilted Window (Partial Ventilation)"
           description: "The contact sensor is required for the <ins>partial</ins>
@@ -1055,8 +974,6 @@ blueprint:
               - domain:
                 - binary_sensor
                 - input_boolean
-              multiple: false
-              reorder: false
         lockout_tilted_options:
           name: "\U0001F4A8 Lockout protection for window tilted"
           description: For the tilted window (or door, of course), you can individually
@@ -1189,8 +1106,6 @@ blueprint:
                 value: cond_forecast_weather
               - label: "\U0001F9E9 Custom Condition Sensor (state is 'on')"
                 value: cond_custom
-              custom_value: false
-              sort: false
         shading_conditions_start_or:
           name: "\U0001F31E Shading START - Optional Conditions (OR)"
           description: "**Conditions where AT LEAST ONE must be met to START shading**\nCombined
@@ -1220,8 +1135,6 @@ blueprint:
                 value: cond_forecast_weather
               - label: "\U0001F9E9 Custom Condition Sensor (state is 'on')"
                 value: cond_custom
-              custom_value: false
-              sort: false
         shading_conditions_end_and:
           name: "\U0001F325️ Shading END - Required Conditions (AND)"
           description: "**Conditions that MUST ALL become invalid to END shading**\n⚠️
@@ -1255,8 +1168,6 @@ blueprint:
                 value: cond_forecast_weather
               - label: "\U0001F9E9 Custom Condition Sensor (state is 'off')"
                 value: cond_custom
-              custom_value: false
-              sort: false
         shading_conditions_end_or:
           name: "\U0001F325️ Shading END - Optional Conditions (OR)"
           description: "**Conditions where AT LEAST ONE must become invalid to END
@@ -1295,8 +1206,6 @@ blueprint:
                 value: cond_forecast_weather
               - label: "\U0001F9E9 Custom Condition Sensor (state is 'off')"
                 value: cond_custom
-              custom_value: false
-              sort: false
         shading_custom_sensor:
           name: "\U0001F9E9 Sun Shading - Custom Condition Sensor"
           description: "Optional binary sensor (or toggle helper) evaluated as an
@@ -1315,8 +1224,6 @@ blueprint:
               - domain:
                 - binary_sensor
                 - input_boolean
-              multiple: false
-              reorder: false
         shading_azimuth_start:
           name: "\U0001F4D0 Sun Shading - Azimuth Start Value"
           description: What is the minimum azimuth at which the sun hits the window?
@@ -1324,11 +1231,9 @@ blueprint:
           default: 95
           selector:
             number:
-              min: 0.0
-              max: 365.0
+              min: 0
+              max: 365
               unit_of_measurement: °
-              step: 1.0
-              mode: slider
         shading_azimuth_end:
           name: "\U0001F4D0 Sun Shading - Azimuth End Value"
           description: What is the maximum azimuth at which the sun hits the window?
@@ -1336,11 +1241,9 @@ blueprint:
           default: 265
           selector:
             number:
-              min: 0.0
-              max: 365.0
+              min: 0
+              max: 365
               unit_of_measurement: °
-              step: 1.0
-              mode: slider
         shading_elevation_min:
           name: "\U0001F4C8 Sun Shading - Elevation Minimum Value"
           description: Starting from which elevation of the sun should the window
@@ -1376,8 +1279,6 @@ blueprint:
               filter:
               - domain:
                 - sensor
-              multiple: false
-              reorder: false
         shading_sun_brightness_start:
           name: "\U0001F506 Sun Shading - Brightness Start Value"
           description: The minimum brightness value from which shading should start.
@@ -1389,7 +1290,6 @@ blueprint:
               max: 100000.0
               unit_of_measurement: lx
               step: 1.0
-              mode: slider
         shading_sun_brightness_end:
           name: "\U0001F506 Sun Shading - Brightness End Value"
           description: The brightness value from which shading is no longer necessary.
@@ -1401,7 +1301,6 @@ blueprint:
               max: 100000.0
               unit_of_measurement: lx
               step: 1.0
-              mode: slider
         shading_sun_brightness_hysteresis:
           name: "\U0001F506 Sun Shading - Brightness Hysteresis"
           description: 'Hysteresis value to prevent flickering. The brightness must
@@ -1414,7 +1313,6 @@ blueprint:
               max: 10000.0
               unit_of_measurement: lx
               step: 100.0
-              mode: slider
         shading_temperatur_sensor1:
           name: 1️⃣ Sun Shading - Temperature Sensor 1 (eg. indoor)
           description: This is the first temperature sensor used for sun shading logic.<br
@@ -1425,8 +1323,6 @@ blueprint:
               filter:
               - domain:
                 - sensor
-              multiple: false
-              reorder: false
           default: []
         shading_min_temperatur1:
           name: 1️⃣ Sun Shading - Temperature Sensor 1 Minimum Value
@@ -1435,7 +1331,7 @@ blueprint:
           default: 18
           selector:
             number:
-              min: 0.0
+              min: 0
               max: 50.0
               step: 0.1
               mode: slider
@@ -1455,7 +1351,7 @@ blueprint:
           default: 0.2
           selector:
             number:
-              min: 0.0
+              min: 0
               max: 5.0
               step: 0.1
               mode: slider
@@ -1473,8 +1369,6 @@ blueprint:
               filter:
               - domain:
                 - sensor
-              multiple: false
-              reorder: false
         shading_min_temperatur2:
           name: 2️⃣ Sun Shading - Temperature Sensor 2 Minimum Value
           description: Minimum temperature for sensor 2 above which shading should
@@ -1502,7 +1396,7 @@ blueprint:
           default: 0.2
           selector:
             number:
-              min: 0.0
+              min: 0
               max: 5.0
               step: 0.1
               mode: slider
@@ -1516,10 +1410,7 @@ blueprint:
           selector:
             entity:
               filter:
-              - domain:
-                - weather
-              multiple: false
-              reorder: false
+              - domain: weather
         shading_forecast_type:
           name: "\U0001F4CA Sun Shading - Forecast Source"
           description: "Use the **daily** (recommended) or **hourly** weather forecast,
@@ -1536,9 +1427,6 @@ blueprint:
                 value: hourly
               - label: Do not use a weather forecast, but the current weather attributes
                 value: weather_attributes
-              multiple: false
-              custom_value: false
-              sort: false
         shading_forecast_temp_sensor:
           name: "\U0001F4CA Sun Shading - Direct Temperature Sensor (Alternative)"
           description: "**Alternative method:** Use a sensor that directly provides
@@ -1547,10 +1435,7 @@ blueprint:
           selector:
             entity:
               filter:
-              - domain:
-                - sensor
-              multiple: false
-              reorder: false
+              - domain: sensor
         shading_forecast_temp:
           name: "\U0001F4CA Sun Shading - Forecast Temperature Value"
           description: "This setting defines the <strong>minimum temperature threshold</strong>
@@ -1615,8 +1500,6 @@ blueprint:
               - windy
               - windy-variant
               - exceptional
-              custom_value: false
-              sort: false
         shading_config:
           name: "\U0001F975 Sun Shading - Configuration"
           description: "These options allow you to fine-tune how the system handles
@@ -1682,11 +1565,9 @@ blueprint:
           default: 300
           selector:
             number:
-              min: 0.0
-              max: 3600.0
+              min: 0
+              max: 3600
               unit_of_measurement: seconds
-              step: 1.0
-              mode: slider
         shading_start_max_duration:
           name: "\U0001F975 Sun Shading - Maximum duration for shading start retry
             loop"
@@ -1717,11 +1598,10 @@ blueprint:
           default: 7200
           selector:
             number:
-              min: 0.0
-              max: 14400.0
-              step: 300.0
+              min: 0
+              max: 14400
+              step: 300
               unit_of_measurement: seconds
-              mode: slider
         shading_waitingtime_end:
           name: "\U0001F975 Sun Shading - End Waiting Time"
           description: 'To avoid excessive load on the motor, a waiting time can be
@@ -1735,11 +1615,9 @@ blueprint:
           default: 300
           selector:
             number:
-              min: 0.0
-              max: 3600.0
+              min: 0
+              max: 3600
               unit_of_measurement: seconds
-              step: 1.0
-              mode: slider
         shading_end_max_duration:
           name: "\U0001F975 Sun Shading - Maximum duration for shading end retry loop"
           description: 'Maximum time to keep retrying shading end conditions after
@@ -1768,11 +1646,10 @@ blueprint:
           default: 7200
           selector:
             number:
-              min: 0.0
-              max: 14400.0
-              step: 300.0
+              min: 0
+              max: 14400
+              step: 300
               unit_of_measurement: seconds
-              mode: slider
         shading_end_immediate_by_sun_position:
           name: "\U0001F975 End Sun Shading - Immediately When Out Of Range"
           description: "Speeds up the END of shading: once the sun leaves the azimuth
@@ -1810,8 +1687,6 @@ blueprint:
               - input_boolean
               - binary_sensor
               - switch
-              multiple: false
-              reorder: false
         resident_config:
           name: "\U0001F6CC Resident Configuration"
           description: 'Configure how the automation responds to resident sensor changes.
@@ -1982,11 +1857,9 @@ blueprint:
           default: 5
           selector:
             number:
-              min: 0.0
-              max: 1440.0
+              min: 0
+              max: 1440
               unit_of_measurement: minutes
-              step: 1.0
-              mode: slider
         reset_override_position:
           name: "\U0001F5D1️ Position for reset manual override"
           description: At which position (+- tolerance) should it be reset? Typically,
@@ -1994,11 +1867,9 @@ blueprint:
           default: 100
           selector:
             number:
-              min: 0.0
-              max: 100.0
+              min: 0
+              max: 100
               unit_of_measurement: '%'
-              step: 1.0
-              mode: slider
         reset_override_position_dwell:
           name: "\U0001F5D1️ Dwell time at reset position (minutes)"
           description: How long must the cover stay at the reset position (± tolerance)
@@ -2007,11 +1878,9 @@ blueprint:
           default: 5
           selector:
             number:
-              min: 0.0
-              max: 1440.0
+              min: 0
+              max: 1440
               unit_of_measurement: minutes
-              step: 1.0
-              mode: slider
     delay_section:
       description: "<center><p><small>\n  Take into account that, for example, waiting
         times are added when brightness changes or shading is started.\n  <br />\n
@@ -2190,8 +2059,6 @@ blueprint:
               domain:
               - input_boolean
               - switch
-              multiple: false
-              reorder: false
         auto_up_force:
           name: "\U0001F53C Force Immediate Opening via Entity"
           description: 'If the status of this entity changes to on or true, the cover
@@ -2207,8 +2074,6 @@ blueprint:
               - input_boolean
               - binary_sensor
               - switch
-              multiple: false
-              reorder: false
         auto_down_force:
           name: "\U0001F53B Force Immediate Closing via Entity"
           description: 'If the status of this entity changes to on or true, the cover
@@ -2224,8 +2089,6 @@ blueprint:
               - input_boolean
               - binary_sensor
               - switch
-              multiple: false
-              reorder: false
         auto_ventilate_force:
           name: "\U0001F4A8 Force Immediate Ventilation via Entity"
           description: 'If the status of this entity changes to on or true, the cover
@@ -2241,8 +2104,6 @@ blueprint:
               - input_boolean
               - binary_sensor
               - switch
-              multiple: false
-              reorder: false
         auto_shading_start_force:
           name: "\U0001F975 Force Activation Sun Shading via Entity"
           description: 'If the status of this entity changes to on or true, the shading
@@ -2258,8 +2119,6 @@ blueprint:
               - input_boolean
               - binary_sensor
               - switch
-              multiple: false
-              reorder: false
         auto_recover_after_force:
           name: "\U0001F519 Return to Target State After Force Disable"
           description: "Applies only to the four Force functions above (Open/Close/Ventilate/Shading
@@ -2395,8 +2254,6 @@ blueprint:
               - error
               - info
               - warning
-              custom_value: false
-              sort: false
     logging_section:
       name: Logging
       description: Optional logbook output for retrospective debugging. The technical
@@ -2434,10 +2291,9 @@ blueprint:
           default: 5
           selector:
             number:
-              min: 1.0
-              max: 100.0
-              step: 1.0
-              mode: slider
+              min: 1
+              max: 100
+              step: 1
 trigger_variables:
   blind: !input blind
   cover_type: !input cover_type
@@ -2602,7 +2458,7 @@ trigger_variables:
     }}"
   automation_entity: '{{ this.entity_id | default('''') }}'
 variables:
-  version: 2026.10.23
+  version: 2026.12.22 V2
   is_paused: '{{ force_pause != [] and states(force_pause) in [''on'', ''true''] }}'
   blind_entities: '{{ expand(blind) | map(attribute=''entity_id'') | list }}'
   current_position: "{% set source = position_source %} {% if source == 'current_position_attr'
@@ -3622,7 +3478,11 @@ conditions:
     \ {{ not is_shaded or is_end_pending }}\n{% elif trigger.id is match('^t_shading_end_pending_[1-8]$')
     %}\n  {{ cover_status_helper != [] and states(cover_status_helper) not in invalid_states
     and states(cover_status_helper) | regex_search('\"shd\"\\s*:\\s*1\\s*[,}]') }}\n{%
-    else %}\n  true\n{% endif %}"
+    elif trigger.id == 't_automation_reloaded' %}\n  {% set helper = states(cover_status_helper)
+    if cover_status_helper != [] else 'unavailable' %}\n  {% set helper_current =
+    helper not in invalid_states and helper | regex_search('\"v\"\\s*:\\s*6\\s*[,}]')
+    %}\n  {{ not helper_current or manual_reset_event or automation_resumed or instance_activated
+    or midnight_reset_missed }}\n{% else %}\n  true\n{% endif %}"
 actions:
 - variables:
     cover_move_action: &id003
@@ -3898,6 +3758,7 @@ actions:
               if log_extra is defined and log_extra %} extra={{ log_extra }}{% endif
               %}"
     apply_transition: &id007
+      alias: 'Apply transition: delay, drive, cover logbook, persist'
       sequence:
       - variables:
           cover_in_motion: '{{ states(blind) in [''opening'', ''closing''] }}'
@@ -4037,7 +3898,6 @@ actions:
   - '{{ helper_repair != ''non'' }}'
   then:
   - variables:
-      update_values: {}
       log_extra: 'helper repair: {{ helper_repair }}'
   - *id006
   - variables:
@@ -4601,11 +4461,14 @@ actions:
   then:
   - variables:
       recovered_shade: '{{ helper_state_shade and not stale_day }}'
-      recovered_base: "{% if is_time_control_disabled %}{{ helper_state_base }} {%
-        elif is_evening_phase %}cls {% elif is_daytime_phase %}opn {% elif (is_time_field_enabled
-        and now() < today_at(time_up_early_today)) or\n     (is_calendar_enabled and
-        calendar_open_start is not none and now_ts < calendar_open_start) %}cls\n{%
-        else %}{{ helper_state_base }}{% endif %}"
+      recovered_base: "{% if is_time_control_disabled %}\n  {%- set env = is_brightness_enabled
+        or is_sun_elevation_enabled -%}\n  {%- if env and environment_allows_closing
+        and not environment_allows_opening -%}cls\n  {%- elif env and environment_allows_opening
+        and not environment_allows_closing -%}opn\n  {%- else -%}{{ helper_state_base
+        }}{%- endif -%}\n{% elif is_evening_phase %}cls {% elif is_daytime_phase %}opn
+        {% elif (is_time_field_enabled and now() < today_at(time_up_early_today))
+        or\n     (is_calendar_enabled and calendar_open_start is not none and now_ts
+        < calendar_open_start) %}cls\n{% else %}{{ helper_state_base }}{% endif %}"
       recovered_window: '{% set s_opn = is_ventilation_enabled and contact_window_opened
         != [] and states(contact_window_opened) in [''true'', ''on''] %} {% set s_tlt
         = is_ventilation_enabled and contact_window_tilted != [] and states(contact_window_tilted)
@@ -4614,7 +4477,7 @@ actions:
         }}'
   - alias: 'Recovery: the user''s opening condition decides the opening drive'
     if:
-    - &id011
+    - &id009
       condition: !input auto_up_condition
     then:
     - variables:
@@ -4624,7 +4487,7 @@ actions:
         recovered_up_ok: false
   - alias: 'Recovery: the user''s closing condition decides the closing drive'
     if:
-    - &id013
+    - &id011
       condition: !input auto_down_condition
     then:
     - variables:
@@ -4636,229 +4499,211 @@ actions:
     choose:
     - alias: 'Recovery: ventilation floor allowed'
       conditions:
-      - &id012
+      - &id010
         condition: !input auto_ventilate_condition
       sequence:
       - variables:
           recovered_vent_ok: true
-      - &id009
-        alias: 'Recovery: apply the additional condition to a caught-up base flip'
-        choose:
-        - alias: 'Recovery: catching up an opening'
-          conditions:
-          - '{{ recovery_catch_up and recovered_base == ''opn'' and helper_state_base
-            != ''opn'' }}'
-          - '{{ base_gates.opening.schedule_ok }}'
-          - '{{ base_gates.opening.once_ok }}'
-          sequence:
-          - variables:
-              new_base: opn
-          - alias: 'Recovery: reconcile the cascade and drive'
-            choose: []
-            default: &id008
-            - variables:
-                caught_up_closing: '{{ new_base == ''cls'' and helper_state_base !=
-                  ''cls'' }}'
-                caught_up_opening: '{{ new_base == ''opn'' and helper_state_base !=
-                  ''opn'' }}'
-            - variables:
-                recovered_cascade_window: '{{ ''cls'' if caught_up_closing and recovered_window
-                  == ''tlt'' and not recovered_vent_ok else recovered_window }}'
-                recovered_state: "{% if live_force != 'non' %}\n  {{ live_force }}\n{%
-                  elif recovered_cascade_window == 'opn' %}\n  lock\n{% else %}\n
-                  \ {% if state_resident and resident_flags.closing_trigger %}\n    {%
-                  set base_target = 'cls' %}\n  {% elif recovered_shade and resident_flags.allow_shade
-                  %}\n    {% set base_target = 'shd' %}\n  {% elif new_base == 'opn'
-                  and not resident_flags.allow_open %}\n    {% set base_target = 'cls'
-                  %}\n  {% else %}\n    {% set base_target = new_base %}\n  {% endif
-                  %}\n  {% if recovered_cascade_window == 'tlt' and resident_flags.allow_ventilate
-                  and not (base_target == 'opn' and is_opening_scheduled) and not
-                  (base_target == 'shd' and shading_over_ventilation) %}\n    vnt\n
-                  \ {% else %}\n    {{ base_target }}\n  {% endif %}\n{% endif %}"
-                pending_is_stale: "{{ helper_state_pending != 'non' and\n   (stale_day
-                  or helper_ts_pending_due <= as_timestamp(now()) | round(0)) }}"
-            - variables:
-                recovered_pending: "{% if not recovery_catch_up or not is_shading_enabled
-                  or (helper_state_pending != 'non' and not pending_is_stale) %}\n
-                  \ non\n{% elif not recovered_shade and shading_start_warranted and
-                  shading_once_guard_ok %}\n  beg\n{% elif recovered_shade and shading_end_conditions_met
-                  %}\n  end\n{% else %}\n  non\n{% endif %}"
-            - variables:
-                recovered_due: "{% if recovered_pending == 'beg' %}\n  {% set wait_due
-                  = (as_timestamp(now()) + shading_waitingtime_start | int) | int
-                  %}\n  {% if is_time_control_disabled or is_shading_allowed_window
-                  %}\n    {{ wait_due }}\n  {% elif is_time_field_enabled %}\n    {{
-                  [wait_due, as_timestamp(today_at(time_up_early_today)) | int + 1]
-                  | max }}\n  {% elif is_calendar_enabled and calendar_open_start
-                  is not none %}\n    {{ [wait_due, calendar_open_start | int + 1]
-                  | max }}\n  {% else %}\n    {{ wait_due }}\n  {% endif %}\n{% elif
-                  recovered_pending == 'end' %}\n  {{ (as_timestamp(now()) + shading_waitingtime_end
-                  | int) | int }}\n{% elif pending_is_stale or caught_up_closing %}\n
-                  \ 0\n{% else %}\n  {{ helper_ts_pending_due }}\n{% endif %}"
-                recovered_arm: "{% if recovered_pending == 'beg' %}\n  {% set ts =
-                  as_timestamp(now()) | int %}\n  {% if is_time_control_disabled or
-                  is_shading_allowed_window %}\n    {{ ts }}\n  {% elif is_time_field_enabled
-                  %}\n    {{ [ts, as_timestamp(today_at(time_up_early_today)) | int]
-                  | max }}\n  {% elif is_calendar_enabled and calendar_open_start
-                  is not none %}\n    {{ [ts, calendar_open_start | int] | max }}\n
-                  \ {% else %}\n    {{ ts }}\n  {% endif %}\n{% elif recovered_pending
-                  == 'end' %}\n  {{ as_timestamp(now()) | int }}\n{% elif pending_is_stale
-                  or caught_up_closing %}\n  0\n{% else %}\n  {{ helper_ts_pending_arm
-                  }}\n{% endif %}"
-                lockout_blocks_shading: "{{ is_ventilation_enabled and\n   (recovered_window
-                  == 'opn' or\n    (lockout_tilted_when_shading_starts and recovered_window
-                  == 'tlt')) }}"
-            - variables:
-                new_pending: '{{ recovered_pending if recovered_pending != ''non''
-                  else (''non'' if pending_is_stale or caught_up_closing else helper_state_pending)
-                  }}'
-                defer_to_shading: '{{ recovered_pending == ''beg'' and recovered_state
-                  == ''opn'' and not lockout_blocks_shading }}'
-                defer_to_shading_end: "{{ recovered_pending == 'end' and recovered_state
-                  == 'shd' and\n   live_force == 'non' }}"
-                target_position: '{{ state_targets[recovered_state].target | int }}'
-                target_tilt_position: '{{ state_targets[recovered_state].target_tilt
-                  | int }}'
-            - variables:
-                manual_holds_reposition: "{{ helper_state_manual and not override_expired
-                  and\n   not (caught_up_closing or caught_up_opening) and\n   recovered_state
-                  != 'lock' }}"
-                recovery_vent_condition_hold: '{{ recovered_state in [''lock'', ''vnt'']
-                  and not recovered_vent_ok }}'
-                recovery_up_condition_hold: "{{ recovered_state == 'opn' and not recovered_up_ok
-                  and\n   live_force == 'non' }}"
-                recovery_down_condition_hold: "{{ recovered_state == 'cls' and not
-                  recovered_down_ok and\n   live_force == 'non' }}"
-                recovery_allowed: "{{ not defer_to_shading and\n   not defer_to_shading_end
-                  and\n   not manual_holds_reposition and\n   (force_allows_ventilate
-                  if recovered_state in ['lock', 'vnt']\n    else force_allows_open
-                  if recovered_state == 'opn'\n    else force_allows_shade if recovered_state
-                  == 'shd'\n    else force_allows_close) }}"
-                caught_up_closing_hold: "{{ caught_up_closing and (\n     (recovered_state
-                  == 'cls' and closing_position_hold) or\n     (is_ventilation_enabled
-                  and lockout_tilted_when_closing and recovered_window == 'tlt') or\n
-                  \    (recovered_state == 'vnt' and not (is_down_enabled and recovered_down_ok)
-                  and live_force == 'non')) }}"
-                caught_up_opening_hold: "{{ caught_up_opening and recovered_state
-                  == 'opn' and\n   not is_up_enabled and live_force == 'non' }}"
-                transition_manual_allows: "{{ true if override_expired or recovered_state
-                  == 'lock' or live_force != 'non'\n   else base_gates.opening.override_ok
-                  if caught_up_opening\n   else base_gates.closing.override_ok if
-                  caught_up_closing\n   else true }}"
-                manual_reset_recovery_hold: "{{ manual_reset_event and (\n     not
-                  is_manual_reset_recovery_enabled or\n     (recovered_state == 'opn'
-                  and not is_opening_scheduled and\n      live_force == 'non')) }}"
-                closing_ownership_hold: "{{ recovered_state == 'cls' and not closing_target_owned
-                  and\n   live_force == 'non' }}"
-                opening_ownership_hold: "{{ recovered_state == 'opn' and not is_opening_scheduled
-                  and\n   live_force == 'non' }}"
-                recovery_verdict: "{%- set target = state_labels[recovered_state]
-                  -%} {%- if manual_reset_event and not override_expired -%}\n  manual
-                  override kept, it has not expired yet\n{%- elif manual_reset_event
-                  and manual_reset_recovery_hold -%}\n  manual override reset, control
-                  returned to automation\n{%- elif manual_reset_event -%}\n  manual
-                  override reset, back to: {{ target }}\n{%- elif instance_activated
-                  -%}\n  this automation took charge of the cover, target: {{ target
-                  }}\n{%- else -%}\n  catching up after a restart or an outage, target:
-                  {{ target }}\n{%- endif -%}"
-                log_user: '{{ recovery_verdict }}'
-                log_extra: "{%- set ns = namespace(tags=[], notes=[]) -%} {%- for
-                  flag, tag in [\n      (not recovery_catch_up, 'hygiene only, no
-                  catch-up'),\n      (instance_activated, 'instance activated'),\n
-                  \     (automation_resumed, 'automation resumed'),\n      (is_restart_run,
-                  'restart'),\n      (stale_day, 'new day'),\n      (midnight_reset_missed,
-                  'missed midnight reset'),\n    ] if flag -%}\n  {%- set ns.tags
-                  = ns.tags + [tag] -%}\n{%- endfor -%} {%- for flag, note in [\n
-                  \     (override_expired, 'expired manual override cleared'),\n      (defer_to_shading,
-                  'opening deferred to shading'),\n      (defer_to_shading_end, 'shading
-                  drive withheld (end pending armed)'),\n      (caught_up_closing_hold,
-                  'drive withheld (closing hold)'),\n      (caught_up_opening_hold,
-                  'drive withheld (morning opening disabled)'),\n      (not transition_manual_allows,
-                  'drive withheld (manual override)'),\n      (recovery_vent_condition_hold,
-                  'drive withheld (ventilation condition)'),\n      (recovery_up_condition_hold,
-                  'drive withheld (opening condition)'),\n      (recovery_down_condition_hold,
-                  'drive withheld (closing condition)'),\n      (manual_reset_event
-                  and not is_manual_reset_recovery_enabled,\n       'drive withheld
-                  (manual reset return-to-target disabled)'),\n      (opening_ownership_hold,
-                  'drive withheld (no opening automation configured)'),\n      (closing_ownership_hold,
-                  'drive withheld (no closing automation configured)'),\n    ] if
-                  flag -%}\n  {%- set ns.notes = ns.notes + [note] -%}\n{%- endfor
-                  -%} {%- set flip_note = ' (schedule says ' ~ recovered_base ~ ',
-                  a live opening/closing gate refused the flip)'\n      if recovery_catch_up
-                  and recovered_base != new_base else '' -%}\n{%- set hold_notes =
-                  (', ' ~ ns.notes | join(', ')) if ns.notes else '' -%} {{ 'Manual
-                  override reset reconciliation' if manual_reset_event else 'Recovery'
-                  }} {%- for tag in ns.tags %} ({{ tag }}){% endfor %}: base {{ helper_state_base
-                  }}->{{ new_base }}{{ flip_note }}, frc {{ helper_state_force }}->{{
-                  live_force }}, shd {{ 1 if helper_state_shade else 0 }}->{{ 1 if
-                  recovered_shade else 0 }}, pnd {{ helper_state_pending }}->{{ new_pending
-                  }}{{ ' (stale cleared)' if pending_is_stale else '' }}, state {{
-                  recovered_state }}, target {{ target_position }}{{ hold_notes }}"
-            - variables:
-                will_drive: "{{ recovery_catch_up and not is_paused and recovery_allowed
-                  and\n   not caught_up_closing_hold and not caught_up_opening_hold
-                  and\n   not closing_ownership_hold and not opening_ownership_hold
-                  and\n   transition_manual_allows and\n   not recovery_vent_condition_hold
-                  and not recovery_up_condition_hold and\n   not recovery_down_condition_hold
-                  and not manual_reset_recovery_hold }}"
-            - variables:
-                drive_plan:
-                  run: '{{ will_drive }}'
-                  target: '{{ target_position | int }}'
-                  target_tilt: '{{ target_tilt_position | int }}'
-                  action_set: "{{ ('up' if caught_up_opening and recovered_state ==
-                    'lock'\n    else state_targets[recovered_state].action_set)\n
-                    \  if will_drive else '' }}"
-                update_values:
-                  bas: '{{ new_base }}'
-                  win: '{{ recovered_window }}'
-                  res: '{{ 1 if state_resident else 0 }}'
-                  frc: '{{ live_force }}'
-                  shd: '{{ 1 if recovered_shade else 0 }}'
-                  pnd: '{{ new_pending }}'
-                  ts:
-                    opn: '{{ ''now'' if caught_up_opening and recovered_state != ''shd''
-                      else (0 if stale_day else helper_ts_open) }}'
-                    cls: '{{ ''now'' if new_base == ''cls'' and helper_state_base
-                      != ''cls'' else (0 if stale_day else helper_ts_close) }}'
-                    due: '{{ recovered_due | int }}'
-                    arm: '{{ recovered_arm | int }}'
-            - if: '{{ override_expired }}'
-              then:
-              - variables:
-                  update_values: '{{ dict(update_values, man=0) }}'
-            - *id007
-            - alias: Run the user's override reset action for an override the outage
-                swallowed
-              if: '{{ override_expired }}'
-              then:
-              - choose: []
-                default: !input auto_override_reset_action
-            - stop: 'Recovery executed (state: {{ recovered_state }}, pending: {{
-                new_pending }})'
-        - alias: 'Recovery: catching up a closing'
-          conditions:
-          - '{{ recovery_catch_up and recovered_base == ''cls'' and helper_state_base
-            != ''cls'' }}'
-          - '{{ not is_evening_phase or base_gates.closing.schedule_ok }}'
-          - '{{ base_gates.closing.once_ok }}'
-          sequence:
-          - variables:
-              new_base: cls
-              recovered_shade: false
-          - alias: 'Recovery: reconcile the cascade and drive'
-            choose: []
-            default: *id008
-        default:
-        - variables:
-            new_base: '{{ helper_state_base }}'
-        - alias: 'Recovery: reconcile the cascade and drive'
-          choose: []
-          default: *id008
     default:
     - variables:
         recovered_vent_ok: false
-    - *id009
+  - alias: 'Recovery: apply the additional condition to a caught-up base flip'
+    choose:
+    - alias: 'Recovery: catching up an opening'
+      conditions:
+      - '{{ recovery_catch_up and recovered_base == ''opn'' and helper_state_base
+        != ''opn'' }}'
+      - '{{ base_gates.opening.schedule_ok }}'
+      - '{{ base_gates.opening.once_ok }}'
+      sequence:
+      - variables:
+          new_base: opn
+    - alias: 'Recovery: catching up a closing'
+      conditions:
+      - '{{ recovery_catch_up and recovered_base == ''cls'' and helper_state_base
+        != ''cls'' }}'
+      - '{{ not is_evening_phase or base_gates.closing.schedule_ok }}'
+      - '{{ base_gates.closing.once_ok }}'
+      sequence:
+      - variables:
+          new_base: cls
+          recovered_shade: false
+    default:
+    - variables:
+        new_base: '{{ helper_state_base }}'
+  - alias: 'Recovery: reconcile the cascade and drive'
+    choose: []
+    default:
+    - variables:
+        caught_up_closing: '{{ new_base == ''cls'' and helper_state_base != ''cls''
+          }}'
+        caught_up_opening: '{{ new_base == ''opn'' and helper_state_base != ''opn''
+          }}'
+    - variables:
+        recovered_cascade_window: '{{ ''cls'' if caught_up_closing and recovered_window
+          == ''tlt'' and not recovered_vent_ok else recovered_window }}'
+        recovered_state: "{% if live_force != 'non' %}\n  {{ live_force }}\n{% elif
+          recovered_cascade_window == 'opn' %}\n  lock\n{% else %}\n  {% if state_resident
+          and resident_flags.closing_trigger %}\n    {% set base_target = 'cls' %}\n
+          \ {% elif recovered_shade and resident_flags.allow_shade %}\n    {% set
+          base_target = 'shd' %}\n  {% elif new_base == 'opn' and not resident_flags.allow_open
+          %}\n    {% set base_target = 'cls' %}\n  {% else %}\n    {% set base_target
+          = new_base %}\n  {% endif %}\n  {% if recovered_cascade_window == 'tlt'
+          and resident_flags.allow_ventilate and not (base_target == 'opn' and is_opening_scheduled)
+          and not (base_target == 'shd' and shading_over_ventilation) %}\n    vnt\n
+          \ {% else %}\n    {{ base_target }}\n  {% endif %}\n{% endif %}"
+        pending_is_stale: "{{ helper_state_pending != 'non' and\n   (stale_day or
+          helper_ts_pending_due <= as_timestamp(now()) | round(0)) }}"
+    - variables:
+        recovered_pending: "{% if not recovery_catch_up or not is_shading_enabled
+          or (helper_state_pending != 'non' and not pending_is_stale) %}\n  non\n{%
+          elif not recovered_shade and shading_start_warranted and shading_once_guard_ok
+          %}\n  beg\n{% elif recovered_shade and shading_end_conditions_met %}\n  end\n{%
+          else %}\n  non\n{% endif %}"
+    - variables:
+        recovered_due: "{% if recovered_pending == 'beg' %}\n  {% set wait_due = (as_timestamp(now())
+          + shading_waitingtime_start | int) | int %}\n  {% if is_time_control_disabled
+          or is_shading_allowed_window %}\n    {{ wait_due }}\n  {% elif is_time_field_enabled
+          %}\n    {{ [wait_due, as_timestamp(today_at(time_up_early_today)) | int
+          + 1] | max }}\n  {% elif is_calendar_enabled and calendar_open_start is
+          not none %}\n    {{ [wait_due, calendar_open_start | int + 1] | max }}\n
+          \ {% else %}\n    {{ wait_due }}\n  {% endif %}\n{% elif recovered_pending
+          == 'end' %}\n  {{ (as_timestamp(now()) + shading_waitingtime_end | int)
+          | int }}\n{% elif pending_is_stale or caught_up_closing %}\n  0\n{% else
+          %}\n  {{ helper_ts_pending_due }}\n{% endif %}"
+        recovered_arm: "{% if recovered_pending == 'beg' %}\n  {% set ts = as_timestamp(now())
+          | int %}\n  {% if is_time_control_disabled or is_shading_allowed_window
+          %}\n    {{ ts }}\n  {% elif is_time_field_enabled %}\n    {{ [ts, as_timestamp(today_at(time_up_early_today))
+          | int] | max }}\n  {% elif is_calendar_enabled and calendar_open_start is
+          not none %}\n    {{ [ts, calendar_open_start | int] | max }}\n  {% else
+          %}\n    {{ ts }}\n  {% endif %}\n{% elif recovered_pending == 'end' %}\n
+          \ {{ as_timestamp(now()) | int }}\n{% elif pending_is_stale or caught_up_closing
+          %}\n  0\n{% else %}\n  {{ helper_ts_pending_arm }}\n{% endif %}"
+        lockout_blocks_shading: "{{ is_ventilation_enabled and\n   (recovered_window
+          == 'opn' or\n    (lockout_tilted_when_shading_starts and recovered_window
+          == 'tlt')) }}"
+    - variables:
+        new_pending: '{{ recovered_pending if recovered_pending != ''non'' else (''non''
+          if pending_is_stale or caught_up_closing else helper_state_pending) }}'
+        defer_to_shading: '{{ recovered_pending == ''beg'' and recovered_state ==
+          ''opn'' and not lockout_blocks_shading }}'
+        defer_to_shading_end: "{{ recovered_pending == 'end' and recovered_state ==
+          'shd' and\n   live_force == 'non' }}"
+        target_position: '{{ state_targets[recovered_state].target | int }}'
+        target_tilt_position: '{{ state_targets[recovered_state].target_tilt | int
+          }}'
+    - variables:
+        manual_holds_reposition: "{{ helper_state_manual and not override_expired
+          and\n   not (caught_up_closing or caught_up_opening) and\n   recovered_state
+          != 'lock' }}"
+        recovery_vent_condition_hold: '{{ recovered_state in [''lock'', ''vnt''] and
+          not recovered_vent_ok }}'
+        recovery_up_condition_hold: "{{ recovered_state == 'opn' and not recovered_up_ok
+          and\n   live_force == 'non' }}"
+        recovery_down_condition_hold: "{{ recovered_state == 'cls' and not recovered_down_ok
+          and\n   live_force == 'non' }}"
+        recovery_allowed: "{{ not defer_to_shading and\n   not defer_to_shading_end
+          and\n   not manual_holds_reposition and\n   (force_allows_ventilate if recovered_state
+          in ['lock', 'vnt']\n    else force_allows_open if recovered_state == 'opn'\n
+          \   else force_allows_shade if recovered_state == 'shd'\n    else force_allows_close)
+          }}"
+        caught_up_closing_hold: "{{ caught_up_closing and (\n     (recovered_state
+          == 'cls' and closing_position_hold) or\n     (is_ventilation_enabled and
+          lockout_tilted_when_closing and recovered_window == 'tlt') or\n     (recovered_state
+          == 'vnt' and not (is_down_enabled and recovered_down_ok) and live_force
+          == 'non')) }}"
+        caught_up_opening_hold: "{{ caught_up_opening and recovered_state == 'opn'
+          and\n   not is_up_enabled and live_force == 'non' }}"
+        transition_manual_allows: "{{ true if override_expired or recovered_state
+          == 'lock' or live_force != 'non'\n   else base_gates.opening.override_ok
+          if caught_up_opening\n   else base_gates.closing.override_ok if caught_up_closing\n
+          \  else true }}"
+        manual_reset_recovery_hold: "{{ manual_reset_event and (\n     not is_manual_reset_recovery_enabled
+          or\n     (recovered_state == 'opn' and not is_opening_scheduled and\n      live_force
+          == 'non')) }}"
+        closing_ownership_hold: "{{ recovered_state == 'cls' and not closing_target_owned
+          and\n   live_force == 'non' }}"
+        opening_ownership_hold: "{{ recovered_state == 'opn' and not is_opening_scheduled
+          and\n   live_force == 'non' }}"
+        recovery_verdict: "{%- set target = state_labels[recovered_state] -%} {%-
+          if manual_reset_event and not override_expired -%}\n  manual override kept,
+          it has not expired yet\n{%- elif manual_reset_event and manual_reset_recovery_hold
+          -%}\n  manual override reset, control returned to automation\n{%- elif manual_reset_event
+          -%}\n  manual override reset, back to: {{ target }}\n{%- elif instance_activated
+          -%}\n  this automation took charge of the cover, target: {{ target }}\n{%-
+          else -%}\n  catching up after a restart or an outage, target: {{ target
+          }}\n{%- endif -%}"
+        log_user: '{{ recovery_verdict }}'
+        log_extra: "{%- set ns = namespace(tags=[], notes=[]) -%} {%- for flag, tag
+          in [\n      (not recovery_catch_up, 'hygiene only, no catch-up'),\n      (instance_activated,
+          'instance activated'),\n      (automation_resumed, 'automation resumed'),\n
+          \     (is_restart_run, 'restart'),\n      (stale_day, 'new day'),\n      (midnight_reset_missed,
+          'missed midnight reset'),\n    ] if flag -%}\n  {%- set ns.tags = ns.tags
+          + [tag] -%}\n{%- endfor -%} {%- for flag, note in [\n      (override_expired,
+          'expired manual override cleared'),\n      (defer_to_shading, 'opening deferred
+          to shading'),\n      (defer_to_shading_end, 'shading drive withheld (end
+          pending armed)'),\n      (caught_up_closing_hold, 'drive withheld (closing
+          hold)'),\n      (caught_up_opening_hold, 'drive withheld (morning opening
+          disabled)'),\n      (not transition_manual_allows, 'drive withheld (manual
+          override)'),\n      (recovery_vent_condition_hold, 'drive withheld (ventilation
+          condition)'),\n      (recovery_up_condition_hold, 'drive withheld (opening
+          condition)'),\n      (recovery_down_condition_hold, 'drive withheld (closing
+          condition)'),\n      (manual_reset_event and not is_manual_reset_recovery_enabled,\n
+          \      'drive withheld (manual reset return-to-target disabled)'),\n      (opening_ownership_hold,
+          'drive withheld (no opening automation configured)'),\n      (closing_ownership_hold,
+          'drive withheld (no closing automation configured)'),\n    ] if flag -%}\n
+          \ {%- set ns.notes = ns.notes + [note] -%}\n{%- endfor -%} {%- set flip_note
+          = ' (schedule says ' ~ recovered_base ~ ', a live opening/closing gate refused
+          the flip)'\n      if recovery_catch_up and recovered_base != new_base else
+          '' -%}\n{%- set hold_notes = (', ' ~ ns.notes | join(', ')) if ns.notes
+          else '' -%} {{ 'Manual override reset reconciliation' if manual_reset_event
+          else 'Recovery' }} {%- for tag in ns.tags %} ({{ tag }}){% endfor %}: base
+          {{ helper_state_base }}->{{ new_base }}{{ flip_note }}, frc {{ helper_state_force
+          }}->{{ live_force }}, shd {{ 1 if helper_state_shade else 0 }}->{{ 1 if
+          recovered_shade else 0 }}, pnd {{ helper_state_pending }}->{{ new_pending
+          }}{{ ' (stale cleared)' if pending_is_stale else '' }}, state {{ recovered_state
+          }}, target {{ target_position }}{{ hold_notes }}"
+    - variables:
+        will_drive: "{{ recovery_catch_up and not is_paused and recovery_allowed and\n
+          \  not caught_up_closing_hold and not caught_up_opening_hold and\n   not
+          closing_ownership_hold and not opening_ownership_hold and\n   transition_manual_allows
+          and\n   not recovery_vent_condition_hold and not recovery_up_condition_hold
+          and\n   not recovery_down_condition_hold and not manual_reset_recovery_hold
+          }}"
+    - variables:
+        drive_plan:
+          run: '{{ will_drive }}'
+          target: '{{ target_position | int }}'
+          target_tilt: '{{ target_tilt_position | int }}'
+          action_set: "{{ ('up' if caught_up_opening and recovered_state == 'lock'\n
+            \   else state_targets[recovered_state].action_set)\n   if will_drive
+            else '' }}"
+        update_values:
+          bas: '{{ new_base }}'
+          win: '{{ recovered_window }}'
+          res: '{{ 1 if state_resident else 0 }}'
+          frc: '{{ live_force }}'
+          shd: '{{ 1 if recovered_shade else 0 }}'
+          pnd: '{{ new_pending }}'
+          ts:
+            opn: '{{ ''now'' if caught_up_opening and recovered_state != ''shd'' else
+              (0 if stale_day else helper_ts_open) }}'
+            cls: '{{ ''now'' if new_base == ''cls'' and helper_state_base != ''cls''
+              else (0 if stale_day else helper_ts_close) }}'
+            due: '{{ recovered_due | int }}'
+            arm: '{{ recovered_arm | int }}'
+    - if: '{{ override_expired }}'
+      then:
+      - variables:
+          update_values: '{{ dict(update_values, man=0) }}'
+    - *id007
+    - alias: Run the user's override reset action for an override the outage swallowed
+      if: '{{ override_expired }}'
+      then:
+      - choose: []
+        default: !input auto_override_reset_action
+    - stop: 'Recovery executed (state: {{ recovered_state }}, pending: {{ new_pending
+        }})'
 - alias: Reload event without a resume - nothing to catch up
   if:
   - '{{ trigger.id is defined and trigger.id == ''t_automation_reloaded'' }}'
@@ -4877,7 +4722,7 @@ actions:
         conditions:
         - '{{ is_shading_enabled }}'
         - '{{ shading_start_warranted }}'
-        - &id010
+        - &id008
           condition: !input auto_shading_start_condition
         - '{{ is_shading_allowed_window }}'
         - '{{ not (is_ventilation_enabled and lockout_now.shading_start) }}'
@@ -4901,8 +4746,8 @@ actions:
                 opn: now
                 due: '{{ shading_start_due | int }}'
                 arm: now
-        - *id007
-        - stop: 'Opening: Shading pending armed'
+        - variables:
+            run_result: 'Opening: Shading pending armed'
       - alias: Already in open position - only update base state
         conditions:
         - '{{ effective_state == ''opn'' and in_open_position }}'
@@ -4922,8 +4767,8 @@ actions:
           - variables:
               update_values:
                 bas: opn
-        - *id007
-        - stop: 'Open time: Already in position, base state updated'
+        - variables:
+            run_result: 'Open time: Already in position, base state updated'
       - alias: Shading detected. Move to shading position
         conditions:
         - or:
@@ -4949,13 +4794,13 @@ actions:
                 shd: now
                 due: 0
                 arm: 0
-        - *id007
-        - stop: 'Opening skipped: Shading detected'
+        - variables:
+            run_result: 'Opening skipped: Shading detected'
       - alias: 'Opening skipped: Shading start pending'
         conditions:
         - '{{ helper_state_pending_start }}'
         - '{{ shading_start_warranted }}'
-        - *id010
+        - *id008
         - '{{ not (is_ventilation_enabled and lockout_now.shading_start) }}'
         sequence:
         - variables:
@@ -4964,15 +4809,15 @@ actions:
               bas: opn
               ts:
                 opn: now
-        - *id007
-        - stop: 'Opening skipped: Shading start pending'
+        - variables:
+            run_result: 'Opening skipped: Shading start pending'
       - alias: Normal opening of the cover
         conditions:
         - '{{ not in_shading_position or not helper_state_shade }}'
         sequence:
         - alias: 'Opening: evaluate the user''s opening condition'
           if:
-          - *id011
+          - *id009
           then:
           - variables:
               up_condition_ok: true
@@ -4983,7 +4828,7 @@ actions:
           - alias: 'Opening reconciliation: full-window lockout allowed'
             conditions:
             - '{{ effective_state == ''lock'' }}'
-            - *id012
+            - *id010
             sequence:
             - variables:
                 will_drive: '{{ not is_paused and force_allows_ventilate }}'
@@ -5010,17 +4855,17 @@ actions:
                 opn: now
                 due: 0
                 arm: 0
-        - *id007
-        - stop: Opening executed
+        - variables:
+            run_result: Opening executed
       default:
       - variables:
           update_values:
             bas: opn
             ts:
               opn: now
-      - *id007
-      - stop: 'Open time: In shading position, base state updated (movement via Shading
-          End)'
+      - variables:
+          run_result: 'Open time: In shading position, base state updated (movement
+            via Shading End)'
   - alias: Check for closing cover
     conditions:
     - '{{ trigger.id is defined }}'
@@ -5030,7 +4875,7 @@ actions:
     sequence:
     - alias: 'Closing: evaluate the user''s closing condition'
       if:
-      - *id013
+      - *id011
       then:
       - variables:
           down_condition_ok: true
@@ -5054,14 +4899,14 @@ actions:
                 cls: now
                 due: 0
                 arm: 0
-        - *id007
-        - stop: 'Closing skipped: Lockout enabled'
+        - variables:
+            run_result: 'Closing skipped: Lockout enabled'
       - alias: Window tilted. No lockout. Move to ventilation position instead of
           closing
         conditions:
         - '{{ is_ventilation_enabled }}'
         - '{{ resident_flags.allow_ventilate }}'
-        - *id012
+        - *id010
         - '{{ window_tilted_now }}'
         - '{{ not lockout_tilted_when_closing }}'
         - '{{ not window_opened_now }}'
@@ -5087,8 +4932,8 @@ actions:
                 cls: now
                 due: 0
                 arm: 0
-        - *id007
-        - stop: 'Closing skipped: Window tilted (Ventilation activated)'
+        - variables:
+            run_result: 'Closing skipped: Window tilted (Ventilation activated)'
       - alias: Already in close position - only update base state
         conditions:
         - '{{ effective_state == ''cls'' and in_close_position }}'
@@ -5106,8 +4951,8 @@ actions:
                 cls: now
                 due: 0
                 arm: 0
-        - *id007
-        - stop: 'Close time: Already in position, base state updated'
+        - variables:
+            run_result: 'Close time: Already in position, base state updated'
       - alias: Only status change if cover is shaded and lowering blocked
         conditions:
         - '{{ closing_position_hold }}'
@@ -5123,8 +4968,9 @@ actions:
                 cls: now
                 due: 0
                 arm: 0
-        - *id007
-        - stop: 'Closing skipped: Cover is shaded and lowering blocked by settings'
+        - variables:
+            run_result: 'Closing skipped: Cover is shaded and lowering blocked by
+              settings'
       default:
       - variables:
           will_drive: '{{ not is_paused and is_down_enabled and down_condition_ok
@@ -5145,8 +4991,8 @@ actions:
               cls: now
               due: 0
               arm: 0
-      - *id007
-      - stop: Closing executed
+      - variables:
+          run_result: Closing executed
   - alias: Check for shading start
     conditions:
     - '{{ is_shading_enabled }}'
@@ -5192,8 +5038,8 @@ actions:
                 ts:
                   due: 0
                   arm: 0
-          - *id007
-          - stop: 'Shading End Pending: Canceled (shading re-detected)'
+          - variables:
+              run_result: 'Shading End Pending: Canceled (shading re-detected)'
         - alias: Shading detected. Save next execution time and pending status
           conditions:
           - '{{ trigger.id | regex_match(''^(t_shading_start_pending)'') }}'
@@ -5229,15 +5075,15 @@ actions:
                   shd: now
                   due: '{{ shading_start_due | int }}'
                   arm: '{{ shading_start_arm | int }}'
-          - *id007
-          - stop: 'Shading Start Pending: Waiting'
+          - variables:
+              run_result: 'Shading Start Pending: Waiting'
         - alias: Shading start execution
           conditions:
           - '{{ trigger.id | regex_match(''^(t_shading_start_execution)'') }}'
           - '{{ helper_state_pending_start }}'
           sequence:
           - if:
-            - *id010
+            - *id008
             then:
             - choose:
               - alias: Consider lockout protection when shading starts
@@ -5255,8 +5101,8 @@ actions:
                         shd: now
                         due: 0
                         arm: 0
-                - *id007
-                - stop: 'Shading Start skipped: Lockout enabled'
+                - variables:
+                    run_result: 'Shading Start skipped: Lockout enabled'
               - alias: Shading start - hold ventilation floor (window tilted)
                 conditions:
                 - '{{ is_ventilation_enabled }}'
@@ -5289,8 +5135,8 @@ actions:
                         shd: now
                         due: 0
                         arm: 0
-                - *id007
-                - stop: 'Shading Start: ventilation floor held (window tilted)'
+                - variables:
+                    run_result: 'Shading Start: ventilation floor held (window tilted)'
               - alias: Start Shading
                 conditions:
                 - or:
@@ -5326,8 +5172,8 @@ actions:
                         shd: now
                         due: 0
                         arm: 0
-                - *id007
-                - stop: Shading Start executed
+                - variables:
+                    run_result: Shading Start executed
               - alias: Save shading state for the future
                 conditions:
                 - or:
@@ -5344,8 +5190,8 @@ actions:
                         shd: now
                         due: 0
                         arm: 0
-                - *id007
-                - stop: 'Shading Start skipped: State saved'
+                - variables:
+                    run_result: 'Shading Start skipped: State saved'
               default:
               - variables:
                   log_extra: no drive warranted (position outside drive criteria);
@@ -5357,12 +5203,12 @@ actions:
                       shd: now
                       due: 0
                       arm: 0
-              - *id007
-              - stop: 'Shading Start: state recorded (no drive required)'
+              - variables:
+                  run_result: 'Shading Start: state recorded (no drive required)'
             else:
             - variables:
                 shading_start_retry_reason: blocked by=auto_shading_start_condition
-            - &id014
+            - &id012
               choose:
               - alias: Shading start retry - waiting for time window
                 conditions:
@@ -5379,8 +5225,8 @@ actions:
                         due: '{{ (as_timestamp(now()) + shading_waitingtime_start
                           | int) | int }}'
                         arm: now
-                - *id007
-                - stop: 'Shading Start Pending: Waiting for time window'
+                - variables:
+                    run_result: 'Shading Start Pending: Waiting for time window'
               - alias: Shading start retry - continue waiting
                 conditions:
                 - '{{ shading_start_max_duration > 0 }}'
@@ -5400,12 +5246,12 @@ actions:
                         shd: now
                         due: '{{ (as_timestamp(now()) + shading_waitingtime_start
                           | int) | int }}'
-                - *id007
-                - stop: 'Shading Start Pending: Continue waiting'
+                - variables:
+                    run_result: 'Shading Start Pending: Continue waiting'
               default:
               - alias: 'Shading start abort: evaluate the user''s opening condition'
                 if:
-                - *id011
+                - *id009
                 then:
                 - variables:
                     abort_up_condition_ok: true
@@ -5440,8 +5286,8 @@ actions:
                       shd: now
                       due: 0
                       arm: 0
-              - *id007
-              - stop: 'Shading Start aborted: Timeout or invalid'
+              - variables:
+                  run_result: 'Shading Start aborted: Timeout or invalid'
       else:
       - if:
         - '{{ trigger.id | regex_match(''^(t_shading_start_execution)'') }}'
@@ -5449,7 +5295,7 @@ actions:
         then:
         - variables:
             shading_start_retry_reason: shading_start_conditions_met=false
-        - *id014
+        - *id012
         else:
         - stop: 'Shading start skipped: Pending trigger fired but combined start conditions
             evaluated false.'
@@ -5480,8 +5326,8 @@ actions:
           target_tilt: '{{ shading_tilt_target | int }}'
           tilt_first: '{{ is_cover_tilt_reposition_enabled | bool }}'
         update_values: {}
-    - *id007
-    - stop: Shading Tilt executed
+    - variables:
+        run_result: Shading Tilt executed
   - alias: Check for alternate shading position
     conditions:
     - '{{ is_shading_enabled }}'
@@ -5504,8 +5350,8 @@ actions:
           target: '{{ effective_shading_position | int }}'
           target_tilt: '{{ shading_tilt_position | int }}'
         update_values: {}
-    - *id007
-    - stop: Alternate shading position executed
+    - variables:
+        run_result: Alternate shading position executed
   - alias: Check for shading end
     conditions:
     - '{{ is_shading_enabled }}'
@@ -5559,8 +5405,8 @@ actions:
                   due: '{{ (as_timestamp(now()) + local_waitingtime_end | int) | int
                     }}'
                   arm: now
-          - *id007
-          - stop: 'Shading End Pending: Waiting'
+          - variables:
+              run_result: 'Shading End Pending: Waiting'
         - alias: Lockout protection when shading ends
           conditions:
           - '{{ trigger.id | regex_match(''^(t_shading_end_execution)'') }}'
@@ -5579,8 +5425,8 @@ actions:
                   shd: now
                   due: 0
                   arm: 0
-          - *id007
-          - stop: 'Shading End skipped: Lockout enabled'
+          - variables:
+              run_result: 'Shading End skipped: Lockout enabled'
         - alias: Ventilation after shading ends
           conditions:
           - '{{ trigger.id | regex_match(''^(t_shading_end_execution)'') }}'
@@ -5589,7 +5435,7 @@ actions:
           - '{{ is_ventilation_enabled }}'
           - '{{ ventilation_flags.after_shading_end }}'
           - '{{ resident_flags.allow_ventilate }}'
-          - *id012
+          - *id010
           - '{{ window_tilted_now }}'
           - '{{ not window_opened_now }}'
           - or:
@@ -5622,8 +5468,8 @@ actions:
                   shd: now
                   due: 0
                   arm: 0
-          - *id007
-          - stop: 'Shading End: Ventilation activated'
+          - variables:
+              run_result: 'Shading End: Ventilation activated'
         - alias: Only tilt open after shading ends
           conditions:
           - '{{ trigger.id | regex_match(''^(t_shading_end_execution)'') }}'
@@ -5647,8 +5493,8 @@ actions:
                   shd: now
                   due: 0
                   arm: 0
-          - *id007
-          - stop: 'Shading End: Tilt executed'
+          - variables:
+              run_result: 'Shading End: Tilt executed'
         - alias: Move cover after shading end - conditions still valid
           conditions:
           - '{{ trigger.id | regex_match(''^(t_shading_end_execution)'') }}'
@@ -5668,21 +5514,21 @@ actions:
             - alias: 'Shading end reconciliation: ventilation target allowed'
               conditions:
               - '{{ shading_end_state in [''lock'', ''vnt''] }}'
-              - *id012
+              - *id010
               sequence:
               - variables:
                   shading_end_target_condition_ok: true
             - alias: 'Shading end reconciliation: opening target allowed'
               conditions:
               - '{{ shading_end_state == ''opn'' }}'
-              - *id011
+              - *id009
               sequence:
               - variables:
                   shading_end_target_condition_ok: true
             - alias: 'Shading end reconciliation: closing target allowed'
               conditions:
               - '{{ shading_end_state == ''cls'' }}'
-              - *id013
+              - *id011
               sequence:
               - variables:
                   shading_end_target_condition_ok: true
@@ -5730,8 +5576,8 @@ actions:
             - variables:
                 update_values: "{{ dict(update_values, bas='opn',\n        ts=dict(update_values.ts,
                   opn='now')) }}"
-          - *id007
-          - stop: Shading End (Opening after shading) executed
+          - variables:
+              run_result: Shading End (Opening after shading) executed
         - alias: Shading end conditions not met - check if we should continue
           conditions:
           - '{{ trigger.id | regex_match(''^(t_shading_end_execution)'') }}'
@@ -5752,8 +5598,8 @@ actions:
                   shd: now
                   due: '{{ (as_timestamp(now()) + shading_waitingtime_end | int) |
                     int }}'
-          - *id007
-          - stop: 'Shading End Pending: Continue waiting'
+          - variables:
+              run_result: 'Shading End Pending: Continue waiting'
         - alias: Shading end / Stop retry
           conditions:
           - '{{ trigger.id | regex_match(''^(t_shading_end_execution)'') }}'
@@ -5771,8 +5617,8 @@ actions:
                   shd: now
                   due: 0
                   arm: 0
-          - *id007
-          - stop: 'Shading End aborted: Timeout or invalid'
+          - variables:
+              run_result: 'Shading End aborted: Timeout or invalid'
       else:
       - if:
         - '{{ trigger.id | regex_match(''^(t_shading_end_execution)'') }}'
@@ -5787,8 +5633,9 @@ actions:
               ts:
                 due: 0
                 arm: 0
-        - *id007
-        - stop: 'Shading End: cleared stale pending (conditions no longer met)'
+        - variables:
+            run_result: 'Shading End: cleared stale pending (conditions no longer
+              met)'
   - alias: Contact sensor state changed
     conditions:
     - '{{ is_ventilation_enabled }}'
@@ -5824,7 +5671,7 @@ actions:
         - '{{ not in_lockout_position }}'
         sequence:
         - if:
-          - *id012
+          - *id010
           then:
           - variables:
               will_drive: '{{ state_gates.lock }}'
@@ -5838,15 +5685,14 @@ actions:
                   }}'
               update_values:
                 win: opn
-          - *id007
           else:
           - variables:
               log_user: the window was opened, but the ventilation condition refused
                 movement
               update_values:
                 win: opn
-          - *id007
-        - stop: Ventilation Start (Full) executed
+        - variables:
+            run_result: Ventilation Start (Full) executed
       - alias: Window opened - Cover already at open position, update win
         conditions:
         - '{{ contact_opened_now }}'
@@ -5856,8 +5702,8 @@ actions:
         - variables:
             update_values:
               win: opn
-        - *id007
-        - stop: 'Ventilation (full): cover already at open position, win updated'
+        - variables:
+            run_result: 'Ventilation (full): cover already at open position, win updated'
       - alias: Window tilted - Sun shading takes precedence
         conditions:
         - '{{ shading_over_ventilation }}'
@@ -5872,8 +5718,8 @@ actions:
               if ventilation_flags.start_no_delay else drive_delay_standard) }}"
             update_values:
               win: tlt
-        - *id007
-        - stop: 'Ventilation skipped: sun shading takes precedence'
+        - variables:
+            run_result: 'Ventilation skipped: sun shading takes precedence'
       - alias: Window tilted - Partial ventilation
         conditions:
         - '{{ contact_tilted_now }}'
@@ -5899,10 +5745,10 @@ actions:
             - '{{ position_comparisons.current_above_ventilate }}'
             - '{{ effective_state == ''cls'' }}'
             - '{{ closing_target_owned }}'
-            - *id013
+            - *id011
         sequence:
         - if:
-          - *id012
+          - *id010
           then:
           - variables:
               will_drive: '{{ not is_paused and manual_allows_event.vnt and force_allows_ventilate
@@ -5917,15 +5763,14 @@ actions:
                   }}'
               update_values:
                 win: tlt
-          - *id007
           else:
           - variables:
               log_user: the window was tilted, but the ventilation condition refused
                 movement
               update_values:
                 win: tlt
-          - *id007
-        - stop: Ventilation Start (Partial) executed
+        - variables:
+            run_result: Ventilation Start (Partial) executed
       - alias: Window tilted - No drive, sync helper window state
         conditions:
         - '{{ contact_tilted_now }}'
@@ -5942,8 +5787,8 @@ actions:
         - variables:
             update_values:
               win: tlt
-        - *id007
-        - stop: 'Ventilation (partial): no drive, helper window state synced'
+        - variables:
+            run_result: 'Ventilation (partial): no drive, helper window state synced'
       - alias: Window closed - Return to background state
         conditions:
         - '{{ not contact_opened_now and not contact_tilted_now }}'
@@ -5956,14 +5801,14 @@ actions:
           - alias: 'Return condition: opening target allowed'
             conditions:
             - '{{ return_target == ''opn'' }}'
-            - *id011
+            - *id009
             sequence:
             - variables:
                 return_condition_ok: true
           - alias: 'Return condition: closing target allowed'
             conditions:
             - '{{ return_target == ''cls'' }}'
-            - *id013
+            - *id011
             sequence:
             - variables:
                 return_condition_ok: true
@@ -5991,8 +5836,8 @@ actions:
             log_extra: window closed; return_target={{ return_target }}
             update_values: '{% set base = {''win'': ''cls''} %} {{ dict(base, shd=1)
               if return_target == ''shd'' else base }}'
-        - *id007
-        - stop: 'Ventilation End: Return to background state executed'
+        - variables:
+            run_result: 'Ventilation End: Return to background state executed'
   - alias: Resident sensor status change handler
     conditions:
     - '{{ trigger.id == ''t_resident_update'' }}'
@@ -6014,7 +5859,7 @@ actions:
             conditions:
             - '{{ window_opened_now }}'
             - '{{ is_ventilation_enabled }}'
-            - *id012
+            - *id010
             sequence:
             - variables:
                 will_drive: '{{ state_gates.lock }}'
@@ -6025,7 +5870,6 @@ actions:
                 update_values:
                   res: '{{ new_resident_status | int }}'
                   win: opn
-            - *id007
           - alias: 'Resident leaving: target VENTILATION (window tilted)'
             conditions:
             - '{{ window_tilted_now }}'
@@ -6033,7 +5877,7 @@ actions:
             - '{{ effective_state == ''vnt'' }}'
             - '{{ resident_flags.allow_ventilate }}'
             - '{{ is_ventilation_enabled }}'
-            - *id012
+            - *id010
             sequence:
             - variables:
                 will_drive: '{{ state_gates.vnt }}'
@@ -6043,7 +5887,6 @@ actions:
                   }}'
                 update_values:
                   res: '{{ new_resident_status | int }}'
-            - *id007
           default:
           - variables:
               leave_target: '{% if is_ventilation_enabled and window_opened_now %}non
@@ -6056,14 +5899,14 @@ actions:
             - alias: 'Leave condition: opening target allowed'
               conditions:
               - '{{ leave_target == ''opn'' }}'
-              - *id011
+              - *id009
               sequence:
               - variables:
                   leave_condition_ok: true
             - alias: 'Leave condition: closing target allowed'
               conditions:
               - '{{ leave_target == ''cls'' }}'
-              - *id013
+              - *id011
               sequence:
               - variables:
                   leave_condition_ok: true
@@ -6088,7 +5931,6 @@ actions:
                 {% if leave_target == ''opn'' %}{{ dict(base, bas=''opn'', ts={''opn'':
                 ''now''}) }} {% elif leave_target == ''cls'' %}{{ dict(base, bas=''cls'',
                 ts={''cls'': ''now''}) }} {% else %}{{ base }}{% endif %}'
-          - *id007
       - alias: Resident arriving (OFF→ON)
         conditions:
         - '{{ resident_arriving }}'
@@ -6101,7 +5943,7 @@ actions:
             - '{{ effective_state == ''vnt'' }}'
             - '{{ ''resident_allow_ventilation'' in resident_config }}'
             - '{{ is_ventilation_enabled }}'
-            - *id012
+            - *id010
             sequence:
             - variables:
                 will_drive: '{{ state_gates.vnt }}'
@@ -6110,7 +5952,6 @@ actions:
                   }}'
                 update_values:
                   res: '{{ new_resident_status | int }}'
-            - *id007
           default:
           - variables:
               arrive_target: '{% if not (is_ventilation_enabled and window_opened_now)
@@ -6121,7 +5962,7 @@ actions:
             - alias: 'Arrive condition: closing target allowed'
               conditions:
               - '{{ arrive_target == ''cls'' }}'
-              - *id013
+              - *id011
               sequence:
               - variables:
                   arrive_condition_ok: true
@@ -6145,12 +5986,10 @@ actions:
               update_values: '{% set base = {''res'': new_resident_status | int} %}
                 {{ dict(base, ts={''cls'': ''now''}) if arrive_target == ''cls'' else
                 base }}'
-          - *id007
       default:
       - variables:
           update_values:
             res: '{{ new_resident_status | int }}'
-      - *id007
   - alias: Force function triggered
     conditions:
     - '{{ trigger.id is defined }}'
@@ -6176,8 +6015,8 @@ actions:
             target_tilt: '{{ state_targets[force_kind].target_tilt | int }}'
           update_values:
             frc: '{{ force_kind }}'
-      - *id007
-    - stop: Force enabled executed
+    - variables:
+        run_result: Force enabled executed
   - alias: Drive to target position after force pause disabled
     conditions:
     - '{{ trigger.id is defined }}'
@@ -6188,34 +6027,34 @@ actions:
           ''shd'', ''cls''] else ''opn'' }}'
         reconcile_state: '{{ resume_state }}'
         log_extra: force pause disabled; resuming to {{ resume_state }}
-    - &id015
+    - &id013
       alias: 'Reconciliation: evaluate the target''s additional condition'
       choose:
       - alias: 'Reconciliation condition: ventilation or lockout'
         conditions:
         - '{{ reconcile_state in [''lock'', ''vnt''] }}'
-        - *id012
+        - *id010
         sequence:
         - variables:
             target_condition_ok: true
       - alias: 'Reconciliation condition: opening'
         conditions:
         - '{{ reconcile_state == ''opn'' }}'
-        - *id011
+        - *id009
         sequence:
         - variables:
             target_condition_ok: true
       - alias: 'Reconciliation condition: closing'
         conditions:
         - '{{ reconcile_state == ''cls'' }}'
-        - *id013
+        - *id011
         sequence:
         - variables:
             target_condition_ok: true
       - alias: 'Reconciliation condition: shading'
         conditions:
         - '{{ reconcile_state == ''shd'' }}'
-        - *id010
+        - *id008
         sequence:
         - variables:
             target_condition_ok: true
@@ -6236,7 +6075,6 @@ actions:
           target: '{{ state_targets[resume_state].target | int }}'
           target_tilt: '{{ state_targets[resume_state].target_tilt | int }}'
         update_values: {}
-    - *id007
   - alias: Return to background position after force disable
     conditions:
     - '{{ trigger.id is defined }}'
@@ -6268,7 +6106,7 @@ actions:
               and force_allows_shade) }}"
             log_user: 'force function off, another one is still on, target: {{ state_labels[next_active_force]
               }}'
-        - *id015
+        - *id013
         - variables:
             drive_plan:
               run: '{{ target_condition_ok and not is_paused and force_allows_target
@@ -6279,8 +6117,8 @@ actions:
                 }}'
             update_values:
               frc: '{{ next_active_force }}'
-        - *id007
-        - stop: Switched to the most recently activated force
+        - variables:
+            run_result: Switched to the most recently activated force
       default:
       - choose:
         - alias: 'Force disabled: recovery enabled — pick target'
@@ -6302,7 +6140,7 @@ actions:
                 not window_opened_now and resident_flags.allow_ventilate and is_ventilation_enabled
                 %}vnt {% else %}non{% endif %}'
               reconcile_state: '{{ recovery_target }}'
-          - *id015
+          - *id013
           - choose:
             - alias: 'Force disabled recovery: drive to background target'
               conditions:
@@ -6328,8 +6166,8 @@ actions:
                     recovery_target == ''lock'' %}{{ dict(base, win=''opn'') }} {%
                     elif recovery_target == ''opn'' %}{{ dict(base, ts=dict(base.ts
                     | default({}), opn=''now'')) }} {% else %}{{ base }}{% endif %}'
-              - *id007
-              - stop: 'Force recovery: return to background target executed'
+              - variables:
+                  run_result: 'Force recovery: return to background target executed'
             - alias: 'Force disabled recovery: return to ventilation or lockout'
               conditions:
               - '{{ recovery_target in [''lock'', ''vnt''] }}'
@@ -6345,21 +6183,21 @@ actions:
                     %}{{ dict(base, shd=0, ts={''shd'': ''now''}) }} {% elif recovery_target
                     == ''lock'' %}{{ dict(base, win=''opn'') }} {% else %}{{ base
                     }}{% endif %}'
-              - *id007
-              - stop: Return to Ventilation executed
+              - variables:
+                  run_result: Return to Ventilation executed
             default:
             - variables:
                 update_values: '{% if shading_ended_during_force %}{{ {''frc'': ''non'',
                   ''shd'': 0, ''ts'': {''shd'': ''now''}} }} {% else %}{{ {''frc'':
                   ''non''} }}{% endif %}'
-            - *id007
-            - stop: Force cleared, no recovery position matched
+            - variables:
+                run_result: Force cleared, no recovery position matched
         default:
         - variables:
             update_values:
               frc: non
-        - *id007
-        - stop: Force disabled, no recovery
+        - variables:
+            run_result: Force disabled, no recovery
   - alias: Checking for manual position changes
     conditions:
     - '{{ trigger.id is defined }}'
@@ -6492,10 +6330,8 @@ actions:
         log_user: the cover was moved by hand{{ ' and counts as the scheduled ' ~
           adopt_label if adopt_label | default('') else ', the automation stands back'
           }}
-    - *id007
-    - choose: []
-      default: !input auto_manual_action
-    - stop: Manual change detected
+        post_action: manual
+        run_result: Manual change detected
   - alias: Reset manual detection
     conditions:
     - '{{ trigger.id is defined }}'
@@ -6511,7 +6347,7 @@ actions:
         reset_force_allows: "{{ force_allows_ventilate if reset_state in ['lock',
           'vnt']\n   else force_allows_open if reset_state == 'opn'\n   else force_allows_shade
           if reset_state == 'shd'\n   else force_allows_close }}"
-    - *id015
+    - *id013
     - variables:
         reset_will_drive: "{{ target_condition_ok and not is_paused and reset_force_allows
           and\n   (reset_state != 'cls' or closing_target_owned or\n    helper_state_force
@@ -6523,10 +6359,8 @@ actions:
           man: 0
         log_user: 'manual override reset, back to: {{ state_labels[reset_state] }}'
         log_extra: manual override reset; resuming to {{ reset_state }}
-    - *id007
-    - choose: []
-      default: !input auto_override_reset_action
-    - stop: Reset Manual Override executed
+        post_action: override_reset
+        run_result: Reset Manual Override executed
   - alias: Reset shading status that is no longer required - but still saved
     conditions:
     - '{{ trigger.id is defined }}'
@@ -6547,8 +6381,8 @@ actions:
           ts:
             due: 0
             arm: 0
-    - *id007
-    - stop: Midnight Reset executed
+    - variables:
+        run_result: Midnight Reset executed
   default:
   - if:
     - '{{ check_config }}'
@@ -6770,5 +6604,23 @@ actions:
           if log_extra is defined and log_extra %} extra={{ log_extra }}{% endif %}"
   - stop: No operational branch matched (Opening, Closing, Shading, etc. conditions
       not met for current trigger)
+- alias: 'Transition epilogue: apply what the branch decided'
+  if: '{{ update_values is defined }}'
+  then:
+  - *id007
+  - alias: Run the user's action after a manual change or an override reset
+    if: '{{ post_action | default('''') in [''manual'', ''override_reset''] }}'
+    then:
+    - choose:
+      - alias: 'Post action: the user''s manual action'
+        conditions: '{{ post_action | default('''') == ''manual'' }}'
+        sequence:
+        - choose: []
+          default: !input auto_manual_action
+      - alias: 'Post action: the user''s override reset action'
+        conditions: '{{ post_action | default('''') == ''override_reset'' }}'
+        sequence:
+        - choose: []
+          default: !input auto_override_reset_action
 trace:
   stored_traces: !input trace_count

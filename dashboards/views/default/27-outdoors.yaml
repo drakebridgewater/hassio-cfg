@@ -1,5 +1,6 @@
-# Room page: the room's main light up top, then its sections from
-# sections/rooms/outdoors/ (ported from the GUI by tools/port_gui_rooms.py) one section per file.
+# Room page in the shared room layout (dashboards/ARCHITECTURE.md, Room pages): status
+# and lighting mode on top (no scenes outside), then Lights, Camera, Weather (with UV
+# and sun times) and Garbage, each its own section opening with a separator.
 title: Outdoors
 path: outdoors
 icon: hue:room-outdoors
@@ -7,54 +8,131 @@ subview: true
 back_path: /lovelace-main/home
 type: sections
 max_columns: 4
-header: !include ../../header/alert-ticker.yaml
 sections:
   - type: grid
     column_span: 4
     cards:
       - !include ../../sections/rooms/outdoors/00-chips.yaml
-      # Lighting mode first (cards/lighting-mode/), in the wall switch LED colours.
-      - !include ../../cards/lighting-mode/outdoor.yaml
-      - type: custom:bubble-card
-        card_type: button
-        button_type: switch
-        name: Outdoor
-        entity: light.front_porch_wall_switch
-        force_icon: false
-        show_state: true
-        show_last_changed: false
-        button_action:
-          tap_action:
-            action: none
-        tap_action:
-          action: toggle
+      # The lighting mode (cards/lighting-mode/), in the wall switch LED colours.
+      - type: custom:decluttering-card
+        template: block
+        variables:
+          - name: Lighting
+          - icon: mdi:motion-sensor
+          - id: block-outdoors-lighting
+          - kind: 'mode'
+          - entities:
+              - sensor.lighting_mode_outdoor
+          - cards:
+              - !include ../../cards/lighting-mode/outdoor.yaml
+
   - type: grid
     cards:
-      - type: custom:bubble-card
-        card_type: separator
-        name: Holiday lights
-        icon: mdi:string-lights
-      - !include ../../cards/holiday/roof.yaml
-      - !include ../../cards/holiday/yard.yaml
+      - type: custom:decluttering-card
+        template: block
+        variables:
+          - name: Lights
+          - icon: mdi:lightbulb-group-outline
+          - id: block-outdoors-lights
+          - kind: 'lights'
+          - area: outdoors
+          - cards:
+              - type: area
+                area: outdoors
+                name: All lights
+                display_type: compact
+                sensor_classes: []
+                alert_classes: []
+                features_position: inline
+                features:
+                  - type: area-controls
+                    controls:
+                      - light
+              # Three wall switches outside: the porch here, the decks in their own areas.
+              - type: custom:decluttering-card
+                template: bubble_light
+                variables:
+                  - entity: light.front_porch_wall_switch
+                  - name: Front porch
+              - type: custom:decluttering-card
+                template: bubble_light
+                variables:
+                  - entity: light.upstairs_deck_wall_switch
+                  - name: Kitchen patio
+              - type: custom:decluttering-card
+                template: bubble_light
+                variables:
+                  - entity: light.basement_deck_wall_switch
+                  - name: Basement patio
+              # The holiday lights (cards/holiday/, also in the #holiday pop-up).
+              - type: custom:expander-card
+                title: Individual lights
+                storage-id: outdoors-lights
+                # Grid, so the gap applies: the default block layout ignores it.
+                expander-card-display: grid
+                expanded-gap: 8px
+                cards:
+                  - !include ../../cards/holiday/roof.yaml
+                  - !include ../../cards/holiday/yard.yaml
+
+  # Tap a camera for its live view; recordings are on Cameras and Camera Events.
   - type: grid
     cards:
-      - !include ../../sections/rooms/outdoors/10-garbage.yaml
+      - type: custom:decluttering-card
+        template: block
+        variables:
+          - name: Camera
+          - icon: mdi:cctv
+          - id: block-outdoors-camera
+          - kind: 'camera'
+          - entities:
+              - camera.frontdoor
+              - camera.driveway
+              - camera.backyard
+          - cards:
+              - type: grid
+                columns: 2
+                square: false
+                cards:
+                  - type: tile
+                    entity: camera.frontdoor
+                    name: Front door
+                  - type: tile
+                    entity: camera.driveway
+                    name: Driveway
+                  - type: tile
+                    entity: camera.backyard
+                    name: Backyard
+
   - type: grid
     cards:
-      - !include ../../sections/rooms/outdoors/20-uv-index.yaml
+      - type: custom:decluttering-card
+        template: block
+        variables:
+          - name: Weather
+          - icon: mdi:weather-partly-cloudy
+          - id: block-outdoors-weather
+          - kind: 'state'
+          - entities:
+              - weather.pirateweather
+              - sensor.airnow_aqi
+              - sensor.openuv_current_uv_index
+          - cards:
+              - !include ../../sections/rooms/outdoors/30-weather.yaml
   - type: grid
     cards:
-      - !include ../../sections/rooms/outdoors/30-weather.yaml
-  - type: grid
-    cards:
-      - !include ../../sections/rooms/outdoors/40-frontdoor.yaml
-  - type: grid
-    cards:
-      - !include ../../sections/rooms/outdoors/50-backyard.yaml
-  - type: grid
-    cards:
-      - !include ../../sections/rooms/outdoors/60-openuv.yaml
+      - type: custom:decluttering-card
+        template: block
+        variables:
+          - name: Garbage
+          - icon: mdi:delete-outline
+          - id: block-outdoors-garbage
+          - kind: 'state'
+          - entities:
+              - sensor.ridwell_ridwell_pickup_4659_se_meadowcrest_ct
+          - cards:
+              - !include ../../sections/rooms/outdoors/10-garbage.yaml
   - type: grid
     cards:
       - !include ../../frame/footer.yaml
-      - !include ../../navigation/rooms.yaml
+      - !include ../../navigation/navbar.yaml

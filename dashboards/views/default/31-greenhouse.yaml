@@ -5,11 +5,18 @@ subview: true
 back_path: /lovelace-main/home
 type: sections
 max_columns: 4
-header: !include ../../header/alert-ticker.yaml
+# One section per growing spot (sections/pages/greenhouse/), each opening with a separator.
 sections:
   - type: grid
-    cards: !include_dir_list ../../sections/pages/greenhouse
+    cards:
+      - !include ../../sections/pages/greenhouse/20-office-greenhouse.yaml
+  - type: grid
+    cards:
+      - !include ../../sections/pages/greenhouse/30-upstairs-greenhouse.yaml
+  - type: grid
+    cards:
+      - !include ../../sections/pages/greenhouse/40-master-bedroom.yaml
   - type: grid
     cards:
       - !include ../../frame/footer.yaml
-      - !include ../../navigation/rooms.yaml
+      - !include ../../navigation/navbar.yaml

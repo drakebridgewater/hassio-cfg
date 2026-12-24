@@ -1,30 +1,225 @@
-# Scheduling: the house's switches and schedules, one section each. Holiday mode and
-# the doorbell motion switch, Ethan's school mornings (shared with the Ethan page), and
-# the scheduler-card lists with the notification and motion-light settings.
-# (Until 2026-11-15 every section included the whole automations/ folder, so the
-# same cards showed three times.)
+# Scheduling: what the house does on a timer, and the settings behind it. One block per
+# kind of schedule (porch light, vacuum, wake-up alarm...), the motion lighting zones, the daylight lamp, the
+# notification switches and a link to Ethan's routines, each opening with a separator.
+# Ethan's school mornings and chore reminders live on the Ethan page (20-ethan.yaml).
+# (Until 2026-12-17 this was one entities card of folders.)
 title: Scheduling
 path: scheduling
+icon: mdi:calendar-clock
 subview: true
 back_path: /lovelace-main/home
 type: sections
-max_columns: 4
-header: !include ../../header/alert-ticker.yaml
-icon: mdi:home-automation
+max_columns: 3
 sections:
+  # Motion lighting, one collapsible block per lighting zone with what triggers it now,
+  # its light level, how long lights stay on and its Automatic/Manual mode
+  # (sections/pages/scheduling/, since 2026-12-18; it was one list of sliders).
+  - type: grid
+    cards: !include ../../sections/pages/scheduling/10-motion-main-floor.yaml
+  - type: grid
+    cards: !include ../../sections/pages/scheduling/20-motion-basement.yaml
+  - type: grid
+    cards: !include ../../sections/pages/scheduling/30-motion-garage-doors.yaml
+
+  # The entryway daylight lamp's schedule. The lamp itself and its ramps are on the
+  # Entry page. Tap Time windows, then the gear, to edit them.
   - type: grid
     cards:
-      - !include ../../sections/pages/automations/10-holiday.yaml
+      - type: custom:bubble-card
+        card_type: separator
+        name: Daylight lamp
+        icon: mdi:sun-clock
+      - type: entities
+        entities:
+          - entity: automation.lighting_daylight_lamp_schedule
+            name: Follow the schedule
+            icon: mdi:calendar-clock
+          - type: attribute
+            entity: schedule.daylight_lamp
+            attribute: next_event
+            format: relative
+            name: Time windows, next
+            icon: mdi:sun-clock
+
   - type: grid
     cards:
-      - !include ../../cards/ethan-school-morning.yaml
+      - type: custom:bubble-card
+        card_type: separator
+        name: Notifications
+        icon: mdi:bell-outline
+      - type: entities
+        entities:
+          - entity: input_boolean.doorbell_motion_detection
+            name: Doorbell motion
+          - entity: input_boolean.garage_door_notify
+            name: Garage door left open
+
   - type: grid
     cards:
-      - !include ../../cards/ethan-chore-reminder.yaml
+      - type: custom:bubble-card
+        card_type: separator
+        name: People
+        icon: mdi:account-multiple-outline
+      - type: entities
+        entities:
+          - entity: automation.shawna_welcome_song
+            name: Shawna's welcome song
+            icon: mdi:music-note
+          - entity: automation.drake_welcome_song
+            name: Drake's welcome song
+            icon: mdi:music-note
+      - type: custom:button-card
+        template: action_tile
+        name: Ethan
+        icon: mdi:account-child
+        label: Morning and bedtime routines, school mornings, chore reminders
+        tap_action:
+          action: navigate
+          navigation_path: /lovelace-main/ethan
+  # Front porch light, vacuum and wake-up alarm (packages/house_schedules.yaml).
   - type: grid
     cards:
-      - !include ../../sections/pages/automations/30-scheduling.yaml
+      - type: custom:bubble-card
+        card_type: separator
+        name: Front porch light
+        icon: mdi:outdoor-lamp
+      - type: entities
+        entities:
+          - entity: automation.lighting_front_porch_light_schedule
+            name: Follow the schedule
+            icon: mdi:calendar-clock
+          - entity: input_number.front_porch_light_before_sunset
+            name: On before sunset
+          - entity: sensor.front_porch_light_on_time
+            name: Turns on
+            format: time
+          - entity: input_number.front_porch_light_after_sunrise
+            name: Off after sunrise
+          - entity: sensor.front_porch_light_off_time
+            name: Turns off
+            format: time
+
+  - type: grid
+    cards:
+      - type: custom:bubble-card
+        card_type: separator
+        name: Vacuum
+        icon: mdi:robot-vacuum
+      - type: entities
+        entities:
+          - entity: automation.vacuum_schedule
+            name: Clean on weekdays
+            icon: mdi:calendar-clock
+          - entity: input_datetime.vacuum_start_time
+            name: Start time
+
+  # Both lamps brighten over the 20 minutes before the alarm time, on workdays.
+  - type: grid
+    cards:
+      - type: custom:bubble-card
+        card_type: separator
+        name: Wake-up alarm
+        icon: mdi:weather-sunset-up
+      - type: entities
+        entities:
+          - entity: input_datetime.drake_s_alarm_clock
+            name: Alarm time, workdays
+            icon: mdi:alarm
+          - entity: automation.alarm_clock_wake_up_light_alarm_with_sunrise_effect
+            name: Dresser lamp
+            icon: mdi:lamp
+          - entity: automation.alarm_clock_wake_up_light_alarm_with_sunrise_effect_shawna_s_lamp
+            name: Shawna's bedside lamp
+            icon: mdi:lamp
+
+  # The season switch, the holiday light automations (the ones behind the #holiday
+  # pop-up's cards), then the Scheduler entries tagged `holiday`. The outdoor
+  # schedule's weekday/weekend times are in the #holiday pop-up (cards/holiday/schedule.yaml).
+  - type: grid
+    cards:
+      - type: custom:bubble-card
+        card_type: separator
+        name: Holiday
+        icon: mdi:string-lights
+      - type: entities
+        entities:
+          - entity: input_boolean.holiday_mode
+            name: Holiday season
+          - entity: automation.outdoor_holiday_lights_schedule_sync
+            name: Outdoor schedule & sync
+          - entity: automation.roof_lights_holiday_seasonal_theme
+            name: Roof seasonal theme
+          - entity: automation.holiday_stairs_lights_outdoor_schedule_motion
+            name: Tree & stairs (schedule + motion)
+          - entity: automation.sensor_light_living_room_christmas_tree
+            name: Front window on motion
+          - entity: automation.master_bath_mirror_twinkle_lights_on_motion
+            name: Mirror twinkle on motion
+
+
+  # When motion lighting runs in the rooms that keep hours (packages/motion_lighting_hours.yaml).
+  # Tap a room's Hours row, then the gear, to edit them.
+  - type: grid
+    cards:
+      - type: custom:bubble-card
+        card_type: separator
+        name: Motion lighting hours
+        icon: mdi:motion-sensor
+      - type: entities
+        entities:
+          - entity: automation.lighting_motion_hours_master_bedroom
+            name: Master bedroom
+            icon: mdi:bed-king-outline
+          - type: attribute
+            entity: schedule.motion_lighting_master_bedroom
+            attribute: next_event
+            format: relative
+            name: Hours, next
+            icon: mdi:clock-outline
+          - entity: automation.lighting_motion_hours_master_bathroom
+            name: Master bathroom
+            icon: mdi:shower
+          - type: attribute
+            entity: schedule.motion_lighting_master_bathroom
+            attribute: next_event
+            format: relative
+            name: Hours, next
+            icon: mdi:clock-outline
+          - entity: automation.lighting_motion_hours_ethan_s_room
+            name: Ethan's room
+            icon: mdi:teddy-bear
+          - type: attribute
+            entity: schedule.motion_lighting_ethan_s_room
+            attribute: next_event
+            format: relative
+            name: Hours, next
+            icon: mdi:clock-outline
+
+  - type: grid
+    cards:
+      - type: custom:bubble-card
+        card_type: separator
+        name: Grow lights
+        icon: mdi:sprout
+      - type: custom:scheduler-card
+        tags: grow
+        include:
+          - light
+          - sun
+          - switch
+        title: false
+        discover_existing: false
+        sort_by:
+          - state
+          - relative-time
+        display_options:
+          primary_info: default
+          secondary_info:
+            - relative-time
+          icon: action
+        show_header_toggle: false
+
   - type: grid
     cards:
       - !include ../../frame/footer.yaml
-      - !include ../../navigation/planning.yaml
+      - !include ../../navigation/navbar.yaml

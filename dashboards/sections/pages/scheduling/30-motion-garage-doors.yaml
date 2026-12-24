@@ -1,0 +1,67 @@
+# Scheduling page, Motion lighting · Garage and doors: one collapsible block per lighting zone (decluttering
+# `block`, heading shows its mode), then what triggers it now, its light level and
+# off time (button-card template motion_status), and its Automatic/Manual card
+# (cards/lighting-mode/). Times are each automation's own setting: change them in
+# the automation, then here. Generated layout, hand-kept since 2026-12-18.
+- type: custom:bubble-card
+  card_type: separator
+  name: Motion lighting · Garage and doors
+  icon: mdi:garage-variant
+- type: custom:decluttering-card
+  template: block
+  variables:
+    - name: "Garage"
+    - icon: mdi:garage
+    - id: block-scheduling-motion-garage
+    - kind: 'mode'
+    - entities:
+        - sensor.lighting_mode_garage
+    - cards:
+        - type: custom:button-card
+          template: motion_status
+          variables:
+            kind: motion
+            lux: ''
+            delay: '10 min'
+            sensors:
+              - binary_sensor.garage_door_motion_sensor_occupancy
+              - binary_sensor.garage_entry_motion_sensor_occupancy
+        - !include ../../../cards/lighting-mode/garage.yaml
+- type: custom:decluttering-card
+  template: block
+  variables:
+    - name: "Stairs (front door)"
+    - icon: mdi:stairs
+    - id: block-scheduling-motion-stairs
+    - kind: 'mode'
+    - entities:
+        - sensor.lighting_mode_stairs
+    - cards:
+        - type: custom:button-card
+          template: motion_status
+          variables:
+            kind: door
+            lux: ''
+            delay: '20 s after it closes'
+            sensors:
+              - binary_sensor.front_door
+        - !include ../../../cards/lighting-mode/stairs.yaml
+- type: custom:decluttering-card
+  template: block
+  variables:
+    - name: "Upstairs hallway (garage door)"
+    - icon: mdi:door
+    - id: block-scheduling-motion-upstairs-hallway
+    - kind: 'mode'
+    - entities:
+        - sensor.lighting_mode_upstairs_hallway
+    - cards:
+        - type: custom:button-card
+          template: motion_status
+          variables:
+            kind: door
+            lux: ''
+            delay: '20 s after it closes'
+            sensors:
+              - binary_sensor.garage_portal
+        - !include ../../../cards/lighting-mode/upstairs_hallway.yaml

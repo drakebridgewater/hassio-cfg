@@ -8,9 +8,8 @@ type: tile
 entity: light.roof_lights
 name: Roof
 icon: mdi:home-lightbulb-outline
-state_content:
-  - state
-  - effect
+# State only: with a solid colour the Twinkly effect is "off", which read as "On · Off".
+state_content: state
 grid_options:
   columns: full
 # Same tinted panel as the WLED lights (tile_wled), so each light reads as one block.

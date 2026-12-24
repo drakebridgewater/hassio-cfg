@@ -1,12 +1,12 @@
 type: vertical-stack
 cards:
-  - type: heading
-    heading_style: title
-    heading: Office Greenhouse
+  - type: custom:bubble-card
+    card_type: separator
+    name: Office Greenhouse
     icon: mdi:greenhouse
   - type: custom:bubble-card
     card_type: button
-    button_type: switch
+    button_type: state
     sub_button:
       main:
         - entity: sensor.dinning_room_greenhouse_humidity
@@ -17,16 +17,12 @@ cards:
           show_background: false
           fill_width: false
           show_state: true
-        - entity: switch.office_smart_plug
-          icon: mdi:power
-          tap_action:
-            action: toggle
       bottom: []
-    entity: switch.office_smart_plug
+    entity: sensor.living_room_greenhouse_temperature
     button_action:
       tap_action:
         action: more-info
-    name: Office Grow Light
+    name: Office Greenhouse
   - type: custom:mini-graph-card
     name: Temperature
     icon: mdi:temperature-fahrenheit

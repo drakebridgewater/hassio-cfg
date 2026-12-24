@@ -4,6 +4,8 @@
 #   power button  -> toggle (right side)
 #   card body     -> one slider (brightness, hue or white_temp), or tap = toggle on switches
 # `null` defaults let Bubble fall back to the entity's friendly name and icon.
+# Corners: HA's card radius (12px, like the tiles, area card and lists next to them)
+# everywhere except Home and Tablet, whose pop-ups keep Bubble's pill shape.
 bubble_control:
   default:
     - name: null
@@ -33,6 +35,9 @@ bubble_control:
       action: more-info
     hold_action:
       action: more-info
+    styles: >-
+      ${ /^\/lovelace-main\/(home|tablet)\/?$/.test(location.pathname) ? '' :
+         '.bubble-button-card-container { --bubble-button-border-radius: var(--ha-card-border-radius, 12px); }' }
     sub_button:
       main:
         - icon: mdi:power

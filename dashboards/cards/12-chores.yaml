@@ -19,7 +19,8 @@ cards:
             {#-- ************* SET KID NAME HERE - ONLY CHANGE NEEDED ************* --#}
             {%- set kid_name = 'Ethan' -%}
             {%- set kid_name_slug = kid_name | slugify() -%}
-            {%- set dashboard_helper = 'sensor.kc_' ~ kid_name_slug ~ '_ui_dashboard_helper' -%}
+            {#-- ChoreOps helper (was KidsChores sensor.kc_<kid>_ui_dashboard_helper) --#}
+            {%- set dashboard_helper = 'sensor.' ~ kid_name_slug ~ '_choreops_ui_dashboard_helper' -%}
             
             {#-- Extract data from dashboard helper --#}
             {%- set ui_translations = state_attr(dashboard_helper, 'ui_translations') | default({}) -%}
@@ -36,10 +37,9 @@ cards:
             {%- for chore in pending_chore_data -%}
               {%- set chore_name = chore.chore_name | default('') -%}
               {%- if chore_name and chore_name != 'error' -%}
-                {%- set chore_name_slug = chore_name | slugify() -%}
                 {%- set ns.approve_chore_buttons = ns.approve_chore_buttons + [
-                  {'button': 'button.kc_' ~ kid_name_slug ~ '_chore_approval_' ~ chore_name_slug, 'name': chore_name, 'type': 'approve'},
-                  {'button': 'button.kc_' ~ kid_name_slug ~ '_chore_disapproval_' ~ chore_name_slug, 'name': chore_name, 'type': 'disapprove'}
+                  {'button': chore.approve_button_eid, 'name': chore_name, 'type': 'approve'},
+                  {'button': chore.disapprove_button_eid, 'name': chore_name, 'type': 'disapprove'}
                 ] -%}
               {%- endif -%}
             {%- endfor -%}
@@ -47,10 +47,9 @@ cards:
             {%- for reward in pending_reward_data -%}
               {%- set reward_name = reward.reward_name | default('') -%}
               {%- if reward_name and reward_name != 'error' -%}
-                {%- set reward_name_slug = reward_name | slugify() -%}
                 {%- set ns.approve_reward_buttons = ns.approve_reward_buttons + [
-                  {'button': 'button.kc_' ~ kid_name_slug ~ '_reward_approval_' ~ reward_name_slug, 'name': reward_name, 'type': 'approve'},
-                  {'button': 'button.kc_' ~ kid_name_slug ~ '_reward_disapproval_' ~ reward_name_slug, 'name': reward_name, 'type': 'disapprove'}
+                  {'button': reward.approve_button_eid, 'name': reward_name, 'type': 'approve'},
+                  {'button': reward.disapprove_button_eid, 'name': reward_name, 'type': 'disapprove'}
                 ] -%}
               {%- endif -%}
             {%- endfor -%}
@@ -109,4 +108,3 @@ cards:
             {%- endfor -%}
             
             {#-- Show no message if no pending approvals --#}
-            {%- endif -%}

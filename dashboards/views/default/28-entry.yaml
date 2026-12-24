@@ -1,5 +1,6 @@
-# Room page: the ways into the house and the lights they turn on. Each door has its own
-# section with its lighting mode (the switch config hold changes the same thing).
+# Room page: the ways into the house and the lights they turn on. One section per door:
+# separator, its controls as tiles, its lighting mode (the switch config hold changes the
+# same thing) and the light it turns on.
 title: Entry
 path: entry
 icon: mdi:door-open
@@ -7,15 +8,65 @@ subview: true
 back_path: /lovelace-main/home
 type: sections
 max_columns: 4
-header: !include ../../header/alert-ticker.yaml
 sections:
   - type: grid
     cards:
-      - !include ../../sections/rooms/entry/10-front-door.yaml
+      - type: custom:decluttering-card
+        template: block
+        variables:
+          - name: Front door
+          - icon: mdi:door
+          - id: block-entry-front-door
+          - kind: 'state'
+          - entities:
+              - lock.front_door
+              - binary_sensor.front_door
+          - cards: !include ../../sections/rooms/entry/10-front-door.yaml
   - type: grid
     cards:
-      - !include ../../sections/rooms/entry/20-garage-door.yaml
+      - type: custom:decluttering-card
+        template: block
+        variables:
+          - name: Garage
+          - icon: mdi:garage
+          - id: block-entry-garage
+          - kind: 'state'
+          - entities:
+              - cover.garage_door
+              - binary_sensor.garage_portal
+          - cards: !include ../../sections/rooms/entry/20-garage-door.yaml
+  - type: grid
+    cards:
+      - type: custom:decluttering-card
+        template: block
+        variables:
+          - name: Daylight lamp
+          - icon: mdi:sun-clock
+          - id: block-entry-daylight-lamp
+          - kind: 'state'
+          - entities:
+              - light.entryway_daylight_lamp
+          - cards: !include ../../sections/rooms/entry/30-daylight-lamp.yaml
+  - type: grid
+    cards:
+      - type: custom:decluttering-card
+        template: block
+        variables:
+          - name: Media
+          - icon: mdi:play-box-multiple-outline
+          - id: block-entry-media
+          - kind: 'media'
+          - entities:
+              - media_player.entryway_speaker
+          - cards:
+              - type: tile
+                entity: media_player.entryway_speaker
+                name: Entryway speaker
+                features_position: bottom
+                features:
+                  - type: media-player-playback
+                  - type: media-player-volume-slider
   - type: grid
     cards:
       - !include ../../frame/footer.yaml
-      - !include ../../navigation/rooms.yaml
+      - !include ../../navigation/navbar.yaml

@@ -1,0 +1,107 @@
+# Scheduling page, Motion lighting · Basement: one collapsible block per lighting zone (decluttering
+# `block`, heading shows its mode), then what triggers it now, its light level and
+# off time (button-card template motion_status), and its Automatic/Manual card
+# (cards/lighting-mode/). Times are each automation's own setting: change them in
+# the automation, then here. Generated layout, hand-kept since 2026-12-18.
+- type: custom:bubble-card
+  card_type: separator
+  name: Motion lighting · Basement
+  icon: mdi:home-floor-b
+- type: custom:decluttering-card
+  template: block
+  variables:
+    - name: "Family room"
+    - icon: mdi:television
+    - id: block-scheduling-motion-family-room
+    - kind: 'mode'
+    - entities:
+        - sensor.lighting_mode_family_room
+    - cards:
+        - type: custom:button-card
+          template: motion_status
+          variables:
+            kind: motion
+            lux: ''
+            delay: '5 min'
+            sensors:
+              - binary_sensor.athom_family_room_presence_sensor_occupancy
+        - !include ../../../cards/lighting-mode/family_room.yaml
+- type: custom:decluttering-card
+  template: block
+  variables:
+    - name: "Office"
+    - icon: mdi:desk
+    - id: block-scheduling-motion-office-room
+    - kind: 'mode'
+    - entities:
+        - sensor.lighting_mode_office_room
+    - cards:
+        - type: custom:button-card
+          template: motion_status
+          variables:
+            kind: motion
+            lux: 'sensor.office_motion_sensor_illuminance'
+            delay: '5 min (desk lamp 10)'
+            sensors:
+              - binary_sensor.sensy_one_f81080_any_presence
+              - binary_sensor.office_multi_sensor_home_security_motion_detection
+        - !include ../../../cards/lighting-mode/office_room.yaml
+- type: custom:decluttering-card
+  template: block
+  variables:
+    - name: "Ethan's room"
+    - icon: mdi:teddy-bear
+    - id: block-scheduling-motion-ethan-s-room
+    - kind: 'mode'
+    - entities:
+        - sensor.lighting_mode_ethan_s_room
+    - cards:
+        - type: custom:button-card
+          template: motion_status
+          variables:
+            kind: motion
+            lux: 'sensor.ethans_bedroom_presence_sensor_light_sensor'
+            delay: '15 min (on below 30 lx)'
+            sensors:
+              - binary_sensor.ethans_bedroom_presence_sensor_pir_sensor
+              - binary_sensor.ethans_bedroom_presence_sensor_occupancy
+              - binary_sensor.ethan_bedroom_occupancy
+        - !include ../../../cards/lighting-mode/ethan_s_room.yaml
+- type: custom:decluttering-card
+  template: block
+  variables:
+    - name: "Basement bathroom"
+    - icon: mdi:toilet
+    - id: block-scheduling-motion-basement-bathroom
+    - kind: 'mode'
+    - entities:
+        - sensor.lighting_mode_basement_bathroom
+    - cards:
+        - type: custom:button-card
+          template: motion_status
+          variables:
+            kind: motion
+            lux: ''
+            delay: '15 min'
+            sensors:
+              - binary_sensor.basement_bathroom_motion_motion_detection
+        - !include ../../../cards/lighting-mode/basement_bathroom.yaml
+- type: custom:decluttering-card
+  template: block
+  variables:
+    - name: "Basement hallway"
+    - icon: mdi:walk
+    - id: block-scheduling-motion-basement-hallway
+    - kind: 'mode'
+    - entities:
+        - sensor.lighting_mode_basement_hallway
+    - cards:
+        - type: custom:button-card
+          template: motion_status
+          variables:
+            kind: motion
+            lux: ''
+            delay: '5 min'
+            sensors:
+              - binary_sensor.basement_hallway_motion_sensor_occupancy
+        - !include ../../../cards/lighting-mode/basement_hallway.yaml

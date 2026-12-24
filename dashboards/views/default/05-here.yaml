@@ -1,0 +1,48 @@
+# Here (proof of concept, 2026-12-17): the room you're in, following you through the house.
+# www/here-card.js reads each room's page below (its Lighting, Scenes, Lights and Media
+# blocks) and Bermuda's BLE area for your phone and watch; under the room, the media
+# players on the same floor that are playing or stopped in the last 30 minutes.
+# Auto (green dot) moves with you after a 2-second notice; a touch during the notice or
+# picking a room switches to manual (orange). Per device. Opened from More (House).
+title: Here
+path: here
+icon: mdi:map-marker-radius-outline
+subview: true
+back_path: /lovelace-main/home
+type: sections
+max_columns: 4
+sections:
+  - type: grid
+    column_span: 4
+    cards:
+      - type: custom:here-card
+        dashboard: lovelace-main
+        # Person -> Bermuda area sensors (Drake's Pixel, Drake's Garmin watch).
+        trackers:
+          person.drake:
+            - sensor.bermuda_8363350f61d44cc3bd48c6e40a7f2e75_100_40004_area
+            - sensor.garmin_international_inc_e0_48_24_a2_2d_6f_area
+        # HA area -> room page. Areas not listed (Bermuda's "System", hallways) are ignored.
+        rooms:
+          living_room: living-room
+          kitchen: kitchen
+          dinning_room: dining
+          master_bedroom: master-bedroom
+          family_room: family-room
+          office: office
+          ethan_s_bedroom: ethans-room
+          garage: garage
+          outdoors: outdoors
+        blocks:
+          - Lighting
+          - Scenes
+          - Lights
+          - In the garage
+          - Entertainment Center
+          - Media
+        countdown: 2
+        media_minutes: 30
+  - type: grid
+    cards:
+      - !include ../../frame/footer.yaml
+      - !include ../../navigation/navbar.yaml

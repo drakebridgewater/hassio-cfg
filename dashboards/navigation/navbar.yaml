@@ -1,0 +1,66 @@
+# The one navbar, the same on every view of lovelace-main: Home, Rooms, TV, Music,
+# More. Only what's lit (selected) and the More badge change from page to page.
+# Everything else is on the More page (views/default/90-more.yaml).
+# (ethan.yaml is the Ethan dashboard's own bar.)
+type: custom:decluttering-card
+template: navbar
+variables:
+  - routes:
+      # Home opens the home page made for the device (Tablet from 768px wide, Home on
+      # phones); on Home or Tablet a tap switches to the other one.
+      - icon: mdi:home
+        label: Home
+        selected: '[[[ return /^\/lovelace-main\/(home|tablet)\/?$/.test(location.pathname) ]]]'
+        tap_action:
+          action: custom-js-action
+          code: |
+            [[[
+              const here = location.pathname.replace(/\/$/, '');
+              const to = here === '/lovelace-main/home' ? '/lovelace-main/tablet'
+                : here === '/lovelace-main/tablet' ? '/lovelace-main/home'
+                : navbar.isDesktop ? '/lovelace-main/tablet' : '/lovelace-main/home';
+              history.pushState(null, '', to);
+              window.dispatchEvent(new CustomEvent('location-changed'));
+            ]]]
+      # Lights up on any room page (reflect_child_state in the navbar template).
+      - icon: mdi:floor-plan
+        label: Rooms
+        tap_action:
+          action: open-popup
+        popup: !include rooms-popup.yaml
+      # /tv opens the TV that's playing; the tabs there switch rooms.
+      - url: /lovelace-main/tv
+        icon: mdi:television
+        label: TV
+        selected: '[[[ return /^\/lovelace-main\/tv(-[a-z-]+)?\/?$/.test(location.pathname) ]]]'
+      # On the kitchen tablet, Music opens the Kiosk Satellite app's own Music Assistant
+      # screen (full MA app); everywhere else, the Music page.
+      - icon: mdi:music
+        label: Music
+        selected: '[[[ return /^\/lovelace-main\/music\/?$/.test(location.pathname) ]]]'
+        tap_action:
+          action: custom-js-action
+          code: |
+            [[[
+              if (user?.name === 'Kitchen Tablet') {
+                hass.callService('button', 'press', { entity_id: 'button.dinng_room_kitchen_tablet_show_music_assistant' });
+              } else {
+                history.pushState(null, '', '/lovelace-main/music');
+                window.dispatchEvent(new CustomEvent('location-changed'));
+              }
+            ]]]
+      # Lit on More and on every page it links to. The badge counts what needs attention
+      # on Maintenance (sensor.maintenance_issues); only Drake sees it.
+      - url: /lovelace-main/more
+        icon: mdi:dots-horizontal-circle-outline
+        label: More
+        selected: >-
+          [[[ return /^\/lovelace-main\/(more|here|ethan|garage|greenhouse|bathrooms|security|cameras(-[a-z-]+)?|camera-events|climate(-hvac|-aqi)?|cleaning|calendar|scheduling|planting|misc|help|maintenance(-all)?)\/?$/.test(location.pathname) ]]]
+        badge:
+          show: >-
+            [[[ return user?.id === "9edc32828f114914baabce7b9ae21eb3"
+                && Number(states["sensor.maintenance_issues"]?.state) > 0 ]]]
+          count: '[[[ return states["sensor.maintenance_issues"]?.state ]]]'
+          color: var(--warning-color)
+      # Kitchen tablet only (tablet-route.yaml).
+      - !include tablet-route.yaml

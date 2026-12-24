@@ -32,7 +32,7 @@ sub_button:
             action: none
           visibility:
             - condition: numeric_state
-              entity_id: sensor.dining_room_temperature_sensor_temperature
+              entity_id: sensor.living_room_temperature_sensor_temperature
               above: 74
         - name: Too cold
           icon: mdi:snowflake-alert
@@ -42,7 +42,7 @@ sub_button:
             action: none
           visibility:
             - condition: numeric_state
-              entity_id: sensor.dining_room_temperature_sensor_temperature
+              entity_id: sensor.living_room_temperature_sensor_temperature
               below: 67
         - name: Occupied
           icon: mdi:motion-sensor

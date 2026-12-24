@@ -1,27 +1,23 @@
+# Only during a panic: what kind, and one button to stand it down. The details of
+# what stand-down does are in the confirmation, not on the page.
 type: vertical-stack
 cards:
-  - type: heading
-    heading: Panic active
-    heading_style: title
-    icon: mdi:alarm-light
   - type: markdown
-    content: |-
-      ## {{ states('input_text.last_panic_type') | title }} panic is active
-
-      **Started:** approximately when alarm changed to current state
-      **Pre-panic alarm state:** `{{ states('input_text.pre_panic_alarm_state') }}`
-
-      Disarm on either Ring keypad with your code, or tap **Stand Down** below. This will silence sirens, stop announcements, restore lights, and return the alarm to its pre-panic state. Garage door and door locks will be left as-is.
+    content: >-
+      ## 🚨 {{ states('input_text.last_panic_type') | title }} panic
+      (was {{ states('input_text.pre_panic_alarm_state') | replace('_', ' ') }})
   - type: tile
     entity: script.panic_stand_down
-    name: Stand down the panic
+    name: Stand down
     icon: mdi:check-decagram
     color: green
     tap_action:
       action: perform-action
       perform_action: script.panic_stand_down
       confirmation:
-        text: 'Confirm: stand down the active panic event? This will silence sirens and restore the alarm to its pre-panic state.'
+        text: >-
+          Stand down the panic? Sirens and announcements stop, lights are restored and the
+          alarm returns to its pre-panic state. Doors and locks stay as they are.
     grid_options:
       columns: 12
       rows: 1

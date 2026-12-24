@@ -1,55 +1,113 @@
-# Ethan's room: only what is physically in his room. The tab row at the top
-# (decluttering-templates/person_tabs.yaml) switches to his chores, his automations
-# (20a-ethan-automations.yaml) and his schedules (20b-ethan-schedules.yaml).
+# Ethan: everything about Ethan that isn't his room (that's 29-ethans-room.yaml).
+# Links on top (his room, his chores, his morning screen), then one block per part of
+# his day, each opening with a separator: Morning (routine, school mornings), Bedtime,
+# chore reminders, his room's motion lighting hours and his calendar.
+# Opened from his row in the people pop-up, the More page and his own dashboard's bar.
 title: Ethan
 path: ethan
+icon: mdi:account-child
 subview: true
 back_path: /lovelace-main/home
 type: sections
-max_columns: 4
-header: !include ../../header/alert-ticker.yaml
+max_columns: 3
 sections:
-  # Lighting mode first (cards/lighting-mode/), in the wall switch LED colours.
   - type: grid
-    column_span: 4
+    column_span: 3
     cards:
-      - type: custom:decluttering-card
-        template: person_tabs
-        # The section reads grid_options from this outer card, not the template's grid.
+      - type: custom:button-card
+        template: action_tile
+        entity: binary_sensor.ethans_bedroom_presence_sensor_occupancy
+        name: His room
+        icon: mdi:teddy-bear
+        label: >-
+          [[[ const t = Number(states['sensor.ethan_bedroom_temperature']?.state);
+              return (isNaN(t) ? '' : Math.round(t) + '° · ') + (entity.state === 'on' ? 'Someone there' : 'Empty') ]]]
         grid_options:
-          columns: full
-        variables:
-          - person: ethan
-      - !include ../../sections/rooms/ethan/00-chips.yaml
-      - !include ../../cards/lighting-mode/ethan_s_room.yaml
-      - !include ../../cards/scenes/ethan.yaml
+          columns: 12
+        tap_action:
+          action: navigate
+          navigation_path: /lovelace-main/ethans-room
+      - type: custom:button-card
+        template: action_tile
+        name: Chores
+        icon: mdi:checkbox-marked-circle-auto-outline
+        label: His chores, and approving them
+        grid_options:
+          columns: 12
+        tap_action:
+          action: navigate
+          navigation_path: /choreops/kid/ethan/chores
+      - type: custom:button-card
+        template: action_tile
+        name: Morning screen
+        icon: mdi:weather-sunset-up
+        label: What his tablet shows
+        grid_options:
+          columns: 12
+        tap_action:
+          action: navigate
+          navigation_path: /dashboard-ethan/morning
+
   - type: grid
     cards:
-      - type: heading
-        heading_style: title
-        heading: Bedroom
-        icon: mdi:bed
-      - type: custom:decluttering-card
-        template: bubble_light
-        variables:
-          - entity: light.ethan_s_bedroom_wall_switch
-          - name: Wall Switch
-      - type: custom:decluttering-card
-        template: bubble_light_color
-        variables:
-          - entity: light.toy_chest_strip
-          - name: Bed Lights
-          - icon: mdi:bed-empty
-      # The crib-side fan (fan.ethan_s_cribside in sections/rooms/ethan/05-bedroom.yaml)
-      # no longer exists in HA (2026-12-06); add its bubble_switch here once it's back.
-      - type: custom:decluttering-card
-        template: bubble_switch
-        variables:
-          - entity: switch.ethan_s_door_switch
-          - name: White Noise
-          - icon: mdi:sleeps
+      - type: custom:bubble-card
+        card_type: separator
+        name: Morning
+        icon: mdi:weather-sunset-up
+      - type: custom:routine-editor-card
+        routine: morning
+        title: Routine
+        note: Only runs on workdays, and stops once everyone has left.
+      # Music on the Entryway Speaker, then Bluey on the kitchen display (packages/ethan_school_morning.yaml).
+      - !include ../../cards/ethan-school-morning.yaml
+
+  - type: grid
+    cards:
+      - type: custom:bubble-card
+        card_type: separator
+        name: Bedtime
+        icon: mdi:weather-night
+      - type: custom:routine-editor-card
+        routine: bedtime
+        title: Routine
+        note: Only starts when the alarm is disarmed and the bathroom light is off.
+
+  # Spoken reminders to log his chores (the card has its own separator).
+  - type: grid
+    cards:
+      - !include ../../cards/ethan-chore-reminder.yaml
+
+  # When his room's motion lighting runs (packages/motion_lighting_hours.yaml).
+  - type: grid
+    cards:
+      - type: custom:bubble-card
+        card_type: separator
+        name: Schedules
+        icon: mdi:calendar-clock
+      - type: entities
+        entities:
+          - entity: automation.lighting_motion_hours_ethan_s_room
+            name: Motion lighting in his room
+            icon: mdi:teddy-bear
+          - type: attribute
+            entity: schedule.motion_lighting_ethan_s_room
+            attribute: next_event
+            format: relative
+            name: Hours, next
+            icon: mdi:clock-outline
+
+  - type: grid
+    cards:
+      - type: custom:bubble-card
+        card_type: separator
+        name: Calendar
+        icon: mdi:calendar
+      - type: calendar
+        initial_view: listWeek
+        entities:
+          - calendar.ethans_calendar
 
   - type: grid
     cards:
       - !include ../../frame/footer.yaml
-      - !include ../../navigation/rooms.yaml
+      - !include ../../navigation/navbar.yaml

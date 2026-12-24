@@ -1,6 +1,5 @@
-# Music page, left panel: now playing, the queue and the players list (grouping,
-# transfer). Synced with the library panel, so picking a player here sets where
-# the library plays.
+# Music page, left panel: now playing, the queue, the players list (grouping,
+# transfer) and the library (search, recents).
 type: custom:mass-player-card
 entities: !include players.yaml
 default_section: music_player
@@ -16,14 +15,34 @@ queue:
   show_artist_names: true
 players:
   enabled: true
+# Library tab: search and recents (the right panel has the playlist grid). Its
+# Favorites shows starred playlists only.
 media_browser:
-  enabled: false
+  enabled: true
+  columns: 3
+  default_enqueue_option: play_now
+  favorites:
+    playlists:
+      enabled: true
+      limit: 50
+      favorites_only: true
+    tracks: {enabled: false}
+    albums: {enabled: false}
+    artists: {enabled: false}
+    audiobooks: {enabled: false}
+    podcasts: {enabled: false}
+    radios: {enabled: false}
 grid_options:
   columns: full
 # Wide screens (scrolling locked, cards/scroll-lock.yaml): fill the window
-# height below the page header (152px with its own 56px tab bar) and the Music tabs (56px) instead of the card's fixed 40em.
+# height below the page header (152px with its own 56px tab bar) instead of the card's fixed 40em.
+# Narrower (phones): shorter than the screen, so there's page around it to grab when
+# its queue or library scrolls inside.
 card_mod:
   style: |
+    @media (max-width: 1299.98px) {
+      ha-card { --mass-player-card-height: calc(var(--page-vh, 100vh) * .6); }
+    }
     @media (min-width: 1300px) {
-      ha-card { --mass-player-card-height: calc(var(--page-vh, 100vh) - 208px); }
+      ha-card { --mass-player-card-height: calc(var(--page-vh, 100vh) - 152px); }
     }

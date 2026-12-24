@@ -1,0 +1,45 @@
+# More page: the calendar, what runs on a schedule, and Ethan's routines.
+- type: custom:bubble-card
+  card_type: separator
+  name: Planning
+  icon: mdi:calendar-month-outline
+- type: custom:button-card
+  template: action_tile
+  name: Calendar
+  icon: mdi:calendar
+  label: The family calendar
+  grid_options:
+    columns: 6
+  tap_action:
+    action: navigate
+    navigation_path: /lovelace-main/calendar
+- type: custom:button-card
+  template: action_tile
+  name: Scheduling
+  icon: mdi:calendar-clock
+  label: Schedules and routines
+  grid_options:
+    columns: 6
+  tap_action:
+    action: navigate
+    navigation_path: /lovelace-main/scheduling
+- type: custom:button-card
+  template: action_tile
+  name: Gardening
+  icon: mdi:sprout
+  label: Grow lights and sprinklers
+  grid_options:
+    columns: 6
+  tap_action:
+    action: navigate
+    navigation_path: /lovelace-main/planting
+- type: custom:button-card
+  template: action_tile
+  name: Ethan
+  icon: mdi:account-child
+  label: Routines, schedules, chores
+  grid_options:
+    columns: 6
+  tap_action:
+    action: navigate
+    navigation_path: /lovelace-main/ethan

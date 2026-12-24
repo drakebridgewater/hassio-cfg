@@ -1,0 +1,85 @@
+# =============================================================================
+# House schedules: front porch light, vacuum and wake-up alarm times
+# =============================================================================
+# Settings are on the Scheduling page (60-scheduling.yaml), the alarm's also on the
+# Master bedroom page (30-alarms.yaml). Replaced the Scheduler entries tagged general,
+# vacuum and masterBedroom on 2026-12-20 (switched off, not deleted).
+# The vacuum ('Vacuum Schedule') and the two wake-up light automations are in
+# automations.yaml and take their time from here. The alarm time is
+# input_datetime.drake_s_alarm_clock (a UI helper), for both bedside lamps.
+# No `initial:`, so settings survive restarts.
+# =============================================================================
+
+house_schedules:
+  input_datetime:
+    vacuum_start_time:
+      name: Vacuum start time
+      icon: mdi:robot-vacuum
+      has_date: false
+      has_time: true
+
+  input_number:
+    front_porch_light_before_sunset:
+      name: Front porch light on before sunset
+      icon: mdi:weather-sunset-down
+      min: 0
+      max: 180
+      step: 5
+      unit_of_measurement: min
+    front_porch_light_after_sunrise:
+      name: Front porch light off after sunrise
+      icon: mdi:weather-sunset-up
+      min: 0
+      max: 180
+      step: 5
+      unit_of_measurement: min
+
+  template:
+    - sensor:
+        # sun.sun only has the next sunset and sunrise. Once today's has passed,
+        # the next one minus a day is within two minutes of it.
+        - name: Front porch light on time
+          unique_id: front_porch_light_on_time
+          device_class: timestamp
+          icon: mdi:lightbulb-on-outline
+          state: >
+            {% set t = state_attr('sun.sun', 'next_setting') | as_datetime | as_local %}
+            {{ (t if t.date() == now().date() else t - timedelta(days=1))
+               - timedelta(minutes=states('input_number.front_porch_light_before_sunset') | float) }}
+          availability: >
+            {{ state_attr('sun.sun', 'next_setting') is not none
+               and has_value('input_number.front_porch_light_before_sunset') }}
+        - name: Front porch light off time
+          unique_id: front_porch_light_off_time
+          device_class: timestamp
+          icon: mdi:lightbulb-off-outline
+          state: >
+            {% set t = state_attr('sun.sun', 'next_rising') | as_datetime | as_local %}
+            {{ (t if t.date() == now().date() else t - timedelta(days=1))
+               + timedelta(minutes=states('input_number.front_porch_light_after_sunrise') | float) }}
+          availability: >
+            {{ state_attr('sun.sun', 'next_rising') is not none
+               and has_value('input_number.front_porch_light_after_sunrise') }}
+        # The wake-up light blueprint reads a timestamp sensor live; a plain time would
+        # stay at the value it had when the automation last started waiting.
+        - name: Wake-up alarm
+          unique_id: wake_up_alarm
+          device_class: timestamp
+          icon: mdi:alarm
+          state: "{{ today_at(states('input_datetime.drake_s_alarm_clock')) }}"
+          availability: "{{ has_value('input_datetime.drake_s_alarm_clock') }}"
+
+  automation:
+    - id: front_porch_light_schedule
+      alias: Lighting - Front porch light schedule
+      triggers:
+        - trigger: time
+          at: sensor.front_porch_light_on_time
+          id: "on"
+        - trigger: time
+          at: sensor.front_porch_light_off_time
+          id: "off"
+      actions:
+        - action: "light.turn_{{ trigger.id }}"
+          target:
+            entity_id: light.front_porch_wall_switch

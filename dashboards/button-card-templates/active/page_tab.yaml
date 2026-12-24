@@ -1,7 +1,7 @@
-# One tab in a row of tabs that switch between sibling subviews (cards/music-tabs.yaml).
+# One tab in a row of tabs that switch between sibling subviews (cards/tv-tabs.yaml).
 # Icon and name side by side over a hairline; the tab whose `path` matches the address
 # is underlined in the accent colour. Cards set name, icon, the navigate action and:
-#   path    the subview path this tab opens (music, music-echo, tv-garage, ...)
+#   path    the subview path this tab opens (tv-garage, climate-hvac, ...)
 #   entity  optional: a media player; a dot shows after the name while it plays
 page_tab:
   show_name: true

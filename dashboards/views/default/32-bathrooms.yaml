@@ -5,16 +5,47 @@ subview: true
 back_path: /lovelace-main/home
 type: sections
 max_columns: 4
-header: !include ../../header/alert-ticker.yaml
 sections:
-  # One section per bathroom (sections/pages/bathrooms/), each listing its sensors.
+  # One collapsible block per bathroom (sections/pages/bathrooms/), status: temperature and humidity.
   - type: grid
-    cards: !include ../../sections/pages/bathrooms/10-master.yaml
+    cards:
+      - type: custom:decluttering-card
+        template: block
+        variables:
+          - name: Master bathroom
+          - icon: mdi:shower
+          - id: block-bathrooms-master-bathroom
+          - kind: 'state'
+          - entities:
+              - sensor.master_bathroom_temperature
+              - sensor.master_bathroom_humidity
+          - cards: !include ../../sections/pages/bathrooms/10-master.yaml
   - type: grid
-    cards: !include ../../sections/pages/bathrooms/20-main.yaml
+    cards:
+      - type: custom:decluttering-card
+        template: block
+        variables:
+          - name: Main bathroom
+          - icon: mdi:toilet
+          - id: block-bathrooms-main-bathroom
+          - kind: 'state'
+          - entities:
+              - binary_sensor.main_bathroom_sink_water_leak_detected
+          - cards: !include ../../sections/pages/bathrooms/20-main.yaml
   - type: grid
-    cards: !include ../../sections/pages/bathrooms/30-basement.yaml
+    cards:
+      - type: custom:decluttering-card
+        template: block
+        variables:
+          - name: Basement bathroom
+          - icon: mdi:toilet
+          - id: block-bathrooms-basement-bathroom
+          - kind: 'state'
+          - entities:
+              - sensor.flo_basement_bathroom_water_sensor_temperature
+              - sensor.flo_basement_bathroom_water_sensor_humidity
+          - cards: !include ../../sections/pages/bathrooms/30-basement.yaml
   - type: grid
     cards:
       - !include ../../frame/footer.yaml
-      - !include ../../navigation/rooms.yaml
+      - !include ../../navigation/navbar.yaml

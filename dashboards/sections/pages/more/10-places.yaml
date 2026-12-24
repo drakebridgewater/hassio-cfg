@@ -1,0 +1,36 @@
+# More page (views/default/90-more.yaml): spaces that aren't in the Rooms menu's main list.
+- type: custom:bubble-card
+  card_type: separator
+  name: Places
+  icon: mdi:map-marker-outline
+- type: custom:button-card
+  template: action_tile
+  entity: cover.garage_door
+  name: Garage
+  icon: mdi:garage
+  label: '[[[ return "Door " + hass.formatEntityState(entity).toLowerCase() ]]]'
+  grid_options:
+    columns: 6
+  tap_action:
+    action: navigate
+    navigation_path: /lovelace-main/garage
+- type: custom:button-card
+  template: action_tile
+  name: Greenhouse
+  icon: mdi:greenhouse
+  label: Plants and grow lights
+  grid_options:
+    columns: 6
+  tap_action:
+    action: navigate
+    navigation_path: /lovelace-main/greenhouse
+- type: custom:button-card
+  template: action_tile
+  name: Bathrooms
+  icon: mdi:toilet
+  label: Lights and sensors
+  grid_options:
+    columns: 6
+  tap_action:
+    action: navigate
+    navigation_path: /lovelace-main/bathrooms

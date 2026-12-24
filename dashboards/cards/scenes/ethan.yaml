@@ -1,6 +1,6 @@
 # The room's favourite Scene Presets (www/scene-rooms.js, pyscript/scene_rooms.py).
 # A scene pauses the room's motion lighting until the alarm next changes.
-# Full width, under the lighting mode card: its tiles are taller than that card.
+# Full width, in the Scenes block under the lighting mode.
 type: custom:scene-rooms-card
 room: ethan
 grid_options:

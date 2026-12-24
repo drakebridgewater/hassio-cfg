@@ -31,4 +31,4 @@ sections:
   - type: grid
     cards:
       - !include ../../frame/footer.yaml
-      - !include ../../navigation/house.yaml
+      - !include ../../navigation/navbar.yaml

@@ -5,7 +5,7 @@ variables:
   - name: Ethan's Bedroom
   - icon: mdi:teddy-bear
   - color: 0, 188, 212
-  - popup: /lovelace-main/ethan
+  - popup: /lovelace-main/ethans-room
   - entity: binary_sensor.ethans_bedroom_presence_sensor_occupancy
   - temp: sensor.ethan_bedroom_temperature
   - zone: ethan_s_room

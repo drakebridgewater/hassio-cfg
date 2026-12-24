@@ -14,4 +14,3 @@ variables:
     - input_boolean.lighting_automation_blocker_dining_room
   automations:
     - automation.lighting_main_sensor_light
-  note: The kitchen, living room and dining room share this.

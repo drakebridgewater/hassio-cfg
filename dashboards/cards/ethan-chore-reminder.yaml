@@ -1,7 +1,7 @@
-# Chore reminders: the Echos remind Ethan to check and log his chores at 7:01 AM and
+# Chore reminders: the Entryway Speaker reminds Ethan to check and log his chores at 7:01 AM and
 # 6 PM (automation.ethan_chore_reminder_announcement, speaking through
-# script.ethan_chore_announce). The same card is on the Ethan page and the
-# Scheduling page. The switch turns the automation on or off.
+# script.ethan_chore_announce), on the Ethan page (views/default/20-ethan.yaml).
+# The switch turns the automation on or off.
 type: vertical-stack
 cards:
   - type: custom:bubble-card
@@ -12,7 +12,7 @@ cards:
     card_type: button
     button_type: switch
     entity: automation.ethan_chore_reminder_announcement
-    name: Echo reminders at 7 AM and 6 PM
+    name: Spoken reminders at 7 AM and 6 PM
     icon: mdi:broom
     show_state: true
     tap_action:

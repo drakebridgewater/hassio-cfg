@@ -130,7 +130,7 @@ cards:
             const h = Number(hass.states['sensor.time_at_school_today_ethan']?.state);
             if (hass.states['binary_sensor.ethan_at_school']?.state === 'on' && h > 0) parts.push(`${h.toFixed(1)} h there today`);
             return parts.join(' · '); ]]]
-    # Tap opens his pages (room, chores, automations, schedules: person_tabs).
+    # Tap opens the Ethan page (routines, schedules, chores; views/default/20-ethan.yaml).
     tap_action:
       action: navigate
       navigation_path: /lovelace-main/ethan

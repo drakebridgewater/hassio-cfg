@@ -5,7 +5,6 @@ subview: true
 back_path: /lovelace-main/home
 type: sections
 max_columns: 4
-header: !include ../../header/alert-ticker.yaml
 # The garage as a room, from the same cards as the #garage pop-up (cards/garage/).
 # Every section spans two columns, so a tablet shows two side by side (door and room,
 # then camera and fridges) and a phone stacks them in this order.
@@ -14,38 +13,76 @@ sections:
   - type: grid
     column_span: 4
     cards:
-      - !include ../../cards/lighting-mode/garage.yaml
+      # The lighting mode (cards/lighting-mode/), in the wall switch LED colours.
+      - type: custom:decluttering-card
+        template: block
+        variables:
+          - name: Lighting
+          - icon: mdi:motion-sensor
+          - id: block-garage-lighting
+          - kind: 'mode'
+          - entities:
+              - sensor.lighting_mode_garage
+          - cards:
+              - !include ../../cards/lighting-mode/garage.yaml
   - type: grid
     column_span: 1
     cards:
-      - type: custom:bubble-card
-        card_type: separator
-        name: Garage door
-        icon: mdi:garage-variant
-      - !include ../../cards/garage/door-status.yaml
-      - !include ../../cards/garage/door-controls.yaml
+      - type: custom:decluttering-card
+        template: block
+        variables:
+          - name: Garage door
+          - icon: mdi:garage-variant
+          - id: block-garage-garage-door
+          - kind: 'state'
+          - entities:
+              - cover.garage_door
+          - cards:
+              - !include ../../cards/garage/door-status.yaml
+              - !include ../../cards/garage/door-controls.yaml
   - type: grid
     column_span: 1
     cards:
-      - type: custom:bubble-card
-        card_type: separator
-        name: In the garage
-        icon: mdi:home-outline
-      - !include ../../cards/garage/room-tiles.yaml
-      - !include ../../cards/garage/lights.yaml
+      - type: custom:decluttering-card
+        template: block
+        variables:
+          - name: In the garage
+          - icon: mdi:home-outline
+          - id: block-garage-in-the-garage
+          - kind: 'lights'
+          - area: garage
+          - cards:
+              - !include ../../cards/garage/room-tiles.yaml
+              - !include ../../cards/garage/lights.yaml
   - type: grid
     column_span: 1
     cards:
-      - type: custom:bubble-card
-        card_type: separator
-        name: Camera
-        icon: mdi:cctv
-      - !include ../../cards/garage/camera.yaml
+      - type: custom:decluttering-card
+        template: block
+        variables:
+          - name: Camera
+          - icon: mdi:cctv
+          - id: block-garage-camera
+          - kind: 'camera'
+          - entities:
+              - camera.garage
+          - cards:
+              - !include ../../cards/garage/camera.yaml
   - type: grid
     column_span: 1
     cards:
-      - !include ../../cards/refrigeration.yaml
+      - type: custom:decluttering-card
+        template: block
+        variables:
+          - name: Fridges and freezers
+          - icon: mdi:fridge-outline
+          - id: block-garage-fridges-and-freezers
+          - kind: 'state'
+          - entities:
+              - sensor.refrigeration_problems
+          - cards:
+              - !include ../../cards/refrigeration.yaml
   - type: grid
     cards:
       - !include ../../frame/footer.yaml
-      - !include ../../navigation/rooms.yaml
+      - !include ../../navigation/navbar.yaml

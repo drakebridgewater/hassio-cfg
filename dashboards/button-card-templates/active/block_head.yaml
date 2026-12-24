@@ -1,0 +1,130 @@
+# Heading of a room-page block: icon, name, a line, then a short live status on the
+# right. Drawn like a Bubble separator (bubble-card.js separator styles) so it matches
+# the plain separators on other pages. Used as the title of decluttering `block`
+# (an expander), which makes the block collapsible; tapping the heading toggles it.
+# Variables:
+#   kind      what the status says (empty for none):
+#               lights  "3 of 8 on" / "All off" for the lights in `area` (groups and
+#                       anything in `exclude` don't count)
+#               mode    the lighting mode of `entities[0]` (sensor.lighting_mode_*)
+#               scene   the active scene of `entities[0]` (pyscript.scene_room_*)
+#               camera  "Recording" / "2 of 3 recording" / "Offline"
+#               media   what's playing, else "Paused" / "Off"
+#               on      "2 of 3 on" / "All off" for `entities` (switches, plugs)
+#               power   the sum of `entities` (power sensors), in W
+#               state   each of `entities` formatted, joined with " · "
+#   area      HA area id (lights)
+#   entities  entity ids the status reads
+#   exclude   light entity ids not to count (indicator LEDs)
+block_head:
+  show_icon: false
+  show_name: false
+  show_state: false
+  tap_action:
+    action: none
+  variables:
+    name: ''
+    icon: ''
+    kind: ''
+    area: ''
+    entities: []
+    exclude: []
+  triggers_update: all
+  custom_fields:
+    head: >-
+      [[[
+        const ids = variables.entities || [];
+        const s = (id) => states[id];
+        const fmt = (id) => s(id) ? hass.formatEntityState(s(id)) : '';
+        let text = '', dot = '';
+        switch (variables.kind) {
+          case 'lights': {
+            const areaOf = (e) => e.area_id || hass.devices[e.device_id]?.area_id;
+            const lights = Object.values(hass.entities).filter((e) =>
+              e.entity_id.startsWith('light.') && !e.entity_category && !e.hidden
+              && areaOf(e) === variables.area && !(variables.exclude || []).includes(e.entity_id)
+              && !Array.isArray(s(e.entity_id)?.attributes?.entity_id));
+            const on = lights.filter((e) => s(e.entity_id)?.state === 'on').length;
+            text = on ? `${on} of ${lights.length} on` : (lights.length ? 'All off' : '');
+            if (on) dot = 'var(--amber-color)';
+            break;
+          }
+          case 'mode': {
+            const m = s(ids[0])?.state;
+            const house = s('input_boolean.lighting_automation_blocker_all')?.state === 'on';
+            text = house ? 'Whole house manual'
+              : { auto: 'Automatic', manual: 'Manual', degraded: 'Motion off' }[m] ?? '';
+            dot = house || m === 'manual' ? 'var(--orange-color)'
+              : { auto: 'var(--green-color)', degraded: 'var(--yellow-color)' }[m] ?? '';
+            break;
+          }
+          case 'scene': {
+            const st = s(ids[0]);
+            if (st?.attributes?.active_id) { text = st.state; dot = 'var(--orange-color)'; }
+            break;
+          }
+          case 'camera': {
+            const live = ids.filter((id) => s(id) && !['unavailable', 'unknown'].includes(s(id).state));
+            const rec = ids.filter((id) => s(id)?.state === 'recording').length;
+            text = !live.length ? 'Offline'
+              : rec === ids.length ? 'Recording'
+              : rec ? `${rec} of ${ids.length} recording` : 'Not recording';
+            if (live.length < ids.length) dot = 'var(--error-color)';
+            break;
+          }
+          case 'media': {
+            const playing = ids.map(s).filter((st) => st?.state === 'playing');
+            if (playing.length) {
+              const a = playing[0].attributes;
+              text = a.media_title || a.app_name || 'Playing';
+              dot = 'var(--green-color)';
+            } else {
+              text = ids.some((id) => s(id)?.state === 'paused') ? 'Paused'
+                : ids.some((id) => ['on', 'idle', 'standby', 'buffering'].includes(s(id)?.state)) ? 'On' : 'Off';
+            }
+            break;
+          }
+          case 'on': {
+            const on = ids.filter((id) => s(id)?.state === 'on').length;
+            text = on ? `${on} of ${ids.length} on` : 'All off';
+            if (on) dot = 'var(--amber-color)';
+            break;
+          }
+          case 'power': {
+            const w = ids.reduce((sum, id) => sum + (Number(s(id)?.state) || 0), 0);
+            text = `${Math.round(w)} W`;
+            break;
+          }
+          case 'state':
+            text = ids.map(fmt).filter(Boolean).join(' · ');
+            break;
+        }
+        const st = text ? `<b>${dot ? `<span class="dot" style="background:${dot}"></span>` : ''}${text}</b>` : '';
+        return `<ha-icon icon="${variables.icon}"></ha-icon><span>${variables.name}</span><i></i>${st}`;
+      ]]]
+  styles:
+    card:
+      - background: none
+      - box-shadow: none
+      - border: none
+      - border-radius: 0
+      - padding: 0
+      - overflow: visible
+    grid:
+      - grid-template-areas: '"head"'
+      - grid-template-columns: minmax(0, 1fr)
+    custom_fields:
+      head:
+        - justify-self: stretch
+  # Same measurements as Bubble's separator: 40px tall, icon 8/22px margins, bold
+  # 16px name, a 6px rounded line. The status sits after the line, never wrapping.
+  extra_styles: |
+    #head { display: flex; align-items: center; height: 40px; font-size: 16px; font-weight: 700;
+            color: var(--primary-text-color); min-width: 0; }
+    #head ha-icon { margin: 0 22px 0 8px; flex: none; width: 24px; height: 24px; --mdc-icon-size: 24px; }
+    #head span { margin-right: 30px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; max-width: 50%; }
+    #head i { flex-grow: 1; height: 6px; border-radius: 6px; opacity: 0.6; min-width: 16px;
+              background-color: var(--bubble-line-background-color, var(--ha-card-background-color, var(--secondary-background-color))); }
+    #head b { margin-left: 14px; font-size: 13px; font-weight: 500; color: var(--secondary-text-color);
+              white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 45%; }
+    #head .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }

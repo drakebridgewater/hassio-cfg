@@ -63,6 +63,9 @@ frigate_health:
           state: "{{ states('sensor.frigate_camera_fps') in ['unavailable', 'unknown'] }}"
           delay_on: "00:03:00"
           delay_off: "00:00:30"
+          # Same value the alert falls back to; the attribute keeps Spook from flagging the lookup.
+          attributes:
+            camera: Frigate
 
         # Per-camera stream sensors stay off while Frigate itself is down, so a
         # Frigate outage produces one alert instead of five.

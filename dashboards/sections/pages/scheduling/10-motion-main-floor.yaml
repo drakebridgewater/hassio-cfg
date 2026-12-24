@@ -1,0 +1,71 @@
+# Scheduling page, Motion lighting · Main floor: one collapsible block per lighting zone (decluttering
+# `block`, heading shows its mode), then what triggers it now, its light level and
+# off time (button-card template motion_status), and its Automatic/Manual card
+# (cards/lighting-mode/). Times are each automation's own setting: change them in
+# the automation, then here. Generated layout, hand-kept since 2026-12-18.
+- type: custom:bubble-card
+  card_type: separator
+  name: Motion lighting · Main floor
+  icon: mdi:home-floor-1
+- type: custom:decluttering-card
+  template: block
+  variables:
+    - name: "Kitchen, dining, living room"
+    - icon: mdi:sofa-outline
+    - id: block-scheduling-motion-main-area
+    - kind: 'mode'
+    - entities:
+        - sensor.lighting_mode_main_area
+    - cards:
+        - type: custom:button-card
+          template: motion_status
+          variables:
+            kind: motion
+            lux: 'sensor.living_room_presence_sensor_light_sensor'
+            delay: '10 min'
+            sensors:
+              - binary_sensor.living_room_presence_sensor_occupancy
+              - binary_sensor.screek_human_sensor_2a_d11b4c_any_presence
+              - binary_sensor.athom_presence_sensor_9bd3a3_occupancy
+              - binary_sensor.kitchen_motion_sensor_occupancy
+        - !include ../../../cards/lighting-mode/main_area.yaml
+- type: custom:decluttering-card
+  template: block
+  variables:
+    - name: "Master bedroom"
+    - icon: mdi:bed-king-outline
+    - id: block-scheduling-motion-master-bedroom
+    - kind: 'mode'
+    - entities:
+        - sensor.lighting_mode_master_bedroom
+    - cards:
+        - type: custom:button-card
+          template: motion_status
+          variables:
+            kind: motion
+            lux: ''
+            delay: '5 min'
+            sensors:
+              - binary_sensor.master_bedroom_motion_sensor_occupancy
+              - binary_sensor.master_bedroom_occupancy
+        - !include ../../../cards/lighting-mode/master_bedroom.yaml
+- type: custom:decluttering-card
+  template: block
+  variables:
+    - name: "Master bathroom"
+    - icon: mdi:shower
+    - id: block-scheduling-motion-master-bathroom
+    - kind: 'mode'
+    - entities:
+        - sensor.lighting_mode_master_bathroom
+    - cards:
+        - type: custom:button-card
+          template: motion_status
+          variables:
+            kind: motion
+            lux: ''
+            delay: '10 min (3 at night)'
+            sensors:
+              - binary_sensor.master_bathroom_motion_sensor_occupancy
+              - binary_sensor.master_bathroom_shower_active
+        - !include ../../../cards/lighting-mode/master_bathroom.yaml

@@ -30,10 +30,26 @@ blueprint:
 
     announce_service:
       name: Announce service (optional)
-      description: "Notify service to speak the leak alert on, e.g. notify.alexa_media_all_echo_devices. Leak-detected only."
+      description: "Notify service to speak the leak alert on, Leak-detected only."
       default: ""
       selector:
         text:
+
+    announce_speakers:
+      name: Announce speakers (optional)
+      description: "Media players to speak the leak alert on with TTS (e.g. Music Assistant speakers, which notify services can't reach). Leak-detected only."
+      default: []
+      selector:
+        entity:
+          domain: media_player
+          multiple: true
+
+    announce_tts:
+      name: TTS engine for announce speakers
+      default: tts.home_assistant_cloud
+      selector:
+        entity:
+          domain: tts
 
     # Choose notification types
     enable_mobile:
@@ -94,6 +110,8 @@ variables:
   ns: !input notify_service
   v_ticker_category: !input ticker_category
   v_announce_service: !input announce_service
+  v_announce_speakers: !input announce_speakers
+  v_announce_tts: !input announce_tts
 
   # Current state normalized
   v_state: >-
@@ -185,6 +203,18 @@ action:
               - service: "{{ v_announce_service }}"
                 continue_on_error: true
                 data:
+                  message: "{{ v_wet_title }}. {{ v_wet_message }}"
+
+          - if:
+              - condition: template
+                value_template: "{{ v_announce_speakers | count > 0 }}"
+            then:
+              - action: tts.speak
+                continue_on_error: true
+                target:
+                  entity_id: "{{ v_announce_tts }}"
+                data:
+                  media_player_entity_id: "{{ v_announce_speakers }}"
                   message: "{{ v_wet_title }}. {{ v_wet_message }}"
 
           # HA UI persistent (if enabled)

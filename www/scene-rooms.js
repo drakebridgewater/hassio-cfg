@@ -12,7 +12,9 @@
  *
  *      type: custom:scene-rooms-card
  *      room: family_room          # key in ROOMS in pyscript/scene_rooms.py
- *      note: Optional line after the status, e.g. which rooms share it
+ *
+ *    No heading of its own: on room pages it sits in a decluttering `block`
+ *    whose heading (block_head, kind: scene) shows the active scene.
  *
  * 2. The panel link /scene_presets?room=<room>. The panel keeps its targets and
  *    favourites in localStorage and reads them once, when it opens. Before the
@@ -250,20 +252,14 @@ class SceneRoomsCard extends HTMLElement {
   _render(st) {
     const root = this.shadowRoot;
     if (!st) {
-      root.innerHTML = `${STYLE}<ha-card><div class="head"><div class="t">Scenes</div>
-        <div class="s">The house has no scene list for this room (${esc(this._config.room)}).</div></div></ha-card>`;
+      root.innerHTML = `${STYLE}<ha-card><div class="s">The house has no scene list for this room (${esc(this._config.room)}).</div></ha-card>`;
       return;
     }
     const a = st.attributes;
     const favorites = a.favorites || [];
     const activeId = a.active_id;
     const bri = this._brightness(st);
-    const say = activeId
-      ? `${esc(st.state)} is on. Motion lighting is paused until the alarm next changes.`
-      : favorites.length
-        ? "Pick a scene to pause motion lighting until the alarm next changes."
-        : "No favourites yet. Edit scenes to star some for this room.";
-    // Full width under the lighting mode card: picture tiles in a row that wraps.
+    // Rectangular tiles (thumbnail, name) in a grid that wraps, the shape of the other controls.
     const buttons = favorites
       .map((f) => {
         const on = f.id === activeId;
@@ -274,9 +270,6 @@ class SceneRoomsCard extends HTMLElement {
       })
       .join("");
     root.innerHTML = `${STYLE}<ha-card>
-      <div class="head"><div class="t">Scenes</div>
-        <div class="s">${activeId ? '<span class="dot"></span>' : ""}${say}${
-          this._config.note ? ` ${esc(this._config.note)}` : ""}</div></div>
       <div class="row">${buttons}
         <button class="tile edit" data-act="edit" title="Edit scenes for this room">
           <span class="pic"><ha-icon icon="mdi:palette-swatch-outline"></ha-icon></span><span class="n">Edit scenes</span></button>
@@ -289,28 +282,26 @@ class SceneRoomsCard extends HTMLElement {
 }
 
 const STYLE = `<style>
-  /* Square corners: a rounded card clips the heading's first letter. */
-  ha-card { padding: 4px 0; background: none; box-shadow: none; border: none; border-radius: 0; }
-  .head { margin-bottom: 8px; line-height: normal; }
-  .t { font-size: 16px; font-weight: 500; color: var(--primary-text-color); }
-  .s { font-size: 13px; color: var(--secondary-text-color); }
-  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px;
-         background: var(--orange-color); vertical-align: 1px; }
-  .row { display: flex; flex-wrap: wrap; gap: 12px; }
-  .tile { all: unset; box-sizing: border-box; cursor: pointer; width: 96px; display: flex; flex-direction: column;
-          gap: 6px; -webkit-tap-highlight-color: transparent; }
-  .pic { width: 96px; height: 96px; border-radius: 12px; overflow: hidden; display: grid; place-items: center;
+  ha-card { padding: 0; background: none; box-shadow: none; border: none; border-radius: 0; }
+  .s { font-size: 13px; color: var(--secondary-text-color); padding: 0 8px; }
+  /* Tiles: same height, corner radius and tint as the HA tiles and controls around them. */
+  .row { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .tile { all: unset; box-sizing: border-box; cursor: pointer; height: 56px; padding: 8px; display: flex;
+          align-items: center; gap: 10px; min-width: 0; border-radius: var(--ha-card-border-radius, 12px);
+          background: color-mix(in srgb, var(--primary-text-color) 7%, transparent);
+          -webkit-tap-highlight-color: transparent; }
+  .pic { width: 40px; height: 40px; flex: none; border-radius: 8px; overflow: hidden; display: grid; place-items: center;
          background: color-mix(in srgb, var(--primary-text-color) 6%, transparent); }
   .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .n { font-size: 13px; color: var(--primary-text-color); text-align: center; line-height: 1.25;
+  .n { font-size: 14px; color: var(--primary-text-color); line-height: 1.25; min-width: 0;
        overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .tile.on .pic { outline: 2px solid var(--orange-color); outline-offset: 2px; }
-  .tile.on .n { font-weight: 500; }
-  .tile.busy .pic { opacity: 0.55; }
-  .tile:focus-visible .pic { outline: 2px solid var(--primary-color); outline-offset: 2px; }
-  .edit ha-icon { --mdc-icon-size: 28px; color: var(--secondary-text-color); }
+  .tile.on { background: color-mix(in srgb, var(--orange-color) 22%, transparent); }
+  .tile.on .n { font-weight: 600; }
+  .tile.busy { opacity: 0.55; }
+  .tile:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+  .edit ha-icon { --mdc-icon-size: 22px; color: var(--secondary-text-color); }
   .edit .n { color: var(--secondary-text-color); }
-  .bri { display: flex; align-items: center; gap: 10px; margin-top: 12px; max-width: 520px; }
+  .bri { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 0 8px; max-width: 520px; }
   .bri ha-icon { --mdc-icon-size: 20px; color: var(--secondary-text-color); flex: none; }
   .bri input { flex: 1; min-width: 0; height: 24px; margin: 0; accent-color: var(--primary-color); cursor: pointer; }
   .bri .v { flex: none; width: 40px; text-align: right; font-size: 13px; color: var(--secondary-text-color);

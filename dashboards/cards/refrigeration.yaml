@@ -1,25 +1,11 @@
 # Fridges and freezers (packages/refrigeration.yaml): one row per appliance with its
 # temperature, power draw and any problem in words, then the last 24 hours.
-# Shown on the Garage page and in the #fridges pop-up (status tile, alert ticker).
+# Shown on the Garage page (in a block) and in the #fridges pop-up (status tile, alert
+# ticker), which adds the separator with the problems chip.
 # A problem chip only shows while its binary_sensor is on; its text is the sensor's
 # `summary` attribute, so the wording lives in the package.
 type: vertical-stack
 cards:
-  - type: custom:bubble-card
-    card_type: separator
-    name: Fridges and freezers
-    icon: mdi:fridge-outline
-    sub_button:
-      - entity: sensor.refrigeration_problems
-        name: Problems
-        icon: mdi:alert-circle-outline
-        show_state: true
-        show_name: true
-        visibility:
-          - condition: numeric_state
-            entity: sensor.refrigeration_problems
-            above: 0
-
   - type: custom:bubble-card
     card_type: button
     button_type: state

@@ -20,7 +20,6 @@
         - sensor.drake_drive_home
         - sensor.shawna_drive_home
         - binary_sensor.ethan_at_school
-        - binary_sensor.ethan_at_daycare
         - binary_sensor.abby_at_daycare
       variables:
         away: >-
@@ -34,7 +33,7 @@
             return [
               ['person.drake', place('person.drake')],
               ['person.shawna', place('person.shawna')],
-              ['person.ethan', on('binary_sensor.ethan_at_school') ? 'School' : on('binary_sensor.ethan_at_daycare') ? 'Daycare' : grownUps],
+              ['person.ethan', on('binary_sensor.ethan_at_school') ? 'School' : grownUps],
               ['person.abby', on('binary_sensor.abby_at_daycare') ? 'Daycare' : grownUps],
             ].filter(([, where]) => where !== 'Home').map(([p, where]) => {
               const dr = hass.states[`sensor.${p.split('.')[1]}_drive_home`];

@@ -10,4 +10,3 @@ variables:
     - input_boolean.lighting_automation_blocker_basement_bathroom
   automations:
     - automation.lighting_automation_basement_bathroom_sensor_light
-  title: Basement bathroom lighting

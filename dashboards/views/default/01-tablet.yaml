@@ -4,9 +4,13 @@
 # page edge to edge under the header; the background behind it (and behind the
 # header, when it shows) is plain black, and this page leaves out the ambient
 # edge glow.
+# A subview so Home is the only tab and the header shows no Home/Tablet tab row;
+# the navbar's Home button switches between the two. No back_path: the arrow goes
+# to the dashboard's first view, Home.
 title: Tablet
 icon: mdi:tablet-dashboard
 path: tablet
+subview: true
 type: panel
 background: '#000'
 cards:
@@ -16,5 +20,5 @@ cards:
       # Pop-ups and the navbar (render nothing in place): footer-home.yaml
       # minus the ambient glow.
       - !include ../../sections/footer/popups.yaml
-      - !include ../../navigation/home.yaml
+      - !include ../../navigation/navbar.yaml
       - !include ../../cards/scroll-lock.yaml
