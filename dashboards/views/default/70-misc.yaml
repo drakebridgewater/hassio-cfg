@@ -233,12 +233,12 @@ sections:
                 action: perform-action
                 perform_action: script.turn_on
                 target:
-                  entity_id: script.receipt_print_family_to_do_list
+                  entity_id: script.receipt_print_todo_list
             tap_action:
               action: perform-action
               perform_action: script.turn_on
               target:
-                entity_id: script.receipt_print_family_to_do_list
+                entity_id: script.receipt_print_todo_list
           - type: custom:bubble-card
             card_type: button
             button_type: name

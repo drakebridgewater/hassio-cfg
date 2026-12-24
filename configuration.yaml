@@ -90,7 +90,6 @@ switch: !include configs/switches.yaml
 binary_sensor: !include configs/binary_sensor.yaml
 light: !include configs/light.yaml
 template: !include configs/templates.yaml
-rest_command: !include configs/rest_command.yaml
 
 # device_tracker:
 #   - platform: bluetooth_le_tracker
