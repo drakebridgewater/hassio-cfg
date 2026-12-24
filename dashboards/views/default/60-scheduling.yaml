@@ -195,25 +195,23 @@ sections:
             name: Hours, next
             icon: mdi:clock-outline
 
-  # Everything labelled Grow Light (packages/grow_lights.yaml). Tap Hours, then the gear,
-  # to edit the times.
+  # The dresser plug's fan and white noise (packages/master_bedroom_sleep.yaml).
+  - type: grid
+    cards:
+      - type: custom:bubble-card
+        card_type: separator
+        name: Bedroom fan & white noise
+        icon: mdi:sleep
+      - !include ../../cards/master-bedroom-sleep-schedule.yaml
+
+  # Everything labelled Grow Light (packages/grow_lights.yaml).
   - type: grid
     cards:
       - type: custom:bubble-card
         card_type: separator
         name: Grow lights
         icon: mdi:sprout
-      - type: entities
-        entities:
-          - entity: automation.lighting_grow_lights_schedule
-            name: Follow the schedule
-            icon: mdi:calendar-clock
-          - type: attribute
-            entity: schedule.grow_lights
-            attribute: next_event
-            format: relative
-            name: Hours, next
-            icon: mdi:clock-outline
+      - !include ../../cards/grow-light-schedule.yaml
 
   - type: grid
     cards:

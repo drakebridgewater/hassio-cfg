@@ -1,0 +1,13 @@
+# Fan and white noise schedule (packages/master_bedroom_sleep.yaml), on the Master bedroom
+# and Scheduling pages. Tap Hours, then the gear, to edit the times.
+type: entities
+entities:
+  - entity: automation.master_bedroom_fan_and_white_noise_schedule
+    name: Follow the schedule
+    icon: mdi:calendar-clock
+  - type: attribute
+    entity: schedule.master_bedroom_sleep
+    attribute: next_event
+    format: relative
+    name: Hours, next
+    icon: mdi:clock-outline

@@ -1,0 +1,27 @@
+# =============================================================================
+# Master bedroom fan and white noise: one overnight schedule for both
+# =============================================================================
+# schedule.master_bedroom_sleep (a UI helper, edited as a weekly grid) is on while both
+# should be. They are the two outlets of the Master Bedroom Dresser Switches plug.
+# Switched by hand, they stay that way until the schedule's next start or end, or until
+# Home Assistant starts. Turn the automation off to pause the schedule.
+# Shown on the Master bedroom page (24-master-bedroom.yaml) and the Scheduling page
+# (60-scheduling.yaml), both through dashboards/cards/master-bedroom-sleep-schedule.yaml.
+# =============================================================================
+
+master_bedroom_sleep:
+  automation:
+    - id: master_bedroom_sleep_schedule
+      alias: Master bedroom - Fan and white noise schedule
+      triggers:
+        - trigger: state
+          entity_id: schedule.master_bedroom_sleep
+          to: ["on", "off"]
+        - trigger: homeassistant
+          event: start
+      actions:
+        - action: "homeassistant.turn_{{ states('schedule.master_bedroom_sleep') }}"
+          target:
+            entity_id:
+              - fan.master_bedroom_master_bedroom_dresser_switches_1
+              - switch.master_bedroom_white_noise

@@ -1,0 +1,603 @@
+# =============================================================================
+# Shawna's BedJet schedule
+# =============================================================================
+# A copy of Drake's schedule (UI helpers + scripts.yaml + automations.yaml), kept
+# in one file. Auto (input_boolean.bedjet_shawna_schedule_enabled) starts off.
+# shortcut: copied logic, merge with Drake's if the schedule rules change often
+# =============================================================================
+
+bedjet_shawna:
+  input_boolean:
+    bedjet_shawna_schedule_enabled:
+      name: BedJet Shawna Schedule Enabled
+      icon: mdi:calendar-clock
+    bedjet_shawna_night_active:
+      name: BedJet Shawna Night Active
+      icon: mdi:weather-night
+    bedjet_shawna_off_at_wake:
+      name: BedJet Shawna Off At Wake
+      icon: mdi:power-sleep
+  input_number:
+    bedjet_shawna_base_temp:
+      name: BedJet Shawna Base Temp
+      icon: mdi:thermometer
+      min: 60.0
+      max: 95.0
+      step: 1.0
+      unit_of_measurement: °F
+      mode: slider
+    bedjet_shawna_base_fan:
+      name: BedJet Shawna Base Fan
+      icon: mdi:fan
+      min: 5.0
+      max: 100.0
+      step: 5.0
+      unit_of_measurement: '%'
+      mode: slider
+    bedjet_shawna_reference_outdoor:
+      name: BedJet Shawna Reference Outdoor
+      icon: mdi:thermometer-lines
+      min: 20.0
+      max: 80.0
+      step: 1.0
+      unit_of_measurement: °F
+      mode: slider
+    bedjet_shawna_outdoor_gain:
+      name: BedJet Shawna Outdoor Gain
+      icon: mdi:chart-line-variant
+      min: 0.0
+      max: 1.0
+      step: 0.05
+      unit_of_measurement: °F/°F
+      mode: slider
+    bedjet_shawna_reference_room:
+      name: BedJet Shawna Reference Room
+      icon: mdi:home-thermometer
+      min: 55.0
+      max: 80.0
+      step: 1.0
+      unit_of_measurement: °F
+      mode: slider
+    bedjet_shawna_room_gain:
+      name: BedJet Shawna Room Gain
+      icon: mdi:chart-line-variant
+      min: 0.0
+      max: 2.0
+      step: 0.1
+      unit_of_measurement: °F/°F
+      mode: slider
+    bedjet_shawna_min_temp:
+      name: BedJet Shawna Min Temp
+      icon: mdi:thermometer-chevron-down
+      min: 55.0
+      max: 90.0
+      step: 1.0
+      unit_of_measurement: °F
+      mode: slider
+    bedjet_shawna_max_temp:
+      name: BedJet Shawna Max Temp
+      icon: mdi:thermometer-chevron-up
+      min: 60.0
+      max: 104.0
+      step: 1.0
+      unit_of_measurement: °F
+      mode: slider
+    bedjet_shawna_settle_minutes:
+      name: BedJet Shawna Settle Minutes
+      icon: mdi:timer-sand
+      min: 0.0
+      max: 180.0
+      step: 15.0
+      unit_of_measurement: min
+      mode: slider
+    bedjet_shawna_prewake_minutes:
+      name: BedJet Shawna Prewake Minutes
+      icon: mdi:timer-sand-complete
+      min: 0.0
+      max: 120.0
+      step: 15.0
+      unit_of_measurement: min
+      mode: slider
+    bedjet_shawna_settle_temp_offset:
+      name: BedJet Shawna Settle Temp Offset
+      icon: mdi:plus-minus-variant
+      min: -10.0
+      max: 10.0
+      step: 1.0
+      unit_of_measurement: °F
+      mode: slider
+    bedjet_shawna_settle_fan_offset:
+      name: BedJet Shawna Settle Fan Offset
+      icon: mdi:plus-minus-variant
+      min: -50.0
+      max: 50.0
+      step: 5.0
+      unit_of_measurement: '%'
+      mode: slider
+    bedjet_shawna_prewake_temp_offset:
+      name: BedJet Shawna Prewake Temp Offset
+      icon: mdi:plus-minus-variant
+      min: -10.0
+      max: 10.0
+      step: 1.0
+      unit_of_measurement: °F
+      mode: slider
+    bedjet_shawna_prewake_fan_offset:
+      name: BedJet Shawna Prewake Fan Offset
+      icon: mdi:plus-minus-variant
+      min: -50.0
+      max: 50.0
+      step: 5.0
+      unit_of_measurement: '%'
+      mode: slider
+    bedjet_shawna_dip_temp_offset:
+      name: BedJet Shawna Dip Temp Offset
+      icon: mdi:plus-minus-variant
+      min: -10.0
+      max: 10.0
+      step: 1.0
+      unit_of_measurement: °F
+      mode: slider
+    bedjet_shawna_dip_fan_offset:
+      name: BedJet Shawna Dip Fan Offset
+      icon: mdi:plus-minus-variant
+      min: -50.0
+      max: 50.0
+      step: 5.0
+      unit_of_measurement: '%'
+      mode: slider
+  input_datetime:
+    bedjet_shawna_night_started:
+      name: BedJet Shawna Night Started
+      icon: mdi:clock-start
+      has_date: true
+      has_time: true
+    bedjet_shawna_last_stopped:
+      name: BedJet Shawna Last Stopped
+      icon: mdi:stop-circle-outline
+      has_date: true
+      has_time: true
+    bedjet_shawna_wake_weekday:
+      name: BedJet Shawna Wake Weekday
+      icon: mdi:alarm
+      has_date: false
+      has_time: true
+    bedjet_shawna_wake_weekend:
+      name: BedJet Shawna Wake Weekend
+      icon: mdi:alarm-snooze
+      has_date: false
+      has_time: true
+    bedjet_shawna_dip_start:
+      name: BedJet Shawna Dip Start
+      icon: mdi:snowflake-thermometer
+      has_date: false
+      has_time: true
+    bedjet_shawna_dip_end:
+      name: BedJet Shawna Dip End
+      icon: mdi:snowflake-off
+      has_date: false
+      has_time: true
+  input_select:
+    bedjet_shawna_settle_mode:
+      name: BedJet Shawna Settle Mode
+      icon: mdi:sleep
+      options:
+      - dry
+      - heat
+      - cool
+    bedjet_shawna_deep_mode:
+      name: BedJet Shawna Deep Mode
+      icon: mdi:power-sleep
+      options:
+      - dry
+      - heat
+      - cool
+    bedjet_shawna_prewake_mode:
+      name: BedJet Shawna Prewake Mode
+      icon: mdi:weather-sunset-up
+      options:
+      - dry
+      - heat
+      - cool
+    bedjet_shawna_dip_mode:
+      name: BedJet Shawna Dip Mode
+      icon: mdi:snowflake
+      options:
+      - dry
+      - heat
+      - cool
+  input_text:
+    bedjet_shawna_status_log:
+      name: BedJet Shawna Status Log
+      icon: mdi:text-box-outline
+      max: 255
+      min: 0
+      mode: text
+    bedjet_shawna_commanded:
+      name: BedJet Shawna Commanded
+      icon: mdi:console
+      max: 64
+      min: 0
+      mode: text
+  template:
+  - sensor:
+    - name: BedJet Shawna Wake At
+      unique_id: bedjet_shawna_wake_at
+      device_class: timestamp
+      state: |-
+        {%- set active = is_state('input_boolean.bedjet_shawna_night_active','on') -%}
+        {%- set ts = state_attr('input_datetime.bedjet_shawna_night_started','timestamp') -%}
+        {%- set st = (ts | as_datetime | as_local) if (active and ts) else now() -%}
+        {%- set wake_day = (st + timedelta(days=1)) if st.hour >= 12 else st -%}
+        {%- set w = 'input_datetime.bedjet_shawna_wake_weekend' if wake_day.weekday() >= 5 else 'input_datetime.bedjet_shawna_wake_weekday' -%}
+        {{ wake_day.replace(hour=state_attr(w,'hour')|int(6), minute=state_attr(w,'minute')|int(15), second=0, microsecond=0).isoformat() }}
+    - name: BedJet Shawna Phase
+      unique_id: bedjet_shawna_phase
+      state: |-
+        {%- if is_state('input_boolean.bedjet_shawna_night_active','on') -%}
+        {%- set ts = state_attr('input_datetime.bedjet_shawna_night_started','timestamp') -%}
+        {%- set st = (ts | as_datetime | as_local) if ts else now() -%}
+        {%- set wake = states('sensor.bedjet_shawna_wake_at') | as_datetime(now()) | as_local -%}
+        {%- set ds = wake.replace(hour=state_attr('input_datetime.bedjet_shawna_dip_start','hour')|int(3), minute=state_attr('input_datetime.bedjet_shawna_dip_start','minute')|int(0), second=0, microsecond=0) -%}
+        {%- set de = wake.replace(hour=state_attr('input_datetime.bedjet_shawna_dip_end','hour')|int(4), minute=state_attr('input_datetime.bedjet_shawna_dip_end','minute')|int(0), second=0, microsecond=0) -%}
+        {%- set elapsed = (now() - st).total_seconds() / 60 -%}
+        {%- set remaining = (wake - now()).total_seconds() / 60 -%}
+        {%- if elapsed < states('input_number.bedjet_shawna_settle_minutes')|float(60) -%}settle
+        {%- elif remaining <= states('input_number.bedjet_shawna_prewake_minutes')|float(45) -%}prewake
+        {%- elif ds <= now() < de -%}dip
+        {%- else -%}deep{%- endif -%}
+        {%- else -%}idle{%- endif -%}
+    - name: BedJet Shawna Target Temp
+      unique_id: bedjet_shawna_target_temp
+      device_class: temperature
+      state: |-
+        {%- set p = states('sensor.bedjet_shawna_phase') -%}
+        {%- set ref_out = states('input_number.bedjet_shawna_reference_outdoor')|float(55) -%}
+        {%- set ref_room = states('input_number.bedjet_shawna_reference_room')|float(68) -%}
+        {%- set out = states('sensor.wirelesstag_outdoor_temperature')|float(ref_out) -%}
+        {%- set room = states('sensor.apollo_air_1_f8b340_sen55_temperature')|float(ref_room) -%}
+        {%- set off = {'settle': states('input_number.bedjet_shawna_settle_temp_offset')|float(0), 'dip': states('input_number.bedjet_shawna_dip_temp_offset')|float(0), 'prewake': states('input_number.bedjet_shawna_prewake_temp_offset')|float(0)}.get(p, 0) -%}
+        {%- set t = states('input_number.bedjet_shawna_base_temp')|float(77) + states('input_number.bedjet_shawna_outdoor_gain')|float(0)*(ref_out-out) + states('input_number.bedjet_shawna_room_gain')|float(0)*(ref_room-room) + off -%}
+        {%- set lo = states('input_number.bedjet_shawna_min_temp')|float(66) -%}
+        {%- set hi = states('input_number.bedjet_shawna_max_temp')|float(88) -%}
+        {{ ([lo, [hi, t]|min]|max) | round(0) | int }}
+      state_class: measurement
+      unit_of_measurement: °F
+    - name: BedJet Shawna Target Fan
+      unique_id: bedjet_shawna_target_fan
+      state: |-
+        {%- set p = states('sensor.bedjet_shawna_phase') -%}
+        {%- set off = {'settle': states('input_number.bedjet_shawna_settle_fan_offset')|float(0), 'dip': states('input_number.bedjet_shawna_dip_fan_offset')|float(0), 'prewake': states('input_number.bedjet_shawna_prewake_fan_offset')|float(0)}.get(p, 0) -%}
+        {%- set f = states('input_number.bedjet_shawna_base_fan')|float(60) + off -%}
+        {{ ([5, [100, (f / 5) | round(0) * 5]|min]|max) | int }}
+      state_class: measurement
+      unit_of_measurement: '%'
+    - name: BedJet Shawna Target Mode
+      unique_id: bedjet_shawna_target_mode
+      state: |-
+        {%- set p = states('sensor.bedjet_shawna_phase') -%}
+        {%- set e = {'settle': 'input_select.bedjet_shawna_settle_mode', 'dip': 'input_select.bedjet_shawna_dip_mode', 'prewake': 'input_select.bedjet_shawna_prewake_mode'}.get(p, 'input_select.bedjet_shawna_deep_mode') -%}
+        {{ states(e) if states(e) in ['dry','heat','cool'] else 'dry' }}
+  script:
+    bedjet_shawna_apply:
+      alias: BedJet Shawna - Apply schedule target
+      description: Pushes the current target mode/temp/fan to Shawna's BedJet. Records what it commanded
+        first so the external-change watcher can tell its own changes from remote/app changes.
+      icon: mdi:bed-clock
+      max: 3
+      mode: queued
+      sequence:
+      - variables:
+          bj: climate.master_bedroom_shawna_s_bedjet
+          t_fan: '{{ states(''sensor.bedjet_shawna_target_fan'') | int(60) }}%'
+          t_mode: '{{ states(''sensor.bedjet_shawna_target_mode'') }}'
+          t_temp: '{{ states(''sensor.bedjet_shawna_target_temp'') | int(77) }}'
+      - action: input_text.set_value
+        alias: Record what we are about to command
+        data:
+          value: '{{ t_mode }}|{{ t_temp }}|{{ t_fan }}'
+        target:
+          entity_id: input_text.bedjet_shawna_commanded
+      - if:
+        - condition: template
+          value_template: '{{ states(bj) != t_mode }}'
+        then:
+        - action: climate.set_hvac_mode
+          data:
+            hvac_mode: '{{ t_mode }}'
+          target:
+            entity_id: climate.master_bedroom_shawna_s_bedjet
+        - delay:
+            seconds: 3
+      - if:
+        - condition: template
+          value_template: '{{ state_attr(bj, ''temperature'') | int(0) != t_temp | int }}'
+        then:
+        - action: climate.set_temperature
+          data:
+            temperature: '{{ t_temp }}'
+          target:
+            entity_id: climate.master_bedroom_shawna_s_bedjet
+        - delay:
+            seconds: 2
+      - if:
+        - condition: template
+          value_template: '{{ state_attr(bj, ''fan_mode'') != t_fan }}'
+        then:
+        - action: climate.set_fan_mode
+          data:
+            fan_mode: '{{ t_fan }}'
+          target:
+            entity_id: climate.master_bedroom_shawna_s_bedjet
+    bedjet_shawna_stop:
+      alias: BedJet Shawna - Stop schedule
+      description: Stops tonight's BedJet schedule and logs why (status helper + logbook).
+      fields:
+        reason:
+          name: Reason
+          required: true
+      icon: mdi:stop-circle-outline
+      mode: queued
+      sequence:
+      - action: input_text.set_value
+        data:
+          value: '{{ (reason ~ '' ('' ~ now().strftime(''%a %-I:%M %p'') ~ '')'')[:255] }}'
+        target:
+          entity_id: input_text.bedjet_shawna_status_log
+      - action: input_datetime.set_datetime
+        data:
+          datetime: '{{ now().strftime(''%Y-%m-%d %H:%M:%S'') }}'
+        target:
+          entity_id: input_datetime.bedjet_shawna_last_stopped
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.bedjet_shawna_night_active
+      - action: logbook.log
+        data:
+          entity_id: climate.master_bedroom_shawna_s_bedjet
+          message: 'stopped: {{ reason }}'
+          name: BedJet schedule
+    bedjet_shawna_start:
+      alias: BedJet Shawna - Start schedule
+      description: Starts tonight's BedJet schedule (used by the armed-night automation and the dashboard
+        Start button).
+      fields:
+        source:
+          default: manual
+          name: Source
+      icon: mdi:play-circle-outline
+      mode: single
+      sequence:
+      - action: input_datetime.set_datetime
+        data:
+          datetime: '{{ now().strftime(''%Y-%m-%d %H:%M:%S'') }}'
+        target:
+          entity_id: input_datetime.bedjet_shawna_night_started
+      - action: input_text.set_value
+        data:
+          value: Started {{ now().strftime('%a %-I:%M %p') }} ({{ source | default('manual') }}) - outdoor
+            {{ states('sensor.wirelesstag_outdoor_temperature') | float(0) | round(0) }}°, room {{ states('sensor.apollo_air_1_f8b340_sen55_temperature')
+            | float(0) | round(1) }}°
+        target:
+          entity_id: input_text.bedjet_shawna_status_log
+      - action: logbook.log
+        data:
+          entity_id: climate.master_bedroom_shawna_s_bedjet
+          message: started ({{ source | default('manual') }})
+          name: BedJet schedule
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.bedjet_shawna_schedule_enabled
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.bedjet_shawna_night_active
+  automation:
+  - id: bedjet_shawna_night_schedule
+    alias: BedJet Shawna - Night schedule
+    description: Same as Drake's schedule. Starts when Shawna's iPhone has charged for 15 minutes or the
+      alarm is armed for the night, between 8pm and 2am, if Auto is on. 15 minutes skips the short evening
+      top-ups.
+    triggers:
+    - trigger: state
+      entity_id: sensor.shawnas_iphone_battery_state_2
+      to: Charging
+      not_from:
+      - unavailable
+      - unknown
+      for:
+        minutes: 15
+      id: start_charger
+    - trigger: state
+      entity_id: alarm_control_panel.default
+      to: armed_night
+      id: start
+    - trigger: state
+      entity_id: input_boolean.bedjet_shawna_night_active
+      to: 'on'
+      id: apply
+    - trigger: state
+      entity_id:
+      - sensor.bedjet_shawna_phase
+      - sensor.bedjet_shawna_target_mode
+      not_to:
+      - idle
+      - unavailable
+      - unknown
+      id: apply
+    - trigger: time_pattern
+      minutes: /15
+      id: apply
+    - trigger: time
+      at: sensor.bedjet_shawna_wake_at
+      id: wake
+    - trigger: state
+      entity_id: input_boolean.bedjet_shawna_schedule_enabled
+      to: 'off'
+      id: disabled
+    - trigger: state
+      entity_id:
+      - input_number.bedjet_shawna_base_temp
+      - input_number.bedjet_shawna_base_fan
+      - input_number.bedjet_shawna_settle_temp_offset
+      - input_number.bedjet_shawna_settle_fan_offset
+      - input_number.bedjet_shawna_dip_temp_offset
+      - input_number.bedjet_shawna_dip_fan_offset
+      - input_number.bedjet_shawna_prewake_temp_offset
+      - input_number.bedjet_shawna_prewake_fan_offset
+      not_to:
+      - unavailable
+      - unknown
+      for:
+        seconds: 3
+      id: apply
+    conditions: []
+    actions:
+    - choose:
+      - alias: Night start
+        conditions:
+        - condition: trigger
+          id:
+          - start_charger
+          - start
+        - condition: time
+          after: '20:00:00'
+          before: 02:00:00
+        - condition: state
+          entity_id: input_boolean.bedjet_shawna_schedule_enabled
+          state: 'on'
+        - condition: state
+          entity_id: input_boolean.bedjet_shawna_night_active
+          state: 'off'
+        - condition: state
+          entity_id: person.shawna
+          state: home
+        - alias: Not already started in the last 12 hours
+          condition: template
+          value_template: '{{ now().timestamp() - (state_attr(''input_datetime.bedjet_shawna_night_started'',
+            ''timestamp'') or 0) > 43200 }}'
+        sequence:
+        - action: script.bedjet_shawna_start
+          data:
+            source: '{{ {''start_charger'': ''phone charging'', ''start'': ''alarm armed night''}[trigger.id]
+              }}'
+      - alias: Apply current target
+        conditions:
+        - condition: trigger
+          id: apply
+        - condition: state
+          entity_id: input_boolean.bedjet_shawna_night_active
+          state: 'on'
+        - condition: state
+          entity_id: input_boolean.bedjet_shawna_schedule_enabled
+          state: 'on'
+        sequence:
+        - delay:
+            seconds: 2
+        - action: script.bedjet_shawna_apply
+      - alias: Wake time reached
+        conditions:
+        - condition: trigger
+          id: wake
+        - condition: state
+          entity_id: input_boolean.bedjet_shawna_night_active
+          state: 'on'
+        sequence:
+        - action: script.bedjet_shawna_stop
+          data:
+            reason: Completed at wake time
+        - if:
+          - condition: state
+            entity_id: input_boolean.bedjet_shawna_off_at_wake
+            state: 'on'
+          then:
+          - action: climate.turn_off
+            target:
+              entity_id: climate.master_bedroom_shawna_s_bedjet
+      - alias: Schedule disabled mid-night
+        conditions:
+        - condition: trigger
+          id: disabled
+        - condition: state
+          entity_id: input_boolean.bedjet_shawna_night_active
+          state: 'on'
+        sequence:
+        - action: script.bedjet_shawna_stop
+          data:
+            reason: Schedule disabled from dashboard
+      - alias: Armed night but skipped
+        conditions:
+        - condition: trigger
+          id: start
+        - condition: state
+          entity_id: input_boolean.bedjet_shawna_night_active
+          state: 'off'
+        sequence:
+        - variables:
+            reason: '{% if is_state(''input_boolean.bedjet_shawna_schedule_enabled'', ''off'') %}Auto
+              is off{% elif not is_state(''person.shawna'', ''home'') %}Shawna is away{% elif now().timestamp()
+              - (state_attr(''input_datetime.bedjet_shawna_night_started'', ''timestamp'') or 0) <= 43200
+              %}already ran tonight{% else %}outside the 8pm-2am window{% endif %}'
+        - action: input_text.set_value
+          target:
+            entity_id: input_text.bedjet_shawna_status_log
+          data:
+            value: 'Alarm armed night at {{ now().strftime(''%-I:%M %p'') }} - NOT started: {{ reason
+              }}'
+        - action: logbook.log
+          data:
+            name: BedJet schedule
+            message: armed night but not started ({{ reason }})
+            entity_id: climate.master_bedroom_shawna_s_bedjet
+    mode: queued
+    max: 5
+  - id: bedjet_shawna_stop_on_external_change
+    alias: BedJet Shawna - Stop on external change
+    description: If Shawna's BedJet changes to something the schedule didn't command (remote, app, HA
+      UI), stop tonight's schedule and log what changed. Waits 45s so the schedule's own multi-step commands
+      settle first.
+    triggers:
+    - entity_id: climate.master_bedroom_shawna_s_bedjet
+      not_from:
+      - unavailable
+      - unknown
+      not_to:
+      - unavailable
+      - unknown
+      trigger: state
+    - attribute: temperature
+      entity_id: climate.master_bedroom_shawna_s_bedjet
+      trigger: state
+    - attribute: fan_mode
+      entity_id: climate.master_bedroom_shawna_s_bedjet
+      trigger: state
+    conditions:
+    - condition: state
+      entity_id: input_boolean.bedjet_shawna_night_active
+      state: 'on'
+    actions:
+    - delay:
+        seconds: 45
+    - condition: state
+      entity_id: input_boolean.bedjet_shawna_night_active
+      state: 'on'
+    - condition: state
+      entity_id: script.bedjet_shawna_apply
+      state: 'off'
+    - condition: not
+      conditions:
+      - condition: state
+        entity_id: climate.master_bedroom_shawna_s_bedjet
+        state:
+        - unavailable
+        - unknown
+    - variables:
+        actual: '{{ states(''climate.master_bedroom_shawna_s_bedjet'') }}|{{ state_attr(''climate.master_bedroom_shawna_s_bedjet'',''temperature'')
+          | int(0) }}|{{ state_attr(''climate.master_bedroom_shawna_s_bedjet'',''fan_mode'') }}'
+        expected: '{{ states(''input_text.bedjet_shawna_commanded'') }}'
+    - condition: template
+      value_template: '{{ actual != expected }}'
+    - action: script.bedjet_shawna_stop
+      data:
+        reason: External change - expected {{ expected | replace('|', ' / ') }}, found {{ actual | replace('|',
+          ' / ') }}
+    mode: restart

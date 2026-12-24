@@ -1,0 +1,12 @@
+# Shown on the Scheduling and Greenhouse pages. Tap Hours, then the gear, to edit the times.
+type: entities
+entities:
+  - entity: automation.lighting_grow_lights_schedule
+    name: Follow the schedule
+    icon: mdi:calendar-clock
+  - type: attribute
+    entity: schedule.grow_lights
+    attribute: next_event
+    format: relative
+    name: Hours, next
+    icon: mdi:clock-outline

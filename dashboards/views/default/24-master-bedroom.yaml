@@ -148,6 +148,34 @@ sections:
                   - entity: light.master_bedroom_closet_wall_switch
                   - name: Wall Switch
 
+  # The two outlets of the dresser plug, on one schedule (packages/master_bedroom_sleep.yaml).
+  - type: grid
+    cards:
+      - type: custom:decluttering-card
+        template: block
+        variables:
+          - name: Fan & white noise
+          - icon: mdi:sleep
+          - id: block-master-bedroom-sleep
+          - kind: 'on'
+          - entities:
+              - fan.master_bedroom_master_bedroom_dresser_switches_1
+              - switch.master_bedroom_white_noise
+          - cards:
+              - type: custom:decluttering-card
+                template: bubble_switch
+                variables:
+                  - entity: fan.master_bedroom_master_bedroom_dresser_switches_1
+                  - name: Fan
+                  - icon: mdi:fan
+              - type: custom:decluttering-card
+                template: bubble_switch
+                variables:
+                  - entity: switch.master_bedroom_white_noise
+                  - name: White noise
+                  - icon: mdi:waveform
+              - !include ../../cards/master-bedroom-sleep-schedule.yaml
+
   - type: grid
     cards:
       - type: custom:decluttering-card

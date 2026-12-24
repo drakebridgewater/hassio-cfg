@@ -20,3 +20,4 @@ cards:
               - icon: mdi:sprout
     sort:
       method: friendly_name
+  - !include ../../../cards/grow-light-schedule.yaml

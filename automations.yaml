@@ -4076,8 +4076,8 @@
     acts as the universal 'stop' signal — happens via Ring keypad code or dashboard.
     Fire and medical panics don't arm the alarm, so a code typed on a keypad while
     it is already off also counts. Alarmo ignores that code, so it is not checked
-    against the real ones. Calls panic_stand_down to clean up sirens, restore lights, and return alarm to
-    pre-panic state.
+    against the real ones. Calls panic_stand_down to clean up sirens, restore lights,
+    and return alarm to pre-panic state.
   triggers:
   - entity_id: alarm_control_panel.default
     platform: state
@@ -4880,6 +4880,22 @@
     entity_id: input_boolean.bedjet_drake_schedule_enabled
     to: 'off'
     id: disabled
+  - trigger: state
+    entity_id:
+    - input_number.bedjet_drake_base_temp
+    - input_number.bedjet_drake_base_fan
+    - input_number.bedjet_drake_settle_temp_offset
+    - input_number.bedjet_drake_settle_fan_offset
+    - input_number.bedjet_drake_dip_temp_offset
+    - input_number.bedjet_drake_dip_fan_offset
+    - input_number.bedjet_drake_prewake_temp_offset
+    - input_number.bedjet_drake_prewake_fan_offset
+    not_to:
+    - unavailable
+    - unknown
+    for:
+      seconds: 3
+    id: apply
   conditions: []
   actions:
   - choose:

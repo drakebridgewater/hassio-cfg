@@ -1458,8 +1458,8 @@ bedjet_drake_start:
   - action: input_text.set_value
     data:
       value: Started {{ now().strftime('%a %-I:%M %p') }} ({{ source | default('manual')
-        }}) - outdoor {{ states('sensor.acurite_tower_outdoor_acurite_temperature')
-        | float(0) | round(0) }}°, room {{ states('sensor.apollo_air_1_f8b340_sen55_temperature')
+        }}) - outdoor {{ states('sensor.wirelesstag_outdoor_temperature') | float(0)
+        | round(0) }}°, room {{ states('sensor.apollo_air_1_f8b340_sen55_temperature')
         | float(0) | round(1) }}°
     target:
       entity_id: input_text.bedjet_drake_status_log
