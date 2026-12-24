@@ -198,3 +198,14 @@ receipt_printer:
             entity_id: input_text.receipt_message
           data:
             value: ""
+
+    # Lives here, not in scripts.yaml: the UI script editor can't open a file that uses !secret.
+    esc_pos_guest_wi_fi_qr:
+      alias: ESC/POS — Guest Wi-Fi QR
+      use_blueprint:
+        path: cognitivegears/guest_wifi_qr.yaml
+        input:
+          printer: eeab07468a12bbd4c0b900dad7d5acb4
+          ssid: Guest LAN Before Time
+          password: !secret guest_wifi_password
+          show_password: false

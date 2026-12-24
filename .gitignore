@@ -20,6 +20,8 @@ html5_push_registrations.conf
 .history/
 
 # --- Logs ---
+# Records tool calls, API keys included.
+.ha_mcp/logs/
 *.log
 *.log.*
 home-assistant.log*

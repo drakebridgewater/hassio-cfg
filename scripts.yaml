@@ -1331,15 +1331,6 @@ jellyha_play_on_apple_tv_airplay_stream:
       - action: media_player.media_play_pause
         target:
           entity_id: '{{ APPLE_TV_ENTITY }}'
-esc_pos_guest_wi_fi_qr:
-  alias: ESC/POS — Guest Wi-Fi QR
-  use_blueprint:
-    path: cognitivegears/guest_wifi_qr.yaml
-    input:
-      printer: eeab07468a12bbd4c0b900dad7d5acb4
-      ssid: Guest LAN Before Time
-      password: 4659Dinosaurs
-      show_password: false
 ticker_notify_schedules:
   alias: Ticker - Notify Schedules
   description: Adapter for blueprints that only accept a notify-style service (title
