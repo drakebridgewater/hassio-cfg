@@ -1,0 +1,29 @@
+# =============================================================================
+# Grow lights: one schedule for everything labelled Grow Light
+# =============================================================================
+# schedule.grow_lights (a UI helper, edited as a weekly grid) is on while the lights
+# should be. To add a light, give its switch or light the Grow Light label: it then
+# follows the schedule, shows on the Greenhouse page (sections/pages/greenhouse/
+# 10-grow-lights.yaml), and the room-empty, alarm and wall switch all-offs skip it.
+# Turn the automation off to pause the schedule (Scheduling page).
+# =============================================================================
+
+grow_lights:
+  automation:
+    - id: grow_lights_schedule
+      alias: Lighting - Grow lights schedule
+      triggers:
+        - trigger: state
+          entity_id: schedule.grow_lights
+          to: ["on", "off"]
+        - trigger: homeassistant
+          event: start
+      actions:
+        - action: "homeassistant.turn_{{ states('schedule.grow_lights') }}"
+          target:
+            label_id: grow_light
+        # The master bathroom dimmer turns itself off 2 minutes after motion stops, so its
+        # sensor pauses during grow hours. Outside them it is a normal motion light.
+        - action: "switch.turn_{{ 'off' if is_state('schedule.grow_lights', 'on') else 'on' }}"
+          target:
+            entity_id: switch.greenhouses_master_bathroom_switch_motion_sensor

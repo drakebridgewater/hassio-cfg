@@ -31,14 +31,14 @@ blueprint:
 
     turn_off_lights:
       name: Turn Off Lights
-      description: Enable to turn off all lights in the area
+      description: Enable to turn off all lights in the area, except those labelled Grow Light
       default: true
       selector:
         boolean:
 
     turn_off_switches:
       name: Turn Off Switches
-      description: Enable to turn off all switches in the area
+      description: Enable to turn off all switches in the area, except those labelled Power Monitoring or Grow Light
       default: false
       selector:
         boolean:
@@ -91,6 +91,8 @@ action:
       - service: light.turn_off
         target:
           area_id: !input area_id
+          exclude:
+            label_id: grow_light
         data:
           transition: 2
 
@@ -101,6 +103,10 @@ action:
       - service: switch.turn_off
         target:
           area_id: !input area_id
+          exclude:
+            label_id:
+            - power_monitoring
+            - grow_light
 
   - if:
       - condition: template

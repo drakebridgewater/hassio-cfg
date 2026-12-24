@@ -1,6 +1,6 @@
 blueprint:
   name: Sensor Light
-  description: "# \U0001F4A1 Sensor Light\n**Version: 8.9**\n\nYour lighting experience,
+  description: "# \U0001F4A1 Sensor Light\n**Version: 9.0**\n\nYour lighting experience,
     your way - take control and customize it to perfection! \U0001F4A1✨\n\n**If you
     like my blueprints, and would like to show your support or just say thank you?**
     [Click Here](https://www.paypal.com/donate/?hosted_button_id=WAZS3QSDTPGA8) \U0001F642\n\n<details>
@@ -2693,6 +2693,13 @@ condition:
     - condition: template
       value_template: "{% if night_boolean_scenes_scripts != [] %}\n  {{ is_state(night_boolean_scenes_scripts,
         'on') }}\n{% endif %}"
+  - condition: and
+    conditions:
+    - condition: trigger
+      id: t19
+    - condition: template
+      value_template: '{{ (include_ambient == ''ambient_enabled'') and (states(ambient_light_sensor)
+        in [''unknown'', ''unavailable''])}}'
   - condition: trigger
     id:
     - t7_on

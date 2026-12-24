@@ -98,6 +98,12 @@ sections:
                     variables:
                       - entity: light.office_wall_right
                       - name: Wall Right
+                  - type: custom:decluttering-card
+                    template: bubble_switch
+                    variables:
+                      - entity: switch.office_drake_s_desk_glob_lamp
+                      - name: Desk Globe Lamp
+                      - icon: mdi:desk-lamp
 
   - type: grid
     cards:

@@ -417,10 +417,16 @@
       - data: {}
         target:
           area_id: ethan_s_bedroom
+          exclude:
+            label_id:
+            - power_monitoring
+            - grow_light
         action: switch.turn_off
       - data: {}
         target:
           area_id: ethan_s_bedroom
+          exclude:
+            label_id: grow_light
         action: light.turn_off
 - id: '1678677703355'
   alias: Inovelli - Family Room Wall Switch
@@ -473,10 +479,16 @@
       - data: {}
         target:
           area_id: family_room
+          exclude:
+            label_id:
+            - power_monitoring
+            - grow_light
         action: switch.turn_off
       - data: {}
         target:
           area_id: family_room
+          exclude:
+            label_id: grow_light
         action: light.turn_off
       - action: media_player.turn_off
         metadata: {}
@@ -830,10 +842,16 @@
       - data: {}
         target:
           area_id: office
+          exclude:
+            label_id:
+            - power_monitoring
+            - grow_light
         action: switch.turn_off
       - data: {}
         target:
           area_id: office
+          exclude:
+            label_id: grow_light
         action: light.turn_off
 - id: '1679065353958'
   alias: Inovelli - Basement Bathroom Wall Switch
@@ -1052,10 +1070,16 @@
     data: {}
     target:
       area_id: family_room
+      exclude:
+        label_id: grow_light
   - service: switch.turn_off
     data: {}
     target:
       area_id: family_room
+      exclude:
+        label_id:
+        - power_monitoring
+        - grow_light
   mode: single
 - id: '1693255197892'
   alias: NFC Tag Automations
@@ -1564,6 +1588,8 @@
             - basement
             - main
             area_id: garage
+            exclude:
+              label_id: grow_light
           data: {}
           action: light.turn_off
           continue_on_error: true
@@ -1579,6 +1605,10 @@
             floor_id:
             - basement
             - main
+            exclude:
+              label_id:
+              - power_monitoring
+              - grow_light
           data: {}
           action: switch.turn_off
           continue_on_error: true
@@ -1654,6 +1684,8 @@
             floor_id:
             - basement
             - main
+            exclude:
+              label_id: grow_light
           continue_on_error: true
         - data: {}
           enabled: true
@@ -1687,6 +1719,8 @@
             floor_id:
             - basement
             - main
+            exclude:
+              label_id: grow_light
           continue_on_error: true
         - data: {}
           enabled: true
@@ -1905,10 +1939,16 @@
   - data: {}
     target:
       area_id: ethan_s_bedroom
+      exclude:
+        label_id: grow_light
     action: light.turn_off
   - data: {}
     target:
       area_id: ethan_s_bedroom
+      exclude:
+        label_id:
+        - power_monitoring
+        - grow_light
     action: switch.turn_off
   mode: single
 - id: '1713966769932'

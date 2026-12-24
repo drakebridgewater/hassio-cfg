@@ -9,6 +9,9 @@ max_columns: 4
 sections:
   - type: grid
     cards:
+      - !include ../../sections/pages/greenhouse/10-grow-lights.yaml
+  - type: grid
+    cards:
       - !include ../../sections/pages/greenhouse/20-office-greenhouse.yaml
   - type: grid
     cards:

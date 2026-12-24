@@ -7,6 +7,12 @@
   variables:
     - entity: light.basement_bathroom_wall_switch
     - name: Wall Switch
+- type: custom:decluttering-card
+  template: bubble_switch
+  variables:
+    - entity: switch.basement_bathroom_basement_bathroom_smart_outlet
+    - name: Grow Light
+    - icon: mdi:sprout
 # Sensors two to a row (the block stacks its cards in one column).
 - type: grid
   columns: 2
