@@ -273,6 +273,8 @@ influxdb:
   exclude:
     entities:
       - zone.home
+    entity_globs:
+      - input_text.alarmo_code_* # alarm codes in plain text
     domains:
       - persistent_notification
       - person

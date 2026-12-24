@@ -126,6 +126,7 @@
   - platform: state
     entity_id:
     - binary_sensor.home_occupied
+    from: 'off'
     to: 'on'
     for:
       hours: 0
@@ -183,7 +184,7 @@
     then:
     - service: ticker.notify
       data:
-        category: Guest
+        category: Alarm
         title: Alarm Disarmed (Guest Mode)
         message: Guest mode just turned on, so the alarm was disarmed. Stay disarmed,
           or re-arm and turn guest mode off?
@@ -1551,6 +1552,13 @@
           state: 'off'
           enabled: false
         sequence:
+        - alias: Lock the front door first, whatever state it reports
+          action: lock.lock
+          target:
+            entity_id: lock.front_door
+            device_id:
+            - b5b1c4ed547d90e7c3d6bfe5409e4ed5
+          continue_on_error: true
         - target:
             floor_id:
             - basement
@@ -1610,80 +1618,25 @@
             - basement
             - main
           continue_on_error: true
-        - choose:
-          - conditions:
-            - condition: lock.is_locked
-              target:
-                device_id:
-                - b5b1c4ed547d90e7c3d6bfe5409e4ed5
-              options:
-                for: 00:00:00
-                behavior: any
-            - condition: door.is_closed
-              target:
-                device_id: b5b1c4ed547d90e7c3d6bfe5409e4ed5
-              options:
-                for: 00:00:00
-                behavior: any
-            sequence: []
-            alias: Locked & Closed
-          - conditions:
-            - condition: door.is_closed
-              target:
-                device_id: b5b1c4ed547d90e7c3d6bfe5409e4ed5
-              options:
-                for: 00:00:00
-                behavior: any
-            - condition: lock.is_unlocked
-              target:
-                device_id: b5b1c4ed547d90e7c3d6bfe5409e4ed5
-              options:
-                for: 00:00:00
-                behavior: all
-            sequence:
-            - action: ticker.notify
-              metadata: {}
-              data:
-                expiration: 48
-                actions: category_default
-                category: Entry Events
-                title: Door is locking now
-                message: The front door was unlocked and is now getting locked
-              continue_on_error: true
-            - action: lock.lock
-              metadata: {}
-              target:
-                entity_id: lock.front_door
-                device_id:
-                - b5b1c4ed547d90e7c3d6bfe5409e4ed5
-              data: {}
-            alias: Unlocked & Closed
-          - conditions:
-            - condition: door.is_open
-              target:
-                device_id: b5b1c4ed547d90e7c3d6bfe5409e4ed5
-              options:
-                for: 00:00:00
-                behavior: any
-            sequence:
-            - action: ticker.notify
-              metadata: {}
-              data:
-                expiration: 48
-                actions: category_default
-                category: Entry Events
-                message: The front door was unlocked and is now getting locked
-                title: Front door is still open!
-                critical: true
-              continue_on_error: true
-            - action: lock.lock
-              metadata: {}
-              target:
-                entity_id: lock.front_door
-                device_id:
-                - b5b1c4ed547d90e7c3d6bfe5409e4ed5
-              data: {}
-            alias: Open!
+        - alias: Warn if the front door is open
+          if:
+          - condition: door.is_open
+            target:
+              device_id: b5b1c4ed547d90e7c3d6bfe5409e4ed5
+            options:
+              for: 00:00:00
+              behavior: any
+          then:
+          - action: ticker.notify
+            metadata: {}
+            data:
+              expiration: 48
+              actions: category_default
+              category: Entry Events
+              title: Front door is still open!
+              message: The alarm is set to away, but the front door is open.
+              critical: true
+            continue_on_error: true
       - conditions:
         - condition: trigger
           id: night
@@ -1873,121 +1826,35 @@
       device_id: a13be523ef31908b308b2e8bd92c0f9a
   mode: single
 - id: '1695676827878'
-  alias: Abode Event Watcher
-  description: "\n  There are a number of events that can be triggered from Abode.
-    They are grouped into the below events:\n  \n  abode_alarm: Fired when an alarm
-    event is triggered from Abode. This includes Smoke, CO, Panic, and Burglar alarms.\n
-    \ abode_alarm_end: Fired when an alarm end event is triggered from Abode.\n  abode_automation:
-    Fired when an Automation is triggered from Abode.\n  abode_panel_fault: Fired
-    when there is a fault with the Abode hub. This includes events like loss of power,
-    low battery, tamper switches, polling failures, and signal interference.\n  abode_panel_restore:
-    Fired when the panel fault is restored.\n  abode_disarm: Fired when the alarm
-    is disarmed.\n  abode_arm: Fired when the alarm is armed (home or away).\n  abode_arm_fault:
-    Fired when the alarm is armed (home or away) and has a fault. This includes open
-    door/windows, low battery, backup connection. abode_arm is not fired if a fault
-    is present.\n  abode_test: Fired when a sensor is in test mode.\n  abode_capture:
-    Fired when an image is captured.\n  abode_device: Fired for device changes/additions/deletions.\n
-    \ All events have the fields:\n  \n  Field\tDescription\n  device_id\tThe Abode
-    device ID of the event.\n  device_name\tThe Abode device name of the event.\n
-    \ device_type\tThe Abode device type of the event.\n  event_code\tThe event code
-    of the event.\n  event_name\tThe name of the event.\n  event_type\tThe type of
-    the event.\n  event_utc\tThe UTC timestamp of the event.\n  user_name\tThe Abode
-    user that triggered the event, if applicable.\n  app_type\tThe Abode app that
-    triggered the event (e.g., web app, iOS app, etc.).\n  event_by\tThe keypad user
-    that triggered the event.\n  date\tThe date of the event in the format MM/DD/YYYY.\n
-    \ time\tThe time of the event in the format HH:MM AM."
+  alias: Abode Smoke Alert
+  description: Sends a Safety alert and turns the lights on when Abode reports smoke
+    or fire (event codes 1110 and 1111).
   triggers:
   - id: abode_alarm
     event_type: abode_alarm
     trigger: event
-  - id: abode_alarm_end
-    event_type: abode_alarm_end
-    trigger: event
-  - id: abode_automation
-    event_type: abode_automation
-    trigger: event
-  - id: abode_panel_fault
-    event_type: abode_panel_fault
-    trigger: event
-  - id: abode_panel_restore
-    event_type: abode_panel_restore
-    trigger: event
-  - id: abode_disarm
-    event_type: abode_disarm
-    trigger: event
-  - id: abode_arm
-    event_type: abode_arm
-    trigger: event
-  - id: abode_arm_fault
-    event_type: abode_arm_fault
-    trigger: event
-  - id: abode_test
-    event_type: abode_test
-    trigger: event
-  - id: abode_capture
-    event_type: abode_capture
-    trigger: event
-  - id: abode_device
-    event_type: abode_device
-    trigger: event
   conditions:
   - condition: template
-    value_template: '{{ trigger.event.data.event_code != 5001 }}'
-  - condition: template
-    value_template: '{{ trigger.event.data.event_code != 5101 }}'
+    value_template: '{{ trigger.event.data.event_code | int(0) in [1110, 1111] }}'
   actions:
-  - variables:
-      event_code: '{{ trigger.event.data.event_code }}'
-      event_type: '{{ trigger.event.data.event_type }}'
-      event_name: '{{ trigger.event.data.event_name }}'
-  - choose:
-    - conditions:
-      - condition: template
-        value_template: '{{ event_code == 1111 }}'
-      - condition: template
-        value_template: '{{ event_code == 1110 }}'
-      sequence:
-      - service: ticker.notify
-        data:
-          category: SecurityCritical
-          title: 'Abode: Smoke Detected/Fire Alert'
-          message: 'Event Name: {{ event_name }} Date: {{ trigger.event.data.date
-            }}  Time: {{ trigger.event.data.time }}  Code: {{ event_code }}  Event
-            Type: {{ event_type }}'
-          data:
-            url: https://ha.drakebridgewater.com/lovelace-main/home#main_floor_security
-            priority: 0
-      - action: light.turn_on
-        metadata: {}
-        target:
-          floor_id:
-          - main
-          - basement
-        data: {}
-      alias: Smoke Detected/Fire Alert
-    - conditions:
-      - condition: and
-        conditions:
-        - condition: trigger
-          id:
-          - abode_alarm
-          - abode_alarm_end
-          - abode_panel_fault
-          - abode_disarm
-          - abode_arm
-          - abode_arm_fault
-          - abode_device
-      sequence:
-      - service: ticker.notify
-        data:
-          category: SecurityInfo
-          title: 'Abode: {{ event_name }}'
-          message: 'Date: {{ trigger.event.data.date }}  Time: {{ trigger.event.data.time
-            }}  Code: {{ event_code }}  Event Type: {{ event_type }}'
-          data:
-            url: https://ha.drakebridgewater.com/lovelace-main/home#main_floor_security
-            priority: 0
-    enabled: true
+  - action: ticker.notify
+    data:
+      category: Safety
+      title: 'Abode: Smoke Detected/Fire Alert'
+      message: 'Event Name: {{ trigger.event.data.event_name }} Date: {{ trigger.event.data.date
+        }}  Time: {{ trigger.event.data.time }}  Code: {{ trigger.event.data.event_code
+        }}  Event Type: {{ trigger.event.data.event_type }}'
+      data:
+        url: https://ha.drakebridgewater.com/lovelace-main/home#main_floor_security
+        priority: 0
+    continue_on_error: true
+  - action: light.turn_on
+    metadata: {}
+    target:
+      floor_id:
+      - main
+      - basement
+    data: {}
   mode: single
 - id: '1697044645224'
   alias: Lutron Aurora - Living Room Dimmer Control
@@ -4038,7 +3905,7 @@
   actions:
   - service: ticker.notify
     data:
-      category: Guest
+      category: Alarm
       title: Guest Mode still on
       message: Guest mode has been on for 24 hours. Keep it on or turn it off?
       data:
@@ -4153,7 +4020,7 @@
         target:
           entity_id: lock.front_door
       - data:
-          category: SecurityInfo
+          category: Entry Events
           title: "\U0001F513 Door Unlocked"
           message: Front door has been unlocked.
           data:
@@ -4167,16 +4034,49 @@
   alias: Panic - Stand Down on Disarm
   description: Fires when Alarmo is disarmed during an active panic event. The disarm
     acts as the universal 'stop' signal — happens via Ring keypad code or dashboard.
-    Calls panic_stand_down to clean up sirens, restore lights, and return alarm to
+    Fire and medical panics don't arm the alarm, so a code typed on a keypad while
+    it is already off also counts. Alarmo ignores that code, so it is not checked
+    against the real ones. Calls panic_stand_down to clean up sirens, restore lights, and return alarm to
     pre-panic state.
   triggers:
   - entity_id: alarm_control_panel.default
     platform: state
     to: disarmed
+    id: disarmed
+  - platform: event
+    event_type: zwave_js_notification
+    event_data:
+      command_class: 111
+      device_id: d02dd3f1095ac2cdbc53485fcf6cbb2d
+    id: keypad
+  - platform: event
+    event_type: zwave_js_notification
+    event_data:
+      command_class: 111
+      device_id: 073e12e4d53eb6cee8d511fa4d32ad0e
+    id: keypad
   conditions:
   - condition: state
     entity_id: input_boolean.panic_active
     state: 'on'
+  - condition: or
+    conditions:
+    - condition: trigger
+      id: disarmed
+    - alias: Code typed after a fire or medical panic with the alarm already off
+      condition: and
+      conditions:
+      - condition: state
+        entity_id: alarm_control_panel.default
+        state: disarmed
+      - condition: state
+        entity_id: input_text.last_panic_type
+        state:
+        - fire
+        - medical
+      - condition: template
+        value_template: '{{ trigger.event.data.event_type in [2, 3] and (trigger.event.data.event_data
+          | string) is match(''^[0-9]{4,}$'') }}'
   actions:
   - action: script.panic_stand_down
   mode: single

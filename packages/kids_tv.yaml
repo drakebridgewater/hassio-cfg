@@ -242,13 +242,13 @@ kids_tv:
             - if: "{{ now().timestamp() >= stop_ts }}"
               then:
                 - stop: The stop time has already passed
-            # 12 random episodes: more than any time limit here needs.
+            # 40 random episodes: enough for 2 hours of 7-minute ones (Bluey).
             - action: jellyha.search
               data:
                 parent_id: "{{ item }}"
                 media_type: Episode
                 sort_by: Random
-                limit: 12
+                limit: 40
               response_variable: found
             - variables:
                 playlist: >-

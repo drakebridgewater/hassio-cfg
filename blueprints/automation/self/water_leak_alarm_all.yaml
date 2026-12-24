@@ -97,7 +97,9 @@ blueprint:
         text:
           multiline: true
 
-mode: restart
+# Queued, so a second sensor can't cut off an alert that is still being sent.
+mode: queued
+max: 20
 max_exceeded: silent
 
 trigger:
@@ -143,10 +145,6 @@ variables:
     {% set wet_values = ['on','wet','leak','leaking','detected','alarm','true','1'] %}
     {{ v_prev_state in wet_values }}
 
-  v_prev_is_clear: >-
-    {% set clear_values = ['off','dry','clear','ok','idle','false','0'] %}
-    {{ v_prev_state in clear_values }}
-
   # Inputs
   v_enable_mobile: !input enable_mobile
   v_enable_persistent: !input enable_persistent
@@ -170,9 +168,9 @@ action:
       - conditions:
           - condition: template
             value_template: "{{ v_is_wet }}"
-          # STRICTLY only alert if transitioning from a known clear/off state to wet
+          # Also alert when a sensor comes back from unavailable already wet
           - condition: template
-            value_template: "{{ v_prev_is_clear }}"
+            value_template: "{{ not v_prev_is_wet }}"
         sequence:
           # Mobile push (if enabled)
           - if:

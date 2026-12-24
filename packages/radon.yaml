@@ -106,7 +106,8 @@ radon:
       actions:
         - action: ticker.notify
           data:
-            category: Air quality
+            category: Safety
+            critical: false
             title: >-
               Radon {{ 'very high' if trigger.to_state.state == 'very_high' else 'high' }} in the family room
             message: >-
