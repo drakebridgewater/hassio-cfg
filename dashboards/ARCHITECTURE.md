@@ -366,6 +366,8 @@ color, only `color_temp` → temp, `brightness` → light, `onoff` → switch.
   `phone` spans hide. The thermostat tile shows the set point: one temperature in heat or cool,
   the range in heat/cool.
   Doors, windows, wall switches and guest mode appear only while on; motion only from 768px.
+  The daylight lamp shows on phones only, 6:30 AM-7 PM or while on (tap for its controls);
+  the wall switches tile is hidden there meanwhile, and holding Lights opens its pop-up.
   The who's away tile shows the pictures of whoever is out in place of its icon (Ethan and Abby
   from their school/daycare sensors, otherwise with the grown-ups; from 768px a grown-up at work
   adds their drive home, "(18 min home)", amber when slow; tap for `#people_overview`); on

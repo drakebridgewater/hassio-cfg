@@ -12,6 +12,7 @@
 # Shown on the Entry page (dashboards/sections/rooms/entry/30-daylight-lamp.yaml), its
 # schedule also on the Scheduling page (dashboards/views/default/60-scheduling.yaml), and in
 # Shawna's section on Home while it is on and she is home (dashboards/cards/10-shawna.yaml).
+# Phones also get a status tile by day (dashboards/sections/banner/status-tiles.yaml).
 # =============================================================================
 
 daylight_lamp:

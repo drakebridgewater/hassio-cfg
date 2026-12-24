@@ -166,6 +166,7 @@
               if (variables.blocked) return s === 'closed' ? 'attention' : 'failed';
               return s === 'closed' ? 'ok' : ['open', 'opening', 'closing'].includes(s) ? 'attention' : 'failed' ]]]
         pulse: '[[[ return variables.close_up.garage ]]]'
+        anim: '[[[ return { opening: "up", closing: "down" }[entity?.state] ?? "none" ]]]'
       # The garage pop-up (popup/garage.yaml) has the details and the open/close button.
       tap_action:
         action: navigate
@@ -189,6 +190,7 @@
           [[[ const s = entity?.state;
               return s === 'locked' ? 'ok' : ['unlocked', 'open', 'locking', 'unlocking'].includes(s) ? 'attention' : 'failed' ]]]
         pulse: '[[[ return variables.close_up.lock ]]]'
+        anim: '[[[ return ["locking", "unlocking"].includes(entity?.state) ? "wiggle" : "none" ]]]'
       tap_action:
         action: more-info
 
@@ -259,10 +261,13 @@
   entity: climate.thermostat
   name: Thermostat
   # The set point: one temperature in heat or cool, the range in heat/cool (auto).
-  # From 768px also the temperature inside and what it's doing right now.
+  # From 768px also the temperature inside and what it's doing right now; phones say
+  # Heating, Cooling or Fan on in place of the set point while it runs. Running: the tile
+  # takes a colour and the icon moves. Idle: a grey tile, the icon softly in the mode's colour.
   icon: >-
     [[[ const a = entity?.attributes?.hvac_action;
-        return a === 'heating' ? 'mdi:fire' : a === 'cooling' ? 'mdi:snowflake' : 'mdi:thermostat' ]]]
+        return entity?.state === 'off' && a !== 'fan' ? 'mdi:power'
+          : { heating: 'mdi:fire', cooling: 'mdi:snowflake', fan: 'mdi:fan' }[a] ?? 'mdi:thermostat' ]]]
   label: >-
     [[[ const at = entity?.attributes ?? {};
         const r = (v) => Math.round(v);
@@ -273,12 +278,55 @@
           : at.temperature != null ? `${r(at.temperature)}°` : '';
         const doing = { heating: ' · heating', cooling: ' · cooling', fan: ' · fan' }[at.hvac_action] ?? '';
         const inside = at.current_temperature != null ? ` · ${r(at.current_temperature)}° inside` : '';
-        return `Set ${set}<span class="more">${inside}${doing}</span>` ]]]
+        const phone = { heating: 'Heating', cooling: 'Cooling', fan: 'Fan on' }[at.hvac_action] ?? `Set ${set}`;
+        return `<span class="phone">${phone}</span><span class="more">Set ${set}${inside}${doing}</span>` ]]]
   variables:
     tone: >-
       [[[ const a = entity?.attributes?.hvac_action;
-          return a === 'heating' ? 'heat' : a === 'cooling' ? 'cool'
-            : entity?.state === 'unavailable' ? 'failed' : 'neutral' ]]]
+          return { heating: 'heat', cooling: 'cool', fan: 'fan' }[a]
+            ?? (entity?.state === 'unavailable' ? 'failed' : 'neutral') ]]]
+    anim: >-
+      [[[ return { cooling: 'spin', fan: 'spin_fast' }[entity?.attributes?.hvac_action] ?? 'none' ]]]
+  # Heating: three flames in place of the icon; the two behind sway, the front one barely moves.
+  custom_fields:
+    flame: >-
+      [[[ if (entity?.attributes?.hvac_action !== 'heating') return '';
+          return `<svg viewBox="0 0 24 24">
+            <path class="back" d="M12.5 0.8C13.2 5 19.6 8.2 19.6 15.2A7.6 7.6 0 0 1 4.4 15.2C4.4 11.4 7 9.6 7.4 5.8C9 6.8 9.9 8 10.2 9.4C12 7 12.8 4 12.5 0.8Z"/>
+            <path class="mid" d="M12.2 6.6C12.9 9.6 17.4 11.6 17.4 16.4A5.4 5.4 0 0 1 6.6 16.4C6.6 13.6 8.6 12.6 9 10C10 10.7 10.6 11.6 10.8 12.6C11.9 11 12.4 8.8 12.2 6.6Z"/>
+            <path class="front" d="M12 12.4C12.6 14.3 15 15.6 15 18.4A3 3.2 0 0 1 9 18.4C9 15.8 11.4 14.6 12 12.4Z"/>
+          </svg>` ]]]
+  extra_styles: |
+    #flame { grid-area: i !important; width: 34px; height: 34px; overflow: visible !important; }
+    #flame svg { width: 100%; height: 100%; overflow: visible; display: block; }
+    #flame path { transform-origin: 12px 22px; }
+    #flame .back { fill: #e53935; animation: flame-back 2.3s ease-in-out infinite; }
+    #flame .mid { fill: #ff9800; animation: flame-mid 1.7s ease-in-out infinite; }
+    #flame .front { fill: #ffe082; animation: flame-front 1.3s ease-in-out infinite; }
+    @keyframes flame-back {
+      0%, 100% { transform: skewX(-4deg) scale(1, 0.97); }
+      30% { transform: skewX(5deg) scale(0.97, 1.07); }
+      60% { transform: skewX(-2deg) scale(1.03, 0.94); }
+      80% { transform: skewX(4deg) scale(0.98, 1.04); }
+    }
+    @keyframes flame-mid {
+      0%, 100% { transform: skewX(4deg) scale(1, 1); }
+      35% { transform: skewX(-6deg) scale(0.95, 1.1); }
+      70% { transform: skewX(3deg) scale(1.04, 0.93); }
+    }
+    @keyframes flame-front { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(0.96, 1.07); } }
+    @media (prefers-reduced-motion: reduce) { #flame path { animation: none; } }
+  styles:
+    img_cell:
+      - display: '[[[ return entity?.attributes?.hvac_action === "heating" ? "none" : "flex" ]]]'
+    custom_fields:
+      flame:
+        - display: '[[[ return entity?.attributes?.hvac_action === "heating" ? "block" : "none" ]]]'
+    icon:
+      - color: >-
+          [[[ const c = { heat: 'deep-orange', cool: 'blue', heat_cool: 'green' }[entity?.state];
+              return variables.tone === 'neutral' && c
+                ? `color-mix(in srgb, var(--${c}-color) 70%, var(--secondary-text-color))` : 'var(--tone)' ]]]
   tap_action:
     action: navigate
     navigation_path: /lovelace-main/climate-hvac
@@ -287,7 +335,8 @@
 
 # Next birthday from calendar.birthdays: the first name and days to go on phones
 # ("Keke · 12d", or "today"/"tomorrow"); from 768px the full
-# name, how many days away and the date. Glows from 7 days out, warm on the day itself.
+# name, how many days away and the date. Glows pink from 7 days out; on the day itself the
+# cake jumps and spins over a moving rainbow with confetti (the `party` field).
 # Tap for the birthdays pop-up (popup/birthdays.yaml).
 - type: custom:button-card
   template: status_tile
@@ -304,7 +353,41 @@
           return { who, first: who.split(' ')[0], day, days: Math.round((day - today) / 86400000) }; ]]]
     tone: >-
       [[[ const n = variables.next;
-          return !n ? 'neutral' : n.days <= 0 ? 'warm' : n.days <= 7 ? 'info' : 'neutral' ]]]
+          return n && n.days <= 7 ? 'party' : 'neutral' ]]]
+    pulse: '[[[ return !!variables.next && variables.next.days <= 0 ]]]'
+    anim: '[[[ return variables.next && variables.next.days <= 0 ? "party" : "none" ]]]'
+  custom_fields:
+    party: >-
+      [[[ if (!variables.next || variables.next.days > 0) return '';
+          const colors = ['#ff4081', '#ffd740', '#40c4ff', '#69f0ae', '#b388ff', '#ff6e40'];
+          const bits = Array.from({ length: 16 }, (_, i) => {
+            const pos = `left:${(i * 37 + 5) % 98}%;animation-duration:${(1.8 + (i % 5) * 0.35).toFixed(2)}s;animation-delay:-${((i * 0.53) % 3).toFixed(2)}s`;
+            return i % 5 === 0 ? `<i class="em" style="${pos}">${['🎈', '🎉', '⭐', '🎁'][(i / 5) % 4]}</i>`
+              : `<i style="${pos};background:${colors[i % 6]}"></i>`;
+          }).join('');
+          return `<div class="rainbow"></div>${bits}` ]]]
+  extra_styles: |
+    #party { position: absolute !important; inset: 0; overflow: hidden; border-radius: 16px; pointer-events: none; z-index: 0; }
+    #img-cell, #name, #label { position: relative; z-index: 1; }
+    #container:has(.rainbow) :is(#name, #label, #icon) { color: white !important; }
+    #container:has(.rainbow) :is(#name, #label) { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85); }
+    #container:has(.rainbow) #icon { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6)); }
+    #party .rainbow { position: absolute; inset: 0; opacity: 0.38; background-size: 200% 100%;
+      background-image: linear-gradient(100deg, #ff4081, #ff9100, #ffd740, #69f0ae, #40c4ff, #b388ff, #ff4081);
+      animation: party-rainbow 4s linear infinite; }
+    #party i { position: absolute; top: -14px; width: 5px; height: 8px; border-radius: 1px;
+      animation: party-fall 2s linear infinite; }
+    #party i.em { width: auto; height: auto; font-size: 12px; line-height: 1; font-style: normal; }
+    @keyframes party-rainbow { to { background-position: -200% 0; } }
+    @keyframes party-fall {
+      from { transform: translate(0, 0) rotate(0deg); }
+      50% { transform: translate(8px, 50px) rotate(270deg); }
+      to { transform: translate(-4px, 110px) rotate(540deg); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #party i { display: none; }
+      #party .rainbow { animation: none; }
+    }
   label: >-
     [[[ const n = variables.next;
         if (!n) return 'None soon';
@@ -321,6 +404,8 @@
 
 # Mealie's grocery list: how many items are on it. Tap for the grocery pop-up
 # (popup/grocery.yaml, add by keyboard or voice); hold for the full to-do page.
+# Purple while there's something to buy: a cart that boxes drop into, one per item up to
+# four, then stays full for a while before starting over.
 - type: custom:button-card
   template: status_tile
   entity: todo.kitchen_mealie_grocery
@@ -331,7 +416,40 @@
         if (!Number.isFinite(n)) return 'No signal';
         return n > 0 ? `${n} ${n === 1 ? 'item' : 'items'}` : 'Empty' ]]]
   variables:
-    tone: '[[[ return Number.isFinite(parseInt(entity?.state, 10)) ? "neutral" : "failed" ]]]'
+    tone: >-
+      [[[ const n = parseInt(entity?.state, 10);
+          return !Number.isFinite(n) ? 'failed' : n > 0 ? 'cart' : 'neutral' ]]]
+  custom_fields:
+    cart: >-
+      [[[ const n = Math.min(parseInt(entity?.state, 10) || 0, 4);
+          if (n < 1) return '';
+          const box = (x, y, fill) => `<rect x="${x}" y="${y}" width="3.3" height="3.3" rx="0.5" fill="${fill}"/>`
+            + `<path d="M${x + 1.65} ${y}v1.3" stroke="rgba(0,0,0,0.35)" stroke-width="0.7"/>`;
+          const boxes = [[8.5, 7.5, '#ffb74d'], [12.2, 7.5, '#4dd0e1'], [10.2, 4, '#f06292'], [13.9, 4, '#aed581']];
+          return `<svg viewBox="0 0 24 24">${boxes.slice(0, n).map((b, i) => `<g class="b${i}">${box(...b)}</g>`).join('')}
+            <path fill="none" stroke="var(--tone)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"
+              d="M1.5 3H4.2L8.2 11.9H16.4L19.9 5.6M8.2 11.9L6.6 15.6H18.6"/>
+            <circle cx="8" cy="19.8" r="1.8" fill="var(--tone)"/><circle cx="17" cy="19.8" r="1.8" fill="var(--tone)"/>
+          </svg>` ]]]
+  extra_styles: |
+    #cart { grid-area: i !important; width: 32px; height: 32px; overflow: visible !important; }
+    #cart svg { width: 100%; height: 100%; overflow: visible; display: block; }
+    #cart g { animation: 8s ease-in infinite; }
+    #cart .b0 { animation-name: cart-box-0; }
+    #cart .b1 { animation-name: cart-box-1; }
+    #cart .b2 { animation-name: cart-box-2; }
+    #cart .b3 { animation-name: cart-box-3; }
+    @keyframes cart-box-0 { 0%, 3% { transform: translateY(-9px); opacity: 0; } 9%, 92% { transform: none; opacity: 1; } 98%, 100% { transform: none; opacity: 0; } }
+    @keyframes cart-box-1 { 0%, 11% { transform: translateY(-9px); opacity: 0; } 17%, 92% { transform: none; opacity: 1; } 98%, 100% { transform: none; opacity: 0; } }
+    @keyframes cart-box-2 { 0%, 19% { transform: translateY(-7px); opacity: 0; } 25%, 92% { transform: none; opacity: 1; } 98%, 100% { transform: none; opacity: 0; } }
+    @keyframes cart-box-3 { 0%, 27% { transform: translateY(-7px); opacity: 0; } 33%, 92% { transform: none; opacity: 1; } 98%, 100% { transform: none; opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { #cart g { animation: none; } }
+  styles:
+    img_cell:
+      - display: '[[[ return parseInt(entity?.state, 10) > 0 ? "none" : "flex" ]]]'
+    custom_fields:
+      cart:
+        - display: '[[[ return parseInt(entity?.state, 10) > 0 ? "block" : "none" ]]]'
   tap_action:
     action: navigate
     navigation_path: '#grocery'
@@ -350,12 +468,73 @@
   tap_action:
     action: navigate
     navigation_path: '#lights'
+  hold_action:
+    action: navigate
+    navigation_path: '#wall_switches'
 
+# The entryway daylight lamp (packages/daylight_lamp.yaml), phones only: by day, or whenever
+# it's on. It lights the ceiling from out of sight, so the icon is a drawing of that: a hidden
+# source under a ceiling line, with light fanning up to it while on. Tap for its controls.
+- type: conditional
+  conditions:
+    - condition: screen
+      media_query: "(max-width: 767px)"
+    - condition: or
+      conditions:
+        - condition: time
+          after: '06:30:00'
+          before: '19:00:00'
+        - condition: state
+          entity: light.entryway_daylight_lamp
+          state: "on"
+  card:
+      type: custom:button-card
+      template: status_tile
+      entity: light.entryway_daylight_lamp
+      name: Daylight Lamp
+      label: '[[[ return ["on", "off"].includes(entity?.state) ? "Daylight<br>Lamp" : "No signal" ]]]'
+      variables:
+        tone: '[[[ return { on: "warm", off: "neutral" }[entity?.state] ?? "failed" ]]]'
+      custom_fields:
+        glow: >-
+          [[[ const light = entity?.state === 'on'
+                ? '<path d="M9 22L3 5H33L27 22Z" fill="var(--tone)" stroke="none" opacity="0.4"/><path d="M18 17V9.5M12 17L9 9.5M24 17L27 9.5"/>' : '';
+              return `<svg viewBox="0 0 36 30" fill="none" stroke="var(--tone)" stroke-width="2.2" stroke-linecap="round">
+                ${light}<path d="M2 3.5H34"/>
+                <path d="M12 27A6 5 0 0 1 24 27Z" fill="var(--tone)" stroke-linejoin="round"/></svg>` ]]]
+      extra_styles: |
+        #glow { grid-area: i !important; width: 33px; height: 28px; }
+        #glow svg { width: 100%; height: 100%; display: block; }
+      styles:
+        img_cell:
+          - display: none
+        # Two lines: a smaller drawing and tighter spacing keep the tile as tall as the others.
+        grid:
+          - row-gap: 3px
+        label:
+          - line-height: 14.3px
+      tap_action:
+        action: more-info
+
+# On phones this gives its spot to the daylight lamp while that tile shows (its conditions,
+# reversed), so the grid stays at three rows; hold Lights to get here instead.
 - type: conditional
   conditions:
     - condition: state
       entity: light.wall_switch_light_group
       state: "on"
+    - condition: or
+      conditions:
+        - condition: screen
+          media_query: "(min-width: 768px)"
+        - condition: and
+          conditions:
+            - condition: time
+              after: '19:00:00'
+              before: '06:30:00'
+            - condition: state
+              entity: light.entryway_daylight_lamp
+              state_not: "on"
   card:
       type: custom:button-card
       template: status_tile
@@ -404,6 +583,7 @@
       label: '[[[ return entity?.state === "on" ? "Moving" : "Still" ]]]'
       variables:
         tone: '[[[ return entity?.state === "on" ? "info" : "neutral" ]]]'
+        anim: '[[[ return entity?.state === "on" ? "beat" : "none" ]]]'
       tap_action:
         action: more-info
 
