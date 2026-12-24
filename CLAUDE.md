@@ -40,6 +40,7 @@ This is a comprehensive Home Assistant configuration repository for a smart home
 ### Configuration Validation
 Since Home Assistant runs in Docker, use these approaches for validation:
 - **Check config**: Access HA container and run `ha core check` or use the UI Configuration > Server Controls > Check Configuration
+- **Check alert categories**: `python3 tools/check_ticker_categories.py` before each commit; a Ticker category that doesn't exist means the alert is never sent
 - **View logs**: Monitor HA logs through the UI or Docker logs for syntax/configuration errors
 - **Restart required**: Most configuration changes require Home Assistant restart
 
