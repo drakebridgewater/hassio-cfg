@@ -3,6 +3,8 @@
 # tts/push_notify here — the card fires those once per open browser tab.
 type: custom:alert-ticker-card
 show_when_clear: false
+# Follow the active theme; without it, light themes put dark text on dark alerts.
+ha_theme: true
 # Same height for every alert (two-line alerts are ~93px), so cycling alerts never
 # moves the page below. On the tablet hero it floats above the clock.
 card_height: 94

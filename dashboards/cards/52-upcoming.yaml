@@ -37,25 +37,25 @@ cards:
     language: en
     title: 🎂 Upcoming Birthdays
     title_font_size: 18px
-    title_color: "#baf1ff"
+    title_color: var(--primary-text-color)
     vertical_line_width: 5px
     day_spacing: 5px
     event_spacing: 2px
     additional_card_spacing: 2px
-    day_separator_color: "#baf1ff80"
+    day_separator_color: var(--divider-color)
     month_separator_color: var(--secondary-text-color)
     today_indicator: pulse
     date_vertical_alignment: top
-    weekday_color: "#baf1ff"
+    weekday_color: var(--primary-text-color)
     day_font_size: 18px
-    day_color: "#baf1ff"
-    month_color: "#baf1ff"
+    day_color: var(--primary-text-color)
+    month_color: var(--primary-text-color)
     show_countdown: true
-    event_color: "#baf1ff"
+    event_color: var(--primary-text-color)
     show_time: false
     time_24h: false
     time_font_size: 11px
-    time_color: "#baf1ff"
+    time_color: var(--primary-text-color)
     show_location: false
     remove_location_country: true
     location_font_size: 10px

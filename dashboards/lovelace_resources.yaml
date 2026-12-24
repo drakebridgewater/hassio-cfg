@@ -22,7 +22,8 @@
   type: module
 - url: /local/community/android-tv-card/universal-remote-card.min.js
   type: module
-- url: /local/community/advanced-camera-card/advanced-camera-card.js
+# Split into several files: after an update, bump ?v= or browsers keep asking for deleted ones.
+- url: /local/community/advanced-camera-card/advanced-camera-card.js?v=20261214
   type: module
 - url: /local/community/battery-state-card/battery-state-card.js
   type: module
