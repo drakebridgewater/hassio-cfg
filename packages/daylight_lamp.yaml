@@ -2,8 +2,9 @@
 # Entryway daylight lamp: its own schedule, with slow ramps
 # =============================================================================
 # On while all three hold: inside a window of schedule.daylight_lamp (a UI helper:
-# any number of windows per weekday), someone is home, and there was motion upstairs
-# in the last 20 minutes. The Shelly dimmer runs the ramps itself (one transition).
+# any number of windows per weekday), someone is home, and there was motion in the
+# kitchen or living room in the last 5 minutes (delay_off below).
+# The Shelly dimmer runs the ramps itself (one transition).
 # Only the first turn-on of the day ramps up; later ones take 3 seconds.
 #
 # Turned off by hand (or by arming the alarm), it stays off until the next noon or
@@ -47,17 +48,15 @@ daylight_lamp:
   template:
     - binary_sensor:
         # Room sensors only: camera motion would see the lamp's own light change.
+        # Kitchen and living room only, so bedroom or bathroom motion can't turn it on.
+        # The dining room has no room sensor yet; add one here when it does.
         - name: Upstairs motion last 20 minutes
           unique_id: upstairs_motion_last_20_minutes
           device_class: motion
           state: >
-            {{ ['binary_sensor.hallway_motion',
-                'binary_sensor.entry_motion_sensor',
-                'binary_sensor.kitchen_motion_sensor_occupancy',
+            {{ ['binary_sensor.kitchen_motion_sensor_occupancy',
                 'binary_sensor.athom_presence_sensor_9bd3a3_occupancy',
-                'binary_sensor.living_room_presence_sensor_occupancy',
-                'binary_sensor.master_bedroom_motion_sensor_occupancy',
-                'binary_sensor.master_bathroom_motion_sensor_occupancy']
+                'binary_sensor.living_room_presence_sensor_occupancy']
                | select('is_state', 'on') | list | count > 0 }}
           delay_off: "00:05:00"
         - name: Daylight lamp wanted
