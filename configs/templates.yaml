@@ -188,22 +188,33 @@
   # A package Frigate has seen for 2 straight minutes at the front door, porch or
   # deck. The deck zone flickers on a white object on the steps (scores ~0.7), so
   # the raw occupancy sensors are never shown on the dashboard directly.
-  # Also on while input_boolean.package_in_bin is (porch bin, packages/package_bin.yaml).
-  - name: Package Delivered
-    unique_id: package_delivered
+  - name: Package Seen by Camera
+    unique_id: package_seen_by_camera
     icon: mdi:package-variant-closed
     delay_on: "00:02:00"
     delay_off: "00:05:00"
     state: >
-      {{ is_state('input_boolean.package_in_bin', 'on')
-         or is_state('binary_sensor.frontdoor_package_occupancy', 'on')
+      {{ is_state('binary_sensor.frontdoor_package_occupancy', 'on')
          or is_state('binary_sensor.frontdeck_package_occupancy', 'on') }}
     attributes:
       where: >
-        {{ 'porch bin' if is_state('input_boolean.package_in_bin', 'on')
-           else 'front door' if is_state('binary_sensor.frontdoor_package_occupancy', 'on')
+        {{ 'front door' if is_state('binary_sensor.frontdoor_package_occupancy', 'on')
            else 'deck' if is_state('binary_sensor.frontdeck_package_occupancy', 'on')
            else this.attributes.get('where', 'front door') }}
+
+  # Drives the dashboard banner: the camera sensor above, or input_boolean.package_in_bin
+  # (porch bin, packages/package_bin.yaml). No delays here, so clearing the bin flag
+  # clears the banner right away.
+  - name: Package Delivered
+    unique_id: package_delivered
+    icon: mdi:package-variant-closed
+    state: >
+      {{ is_state('input_boolean.package_in_bin', 'on')
+         or is_state('binary_sensor.package_seen_by_camera', 'on') }}
+    attributes:
+      where: >
+        {{ 'porch bin' if is_state('input_boolean.package_in_bin', 'on')
+           else state_attr('binary_sensor.package_seen_by_camera', 'where') or 'front door' }}
 
 
   # - name: "Any Light On"
